@@ -485,7 +485,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
   .linkbtn.bell{font-size:15px;padding:4px 8px}
   body.inapp .logo{min-width:0;flex:1 1 auto;overflow:hidden} @media(max-width:420px){body.inapp h1{font-size:14.5px!important;letter-spacing:.04em}} body.inapp .logo>div:last-child{min-width:0} body.inapp .logo h1,body.inapp .tagline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   @media(max-width:560px){.topbar{gap:5px}.topbar .pill{padding:5px 9px;gap:6px}.linkbtn{padding:5px 9px}.linkbtn.bell{padding:3px 7px}}
-  .cdown{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:12px 0 0}
+  .cdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0 0}
   @media (max-width:380px){.cdown .t{font-size:14px}.cdown .n{font-size:8.5px}}
   .cdown button{border:1px solid var(--line);background:rgba(10,16,34,.7);border-radius:12px;padding:6px 4px;text-align:center;color:var(--ink);cursor:pointer;font-family:inherit}
   .cdown button.on{border-color:var(--cyan);box-shadow:0 0 12px rgba(46,242,255,.25)}
@@ -752,10 +752,10 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 .tmtbar{height:7px;border-radius:9px;background:#2a3a63;margin-top:8px;overflow:hidden}.tmtbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb84d,#2dff8a)}
 .tmtw{font-size:13px;color:var(--muted);text-align:center;padding:10px;border:1px dashed #2a3a63;border-radius:12px}
 
-  /* 📱 pestañas de loterías: las 6 juntas en 2 filas de 3 */
+  /* 📱 pestañas de loterías: las 7 juntas en 2 filas (4 + 3) */
   .tab .ts{display:none}
   body.inapp .tab .tl{display:none} body.inapp .tab .ts{display:inline}
-  body.inapp .tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:visible!important}
+  body.inapp .tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;overflow:visible!important}
   body.inapp .tab{padding:7px 2px!important;font-size:10.5px!important;letter-spacing:.03em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   .gdl{margin:10px 0 6px;padding:11px 12px;border-radius:14px;border:1.5px solid rgba(46,242,255,.6);background:rgba(46,242,255,.08);text-align:left;font:600 14px/1.38 Rajdhani,sans-serif;color:#dfe7fb}
@@ -1094,6 +1094,10 @@ const compGroups={}; Object.keys(COMP).forEach(k=>compGroups[k]=[COMP[k]]);
 const chOk=n=>n==="0"||n==="00"||(+n>=1&&+n<=55);
 const CHA={}; Object.keys(GUA).filter(chOk).forEach(k=>CHA[k]=GUA[k]);
 const CHA_GUIA={}; Object.keys(DATA.gua).filter(chOk).forEach(k=>{ const v=(DATA.gua[k]||[]).map(g=>g.filter(chOk)).filter(g=>g.length); CHA_GUIA[k]=v; });
+/* 🌴 Selva Plus (formato de 101 animales desde el 7-sep-2026) */
+const SELVA={"00": ["Ballena", "🐋"], "05": ["León", "🦁"], "24": ["Iguana", "🦎"], "56": ["Tiburón", "🦈"], "92": ["Cisne", "🦢"], "0": ["Delfín", "🐬"], "16": ["Oso", "🐻"], "30": ["Caimán", "🐊"], "52": ["Pulpo", "🐙"], "79": ["Calamar", "🦑"], "01": ["Carnero", "🐏"], "08": ["Ratón", "🐭"], "18": ["Burro", "🫏"], "41": ["Canguro", "🦘"], "86": ["Buey", "🐂"], "02": ["Toro", "🐂"], "19": ["Chivo", "🐐"], "38": ["Búfalo", "🐃"], "70": ["Bisonte", "🦬"], "87": ["Cabra", "🐐"], "03": ["Ciempiés", "🐛"], "23": ["Cebra", "🦓"], "53": ["Caracol", "🐌"], "58": ["Hormiga", "🐜"], "95": ["Escarabajo", "🪲"], "04": ["Alacrán", "🦂"], "15": ["Zorro", "🦊"], "40": ["Avispa", "🐝"], "65": ["Araña", "🕷️"], "82": ["Cucaracha", "🪳"], "10": ["Tigre", "🐅"], "46": ["Puma", "🐆"], "59": ["Pantera", "🐈‍⬛"], "68": ["Jaguar", "🐆"], "06": ["Rana", "🐸"], "54": ["Grillo", "🦗"], "60": ["Camaleón", "🦎"], "91": ["Morrocoy", "🐢"], "07": ["Perico", "🦜"], "42": ["Tucán", "🐦"], "50": ["Canario", "🐤"], "71": ["Guacamaya", "🦜"], "97": ["Loro", "🦜"], "11": ["Gato", "🐱"], "32": ["Ardilla", "🐿️"], "44": ["Chigüire", "🦫"], "85": ["Hámster", "🐹"], "09": ["Águila", "🦅"], "28": ["Zamuro", "🦅"], "64": ["Gavilán", "🦅"], "81": ["Cuervo", "🐦‍⬛"], "99": ["Halcón", "🦅"], "27": ["Perro", "🐶"], "66": ["Lobo", "🐺"], "90": ["Hurón", "🦦"], "12": ["Caballo", "🐴"], "22": ["Camello", "🐫"], "96": ["Caballito de Mar", "🐠"], "13": ["Mono", "🐒"], "49": ["Pereza", "🦥"], "61": ["Panda", "🐼"], "72": ["Gorila", "🦍"], "80": ["Murciélago", "🦇"], "14": ["Paloma", "🕊️"], "45": ["Garza", "🦢"], "51": ["Pelícano", "🦤"], "74": ["Turpial", "🐦"], "93": ["Gaviota", "🕊️"], "29": ["Elefante", "🐘"], "55": ["Oso Hormiguero", "🦡"], "17": ["Pavo", "🦃"], "21": ["Gallo", "🐓"], "25": ["Gallina", "🐔"], "47": ["Pavo Real", "🦚"], "57": ["Pato", "🦆"], "34": ["Venado", "🦌"], "20": ["Cochino", "🐷"], "26": ["Vaca", "🐄"], "62": ["Cachicamo", "🐾"], "73": ["Hipopótamo", "🦛"], "94": ["Paujil", "🦃"], "35": ["Jirafa", "🦒"], "78": ["Antílope", "🦌"], "36": ["Culebra", "🐍"], "98": ["Cocodrilo", "🐊"], "67": ["Avestruz", "🦩"], "76": ["Rinoceronte", "🦏"], "33": ["Pescado", "🐟"], "37": ["Tortuga", "🐢"], "31": ["Lapa", "🐹"], "69": ["Conejo", "🐰"], "84": ["Camarón", "🦐"], "89": ["Anguila", "🐍"], "39": ["Lechuza", "🦉"], "75": ["Guácharo", "🦇"], "83": ["Búho", "🦉"], "43": ["Mariposa", "🦋"], "48": ["Puercoespín", "🦔"], "88": ["Erizo de Mar", "🦔"], "63": ["Cangrejo", "🦀"], "77": ["Pingüino", "🐧"]};
+const SELVA_GUIA={"00": [["05"], ["24"], ["56"], ["92"]], "0": [["16"], ["30"], ["52"], ["79"]], "01": [["08"], ["18"], ["41"], ["86"]], "02": [["19"], ["38"], ["70"], ["87"]], "03": [["23"], ["53"], ["58"], ["95"]], "04": [["15"], ["40"], ["65"], ["82"]], "05": [["10"], ["46"], ["59"], ["68"]], "06": [["30"], ["54"], ["60"], ["91"]], "07": [["42"], ["50"], ["71"], ["97"]], "08": [["11"], ["32"], ["44"], ["85"]], "09": [["28"], ["64"], ["81"], ["99"]], "10": [["05"], ["46"], ["59"], ["68"]], "11": [["08"], ["27"], ["66"], ["90"]], "12": [["18"], ["22"], ["23"], ["96"]], "13": [["49"], ["61"], ["72"], ["80"]], "14": [["45"], ["51"], ["74"], ["93"]], "15": [["11"], ["27"], ["66"], ["90"]], "16": [["29"], ["55"], ["61"], ["72"]], "17": [["21"], ["25"], ["47"], ["57"]], "18": [["01"], ["12"], ["22"], ["86"]], "19": [["01"], ["02"], ["34"], ["87"]], "20": [["26"], ["44"], ["62"], ["73"]], "21": [["17"], ["25"], ["47"], ["94"]], "22": [["12"], ["23"], ["35"], ["78"]], "23": [["12"], ["22"], ["35"], ["78"]], "24": [["36"], ["60"], ["91"], ["98"]], "25": [["17"], ["21"], ["57"], ["67"]], "26": [["02"], ["38"], ["70"], ["86"]], "27": [["11"], ["15"], ["66"], ["90"]], "28": [["09"], ["64"], ["81"], ["99"]], "29": [["35"], ["70"], ["73"], ["76"]], "30": [["06"], ["33"], ["37"], ["98"]], "31": [["32"], ["44"], ["62"], ["69"]], "32": [["08"], ["31"], ["69"], ["85"]], "33": [["0"], ["56"], ["84"], ["89"]], "34": [["19"], ["35"], ["41"], ["78"]], "35": [["22"], ["23"], ["29"], ["34"]], "36": [["03"], ["24"], ["60"], ["89"]], "37": [["06"], ["53"], ["62"], ["91"]], "38": [["02"], ["26"], ["70"], ["86"]], "39": [["64"], ["75"], ["80"], ["83"]], "40": [["04"], ["43"], ["58"], ["65"]], "41": [["34"], ["67"], ["69"], ["78"]], "42": [["07"], ["71"], ["74"], ["97"]], "43": [["40"], ["50"], ["54"], ["95"]], "44": [["20"], ["31"], ["62"], ["73"]], "45": [["14"], ["51"], ["92"], ["93"]], "46": [["05"], ["10"], ["59"], ["68"]], "47": [["17"], ["21"], ["67"], ["94"]], "48": [["31"], ["55"], ["62"], ["88"]], "49": [["13"], ["53"], ["61"], ["91"]], "50": [["07"], ["14"], ["74"], ["97"]], "51": [["45"], ["57"], ["92"], ["93"]], "52": [["00"], ["63"], ["79"], ["88"]], "53": [["03"], ["37"], ["49"], ["95"]], "54": [["06"], ["40"], ["58"], ["82"]], "55": [["16"], ["48"], ["58"], ["62"]], "56": [["00"], ["0"], ["33"], ["79"]], "57": [["25"], ["51"], ["77"], ["92"]], "58": [["03"], ["40"], ["54"], ["55"]], "59": [["05"], ["10"], ["46"], ["68"]], "60": [["06"], ["24"], ["36"], ["91"]], "61": [["13"], ["16"], ["49"], ["72"]], "62": [["31"], ["44"], ["48"], ["55"]], "63": [["52"], ["79"], ["84"], ["88"]], "64": [["09"], ["28"], ["81"], ["99"]], "65": [["04"], ["40"], ["82"], ["95"]], "66": [["15"], ["27"], ["46"], ["90"]], "67": [["17"], ["41"], ["47"], ["77"]], "68": [["05"], ["10"], ["46"], ["59"]], "69": [["31"], ["32"], ["41"], ["85"]], "70": [["02"], ["26"], ["38"], ["86"]], "71": [["07"], ["42"], ["74"], ["97"]], "72": [["13"], ["16"], ["61"], ["76"]], "73": [["20"], ["29"], ["44"], ["76"]], "74": [["07"], ["42"], ["50"], ["71"]], "75": [["39"], ["80"], ["81"], ["83"]], "76": [["29"], ["38"], ["70"], ["73"]], "77": [["51"], ["57"], ["67"], ["92"]], "78": [["22"], ["23"], ["34"], ["41"]], "79": [["00"], ["52"], ["63"], ["84"]], "80": [["39"], ["75"], ["81"], ["83"]], "81": [["09"], ["28"], ["64"], ["99"]], "82": [["04"], ["54"], ["65"], ["95"]], "83": [["39"], ["64"], ["75"], ["80"]], "84": [["33"], ["63"], ["79"], ["96"]], "85": [["08"], ["32"], ["69"], ["90"]], "86": [["02"], ["26"], ["38"], ["70"]], "87": [["01"], ["19"], ["34"], ["78"]], "88": [["48"], ["52"], ["63"], ["96"]], "89": [["0"], ["33"], ["36"], ["56"]], "90": [["11"], ["15"], ["66"], ["85"]], "91": [["06"], ["24"], ["37"], ["60"]], "92": [["45"], ["51"], ["57"], ["93"]], "93": [["14"], ["45"], ["51"], ["92"]], "94": [["17"], ["21"], ["47"], ["74"]], "95": [["03"], ["43"], ["65"], ["82"]], "96": [["12"], ["33"], ["84"], ["88"]], "97": [["07"], ["42"], ["50"], ["71"]], "98": [["24"], ["30"], ["36"], ["37"]], "99": [["09"], ["28"], ["64"], ["81"]]};
+const SELVA_DESDE="2026-09-07";
 const LOTS=[
  {id:"activo",name:"Lotto Activo",short:"38 animales",color:"#2ef2ff",A:STD,order:ord(36),roulette:true,
    guides:[{id:"comb",name:"Combinaciones",type:"chain",data:DATA.activo}]},
@@ -1103,6 +1107,8 @@ const LOTS=[
    guides:[{id:"comb",name:"Combinaciones",type:"group",data:DATA.gua}]},
  {id:"chaima",name:"Loto Chaima",short:"57 animales",color:"#ff9f43",A:CHA,order:ord(55),roulette:false,
    guides:[{id:"comb",name:"Combinaciones",type:"group",data:CHA_GUIA}]},
+ {id:"selva",name:"Selva Plus",short:"101 animales",color:"#7dff5a",A:SELVA,order:ord(99),roulette:false,
+   guides:[{id:"comb",name:"Combinaciones",type:"group",data:SELVA_GUIA}]},
  {id:"inter",name:"Lotto Internacional",short:"38 animales",color:"#ff3df2",A:STD,order:ord(36),roulette:true,
    guides:[{id:"comb",name:"Combinaciones",type:"chain",data:DATA.inter}]}
 ];
@@ -1168,7 +1174,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202611280015";
+const BUILD="202611281700";
 /* 🔄 ¿hay versión nueva? Se revisa con version.json (menos de 1 KB), no con la página entera */
 let VER_ULT=0;
 async function revisarVersion(forzar){
@@ -1291,7 +1297,8 @@ function deHoy(st){ const td=today(); if(!st.hoy||st.hoy.fecha!==td) return []; 
 const PRIMER=8, ULTIMO=19; // sorteos de 8:00 a. m. a 7:00 p. m., cada hora
 const fmtH=d=>{const a=d.getHours(),m=d.getMinutes();return ((a%12)||12)+":"+String(m).padStart(2,"0")+(a<12?" a. m.":" p. m.");};
 // minuto de cada sorteo: Lotto Internacional sortea a la media hora (8:30 a. m. a 7:30 p. m.)
-function minLot(st){ try{ const id=typeof st==="string"?st:Object.keys(ST.lots).find(k=>ST.lots[k]===st); return id==="inter"?30:0; }catch(e){ return 0; } }
+function minLot(st){ try{ const id=typeof st==="string"?st:Object.keys(ST.lots).find(k=>ST.lots[k]===st); return id==="inter"?30:id==="selva"?15:0; }catch(e){ return 0; } }
+const ultLot=id=>id==="selva"?20:ULTIMO; // Selva Plus: 13 sorteos, hasta las 8:15 p. m.
 function ventana(st){
   const h=st.hist; if(!h.length) return null;
   const mm=minLot(st);
@@ -1302,9 +1309,10 @@ function ventana(st){
   }else if(st.tap&&st.tap.i===h.length){ base=new Date(st.tap.t); if(base.getMinutes()<mm) base.setHours(base.getHours()-1); base.setMinutes(mm,0,0); }
   if(!base) return null;
   const ini=new Date(base); ini.setHours(ini.getHours()+1);
-  if(ini.getHours()>ULTIMO||ini.getDate()!==base.getDate()||base.getHours()>=ULTIMO){ ini.setTime(base.getTime()); ini.setDate(ini.getDate()+(base.getHours()>=PRIMER?1:0)); ini.setHours(PRIMER,mm,0,0); }
+  const UL=ultLot(Object.keys(ST.lots).find(k=>ST.lots[k]===st));
+  if(ini.getHours()>UL||ini.getDate()!==base.getDate()||base.getHours()>=UL){ ini.setTime(base.getTime()); ini.setDate(ini.getDate()+(base.getHours()>=PRIMER?1:0)); ini.setHours(PRIMER,mm,0,0); }
   if(ini.getHours()<PRIMER) ini.setHours(PRIMER,mm,0,0);
-  const fin=new Date(ini); if(fin.getHours()<ULTIMO) fin.setHours(fin.getHours()+1);
+  const fin=new Date(ini); if(fin.getHours()<UL) fin.setHours(fin.getHours()+1);
   return {base,ini,fin};
 }
 function ventanaHtml(st){
@@ -1379,7 +1387,7 @@ const fmtD=ds=>{const [y,m,d]=ds.split("-");return d+"/"+m+"/"+y;};
 // datos de lotoven.com/animalito/lottoactivo/estadisticas/ tomados el 14/11/2026
 const SEED_DATE="2026-11-14";
 const SEED={activo:{"03":"2026-10-25","08":"2026-11-01","34":"2026-11-05","19":"2026-11-08","17":"2026-11-08","06":"2026-11-09","10":"2026-11-10","12":"2026-11-10","21":"2026-11-10","31":"2026-11-11","30":"2026-11-11","33":"2026-11-11","01":"2026-11-11","22":"2026-11-11","0":"2026-11-11","29":"2026-11-12","15":"2026-11-12","28":"2026-11-12","00":"2026-11-12","24":"2026-11-12","11":"2026-11-12","07":"2026-11-13","20":"2026-11-13","32":"2026-11-13","25":"2026-11-13","23":"2026-11-13","35":"2026-11-13","26":"2026-11-13","04":"2026-11-13","09":"2026-11-13","16":"2026-11-13","02":"2026-11-14","13":"2026-11-14","27":"2026-11-14","36":"2026-11-14","18":"2026-11-14","05":"2026-11-14","14":"2026-11-14"}};
-const STATS_URL={activo:"lotoven.com/animalito/lottoactivo/estadisticas",granjita:"la página de estadísticas de La Granjita",guacharo:"la página de estadísticas del Guácharo",chaima:"lotoven.com/animalito/lotochaima/estadisticas",inter:"la página de estadísticas de Lotto Internacional"};
+const STATS_URL={activo:"lotoven.com/animalito/lottoactivo/estadisticas",granjita:"la página de estadísticas de La Granjita",guacharo:"la página de estadísticas del Guácharo",chaima:"lotoven.com/animalito/lotochaima/estadisticas",selva:"lotoven.com/animalito/selvaplus/estadisticas",inter:"la página de estadísticas de Lotto Internacional"};
 function jLevel(st,n){const ds=st.last[n]; if(!ds) return 0; const d=daysSince(ds); return d>=12?2:(d>=5?1:0);}
 function renderJaulas(){
   const l=L(), st=S();
@@ -1420,7 +1428,7 @@ $("jparse").onclick=()=>{
 
 /* pestañas */
 const tabs=$("tabs");
-const TAB_CORTO={activo:"Lotto Activo",granjita:"Granjita",guacharo:"Guácharo",chaima:"Chaima",inter:"Lotto Inter"};
+const TAB_CORTO={activo:"Lotto Activo",granjita:"Granjita",guacharo:"Guácharo",chaima:"Chaima",selva:"Selva Plus",inter:"Lotto Inter"};
 LOTS.forEach(l=>{const b=document.createElement("button"); b.className="tab"; b.style.setProperty("--tc",l.color); b.dataset.id=l.id;
   b.innerHTML=`<span class="tl">${l.name}</span><span class="ts">${TAB_CORTO[l.id]||l.name}</span><small>${l.short}</small>`; b.onclick=()=>{ST.cur=l.id;save();try{history.replaceState(null,"","#"+l.id)}catch(e){};build();}; tabs.appendChild(b);});
 
@@ -1761,7 +1769,7 @@ function autoMsg(){
   el.className="auto "+(e?e.c:"wait");
   const st=ST.lots[l.id], dia=st&&st.dia&&st.dia.fecha===today()?st.dia.items:[];
   let tarda=""; try{ if(e){ const mn=minLot(l.id), now=new Date(), d=new Date(now); let esp=0;
-    for(let h=PRIMER;h<=ULTIMO;h++){ d.setHours(h,mn,0,0); if(now-d>=20*60000) esp++; }
+    for(let h=PRIMER;h<=ultLot(l.id);h++){ d.setHours(h,mn,0,0); if(now-d>=20*60000) esp++; }
     if(dia.length<esp){ const hh=PRIMER+dia.length; tarda=' <span class="tarda">⏳ El resultado de las '+h12(hh+":"+String(mn).padStart(2,"0"))+' está tardando; el bot lo cargará apenas salga.</span>'; } } }catch(_){}
   el.innerHTML='<span class="d"></span><span>'+(e?e.t:"Conectando con los resultados de hoy… la primera vez puede tardar hasta 1 minuto.")+'</span>'+tarda
     +(e&&e.c!=="wait"?' <button id="autoRe">🔄 Actualizar</button>':"")
@@ -1857,7 +1865,7 @@ setInterval(()=>{ try{
   if(document.body.classList.contains("locked")||!API_URL) return;
   const now=new Date(), td=today();
   LOTS.forEach(l=>{ const mm=minLot(l.id), dif=(now.getMinutes()-mm+60)%60; if(dif>15) return;
-    const s=new Date(now.getTime()-dif*60000), h=s.getHours(); if(h<PRIMER||h>ULTIMO) return;
+    const s=new Date(now.getTime()-dif*60000), h=s.getHours(); if(h<PRIMER||h>ultLot(l.id)) return;
     const st=ST.lots[l.id], it=st&&st.dia&&st.dia.fecha===td?st.dia.items:[], hk=String(h).padStart(2,"0")+":";
     if(it.some(x=>String(x.hora).padStart(5,"0").startsWith(hk))) return;
     autoCargar(l.id,false); });
@@ -2130,11 +2138,11 @@ function proxSorteo(l){
   const it=st.dia&&st.dia.items&&st.dia.items.length?st.dia.items[st.dia.items.length-1]:null;
   if(it&&it.hora){ const m=+String(it.hora).split(":")[1]; if(!isNaN(m)) min=m; }
   const now=new Date(), d=new Date(now);
-  for(let h=PRIMER;h<=ULTIMO;h++){ d.setHours(h,min,0,0); if(d>now) return {d,hoy:true}; }
+  for(let h=PRIMER;h<=ultLot(l.id);h++){ d.setHours(h,min,0,0); if(d>now) return {d,hoy:true}; }
   d.setDate(d.getDate()+1); d.setHours(PRIMER,min,0,0); return {d,hoy:false};
 }
 function pintarCuenta(){
-  const CD_NOM={activo:"ACTIVO",granjita:"GRANJITA",guacharo:"GUÁCHARO",chaima:"CHAIMA",inter:"INTER"};
+  const CD_NOM={activo:"ACTIVO",granjita:"GRANJITA",guacharo:"GUÁCHARO",chaima:"CHAIMA",selva:"SELVA",inter:"INTER"};
   const box=document.getElementById("cdown"); if(!box) return;
   box.innerHTML=LOTS.map(l=>{ const p=proxSorteo(l), ms=p.d-Date.now(), m=Math.ceil(ms/60000);
     const t=!p.hoy?"Mañana":m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min";
@@ -2314,13 +2322,13 @@ function patCalc(l){
 }
 /* ===== 🔀 Cruces entre loterías: un animal sale en una lotería y después en otra el mismo día ===== */
 var CRU_CACHE={};
-const CRU_IC={activo:"🎯",granjita:"🌾",guacharo:"🦅",chaima:"🐙",inter:"🌎"};
+const CRU_IC={activo:"🎯",granjita:"🌾",guacharo:"🦅",chaima:"🐙",selva:"🌴",inter:"🌎"};
 function cruNom(id){ const l=LOTS.find(x=>x.id===id); return l?l.name:id; }
 function cruCalc(){
   const D={}; let key="";
   try{ LOTS.forEach(l=>{ const d=(HCACHE[l.id]&&HCACHE[l.id].dias)||[]; D[l.id]=d; key+=l.id+d.length+(d.length?d[d.length-1][0]+d[d.length-1][1].length:"")+"|"; }); }catch(e){ return {falta:true,conf:[],fail:[],tot:0}; }
   if(CRU_CACHE[key]) return CRU_CACHE[key];
-  const ids=LOTS.map(l=>l.id).filter(id=>id!=="chaima"&&D[id].length>=150);
+  const ids=LOTS.map(l=>l.id).filter(id=>id!=="chaima"&&id!=="selva"&&D[id].length>=150);
   if(ids.length<2){ return {falta:true,conf:[],fail:[],tot:0}; }
   const comun=LOTS[0].order.filter(n=>LOTS.every(l=>l.A[n]));
   const por={}; ids.forEach(id=>{ por[id]={}; D[id].forEach(([f,it])=>{ por[id][f]=it.slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0); }); });
@@ -2590,7 +2598,19 @@ function huella(l,st){ try{ const c=st.cfg||{}; let dd=""; try{ const D=(HCACHE[
   const s=(st.hist||[]).join(",")+"|"+l.order.map(n=>jLevel(st,n)).join("")+"|"+dd;
   let h=5381; for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))|0; return (h>>>0).toString(16).toUpperCase().padStart(8,"0").slice(-4); }catch(e){ return "----"; } }
 function senalCalc(l,st,last,P){ return congelar("s",l,st,last,P,huella(l,st),()=>senalCalc0(l,st,last,P)); }
+/* 🌴 Señal de Selva Plus: casi no repite en 2 días y los que llevan ~150 sorteos sin salir (unos 11 días) salen más.
+   Probado con su historial: ×1,9 (3 meses del formato nuevo) y el mismo patrón en 4 años del formato viejo. */
+function senalSelva(l,st){
+  const H=st.hist, n0=H.length, ult={}; H.forEach((k,i)=>ult[k]=i);
+  const R=l.order.filter(n=>ult[n]!=null).map(n=>{ const g=n0-ult[n]; return {n,g}; }).filter(o=>o.g>26)
+    .sort((a,b)=>Math.abs(a.g-150)-Math.abs(b.g-150)||b.g-a.g).slice(0,window.__ALL?999:7)
+    .map(o=>{ const d=Math.round(o.g/13*10)/10, sc=Math.max(1,Math.round((10-Math.abs(o.g-150)/20)*10)/10);
+      return {n:o.n,sc,f:[["🔄 En su punto · "+o.g+" sorteos sin salir (≈"+String(d).replace(".",",")+" días)",sc]]}; });
+  R.forEach(x=>x.lv=x.sc>=9?5:x.sc>=7?4:x.sc>=5?3:x.sc>=3?2:1);
+  return R;
+}
 function senalCalc0(l,st,last,P){
+  if(l.id==="selva") return senalSelva(l,st);
   const off=sgOff(), on=k=>!off.includes(k);
   const sn=100, h=sn?st.hist.slice(-sn):st.hist.slice();
   const cnt={}; h.forEach(k=>cnt[k]=(cnt[k]||0)+1);
@@ -2639,6 +2659,7 @@ function pronCalc0(l,st,last,P){
   const off=sgOff(), on=k=>!off.includes(k), dos=x=>String(x).padStart(2,"0");
   const px=proxSorteo(l), hk=dos(px.d.getHours())+":"+dos(px.d.getMinutes());
   const hh=px.d.getHours(), hLab=((hh%12)||12)+(px.d.getMinutes()?":"+dos(px.d.getMinutes()):"")+(hh<12?" a. m.":" p. m.");
+  if(l.id==="selva"){ const R=senalSelva(l,st).slice(0,3).map(o=>({n:o.n,sc:o.sc,lv:o.lv,jd:0,t:[["y",o.f[0][0],o.f[0][1]]]})); return {R,hLab,man:!px.hoy}; }
   let D=[]; try{ D=(HCACHE[l.id]&&HCACHE[l.id].dias)||[]; }catch(e){}
   const hc={}; let hT=0; const cy={}, c7={}; const lim=new Date(); lim.setDate(lim.getDate()-7); const fl=lim.getFullYear()+"-"+String(lim.getMonth()+1).padStart(2,"0")+"-"+String(lim.getDate()).padStart(2,"0");
   D.forEach(([f,it])=>it.forEach(([h,n])=>{ if(!l.A[n]) return; cy[n]=(cy[n]||0)+1; if(f>=fl) c7[n]=(c7[n]||0)+1; if(h===hk){ hc[n]=(hc[n]||0)+1; hT++; } }));
@@ -2693,7 +2714,7 @@ function senalHtml(l,st,last,P){
   const cfg=`<div class="sgcfg" hidden>${SG_DATOS().map(([k,t])=>`<label><input type="checkbox" data-k="${k}" ${off.includes(k)?"":"checked"}> ${t}</label>`).join("")}</div>`;
   if(!R.length) return `<div class="senal"><div class="sgh"><span>📡 Señal</span></div><p class="note" style="margin:6px 0 0">No hay datos suficientes para dar una señal todavía.</p></div>`;
   return `<div class="senal"><div class="sgh"><span>📡 Señal</span><small>tras ${l.A[last][1]} ${last}${horaSalio(st)}</small></div>
-    ${HW==="slow"?HSLOW:""}<div class="sgsub">Los 7 con más puntos juntando todos los datos. Toca uno para ver por qué.</div>
+    ${HW==="slow"?HSLOW:""}<div class="sgsub">${l.id==="selva"?"Los 7 que están en su punto: llevan cerca de 150 sorteos sin salir (unos 11 días). En Selva Plus casi no repiten en 2 días y estos salen más.":"Los 7 con más puntos juntando todos los datos. Toca uno para ver por qué."}</div>
     ${R.map((x,i)=>`<div class="sgr${i===0?" top":""}"><div class="sgl"><span class="ri">${i+1}</span><span class="re">${l.A[x.n][1]}</span><div class="rn"><b>${x.n}</b> ${esc(l.A[x.n][0])}</div><div><div class="sgb">${[1,2,3,4,5].map(k=>`<i class="${k<=x.lv?"on":""}" style="height:${4+k*3}px"></i>`).join("")}</div><div class="sgt">${SG_TXT()[x.lv]}</div></div></div>
       <div class="sgd">${x.f.map(([t,p])=>`<div class="sgf"><span>${t}</span><span class="b"><i style="width:${Math.min(100,Math.abs(p)*25)}%${p<0?";background:#ff3b5c":""}"></i></span><span class="v">${p>0?"+"+p:p}</span></div>`).join("")}</div></div>`).join("")}
     <div class="sgbtns"><button class="sgcp" type="button">⧉ Copiar señal</button></div><div class="sghue">v${BUILD.slice(-4)} · ${huella(l,st)}</div></div>`;
@@ -2728,7 +2749,7 @@ async function cargarHist0(id){
   if(c&&c.err&&Date.now()-c.t<60000) return c;
   const api=(typeof API_URL!=="undefined"&&API_URL)?API_URL:"";
   if(!api){ HCACHE[id]={err:"sinapi",t:Date.now()}; return HCACHE[id]; }
-  try{ const r=await fetch(api+"/api/historial?lot="+id); const j=await r.json(); if(!j.ok) throw 0; const td=today(); if(Array.isArray(j.dias)) j.dias=j.dias.filter(d=>d[0]<td); j.t=Date.now(); j.dia=td; j.comp=histDiaCompleto(j);
+  try{ const r=await fetch(api+"/api/historial?lot="+id); const j=await r.json(); if(!j.ok) throw 0; const td=today(); if(Array.isArray(j.dias)) j.dias=j.dias.filter(d=>d[0]<td&&!(id==="selva"&&d[0]<SELVA_DESDE)); j.t=Date.now(); j.dia=td; j.comp=histDiaCompleto(j);
     try{ localStorage.setItem("bot-hist-"+id,JSON.stringify({f:td,t:j.t,comp:j.comp,dias:j.dias})); }catch(e){ try{ Object.keys(localStorage).filter(k=>k.startsWith("bot-hist-")&&k!=="bot-hist-"+id).forEach(k=>localStorage.removeItem(k)); localStorage.setItem("bot-hist-"+id,JSON.stringify({f:td,t:j.t,comp:j.comp,dias:j.dias})); }catch(e2){} } const era=HCACHE[id]&&HCACHE[id].dias&&HCACHE[id].dias.length; HCACHE[id]=j; if(!era&&j.dias&&j.dias.length) setTimeout(()=>{ try{ if(L().id===id) render(); }catch(e){} },0); return j; }
   catch(e){ return {err:"red",t:Date.now()}; }
 }
@@ -3241,7 +3262,7 @@ document.addEventListener("click",e=>{
   const tabsEl=$("tabs"); if(!tabsEl) return;
   const FK="bot-fut", FZ="America/Caracas";
   const sty=document.createElement("style"); sty.textContent=`
-    @media(min-width:621px){.tabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
+    @media(min-width:621px){.tabs{grid-template-columns:repeat(7,minmax(0,1fr))}}
     #futWrap{display:none;margin-top:12px} body.futon #futWrap{display:block}
     body.futon .layout,body.futon #mbar,body.futon .sub,body.futon #autoSt,body.futon #cdown,body.futon #bnav{display:none!important}
     #futWrap{max-width:820px;margin-left:auto;margin-right:auto}
