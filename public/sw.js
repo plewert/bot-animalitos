@@ -2,7 +2,7 @@
 // 📴 Siempre intenta traer la versión más nueva del servidor. Si no hay conexión
 // (o se corta), abre la última copia guardada del bot en el teléfono.
 const API = "https://bot-animalitos-api.onrender.com";
-const APP = "app-v1"; // sw 202611271330
+const APP = "app-v1"; // sw 202611281730
 const FIJOS = ["manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(APP).then((c) => c.addAll(FIJOS)).catch(() => {})); });
@@ -49,10 +49,16 @@ async function guardarCache(nombre, val) {
 
 async function mostrarAvisos() {
   let ult = {};
-  let ver = null;
-  try { const r = await fetch(API + "/api/avisos/ultimos", { cache: "no-store" }); const j = await r.json(); ult = j.ultimos || {}; ver = j.ver || null; } catch (e) {}
+  let ver = null, msg = null;
+  try { const r = await fetch(API + "/api/avisos/ultimos", { cache: "no-store" }); const j = await r.json(); ult = j.ultimos || {}; ver = j.ver || null; msg = j.msg || null; } catch (e) {}
   const prefs = await leerCache("prefs", null);
   const vistos = await leerCache("vistos", {});
+  // 📢 Mensaje del administrador
+  if (msg && msg.clave && vistos.__msg !== msg.clave && Date.now() - msg.ts < 6 * 3600000) {
+    vistos.__msg = msg.clave; await guardarCache("vistos", vistos);
+    await self.registration.showNotification("📢 Animalitos Bot", { body: msg.texto, icon: "icon-192.png", badge: "icon-192.png", tag: "bot-msg", renotify: true, data: { lot: "" } });
+    return;
+  }
   // 🔄 Aviso de versión nueva (lo manda el administrador desde su panel)
   if (ver && ver.clave && vistos.__ver !== ver.clave && Date.now() - ver.ts < 3600000) {
     vistos.__ver = ver.clave; await guardarCache("vistos", vistos);
