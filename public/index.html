@@ -779,6 +779,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
   .trow .tst{margin-left:auto;font-size:11.5px;font-weight:800;color:#2dff8a;white-space:nowrap}.trow.win .tst{color:#ffd23f}
 .sgtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;background:#0e3b2c;color:#4ff0a8;border:1px solid #2bd38a;vertical-align:middle}.rr.sgin{box-shadow:inset 3px 0 0 #2bd38a}.sgnote{font-size:12px;color:#9fb3d1;margin:4px 0 8px}.sgnote b{color:#4ff0a8}
 #avNum{position:fixed;inset:0;z-index:9999;background:rgba(2,4,10,.82);display:flex;align-items:center;justify-content:center;padding:18px}#avNum .avb{max-width:380px;width:100%;background:linear-gradient(160deg,#0f1a33,#0a1020);border:1px solid #2bd38a;border-radius:20px;padding:20px 18px;text-align:center;box-shadow:0 0 40px rgba(43,211,138,.25)}#avNum .avt{font:800 18px "Orbitron",sans-serif;color:#ffd23f;letter-spacing:.06em;margin-bottom:10px}#avNum .avx{color:#c9d6f0;font-size:14px;margin:6px 0}#avNum .avn{font:800 28px "Rajdhani",sans-serif;color:#4ff0a8;margin:8px 0}#avNum .avw{display:block;margin:14px 0 8px;padding:12px;border-radius:14px;background:#1faa5c;color:#fff;font-weight:800;text-decoration:none}#avNum .avok{width:100%;padding:11px;border-radius:14px;border:1px solid #2a3558;background:transparent;color:#e8f1ff;font:700 14px inherit;cursor:pointer}
+.fxs{margin-top:10px;border-top:1px dashed #2a3558;padding-top:9px}.fxs .fxt{font-size:11px;letter-spacing:.08em;color:#8fa3c8;font-weight:700;margin-bottom:6px}.fxs .fxr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fxs .fxc{background:#101a30;border:1px solid #2a3558;border-radius:12px;padding:7px 4px;text-align:center}.fxs .fxc small{display:block;font-size:10.5px;color:#9fb3d1}.fxs .fxc b{display:block;font-size:13.5px;color:#e8f1ff;margin-top:2px}.fxs .fxc i{display:block;font-style:normal;font-size:10.5px;color:#4ff0a8;margin-top:1px}.fxs .fxc.no b{color:#6b7a99;font-weight:600}
 </style>
 <style id="anim4">
 .cdr{display:flex;align-items:center;gap:14px;margin:4px 0 12px;padding:8px 14px;border:2px solid var(--cyan);border-radius:16px;background:rgba(10,16,34,.9);box-shadow:0 0 14px rgba(46,242,255,.35)}
@@ -1176,7 +1177,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202611281845";
+const BUILD="202611281925";
 /* 🔄 ¿hay versión nueva? Se revisa con version.json (menos de 1 KB), no con la página entera */
 let VER_ULT=0;
 async function revisarVersion(forzar){
@@ -3396,7 +3397,14 @@ document.addEventListener("click",e=>{
     h+=`<div class="ftg"><span class="${seguro?"t1":"t2"}">${seguro?"⭐":"🛡️"} ${tx(pr,p)} ${pr.kp}%</span>`;
     if(!seguro) h+=`<span class="t1">Favorito: ${fv==="1"?esc(p.h):fv==="2"?esc(p.a):"Empate"} ${mx}%</span>`;
     if(ov!=null&&pr.g!=="=") h+=`<span class="t3">⚽ ${pr.g==="+"?"Alta":"Baja"} ${pr.g==="+"?ov:100-ov}%</span>`;
-    return h+`</div></div>`;
+    h+=`</div>`;
+    /* 📊 Tarjetas · Córners · Faltas (solo ligas con esos datos) */
+    if(pr.x&&(pr.x.tj||pr.x.co||pr.x.fa)){
+      const lin=v=>(v.l[0]==="+"?"Más de ":"Menos de ")+v.l.slice(1).replace(".",",");
+      const cel=(ic,nm,v)=>`<div class="fxc${v?"":" no"}"><small>${ic} ${nm}</small><b>${v?lin(v):"Sin pronóstico"}</b>${v?`<i>${v.p}%</i>`:""}</div>`;
+      h+=`<div class="fxs"><div class="fxt">📊 TARJETAS · CÓRNERS · FALTAS</div><div class="fxr">${cel("🟨","Tarjetas",pr.x.tj)}${cel("🚩","Córners",pr.x.co)}${cel("⚠️","Faltas",pr.x.fa)}</div></div>`;
+    }
+    return h+`</div>`;
   }
   function estrella(p){ const pr=p.pr; return `<div class="fsec">⭐ Jugada estrella del día</div><div class="fstar">${cab(p)}${equipos(p,`<small>vs</small><b>${hora(p.t)}</b>`)}
     <div class="fbig"><div><small>El bot recomienda</small><b>⭐ ${tx(pr,p)}</b></div><div class="fring" style="--p:${pr.kp}"><span>${pr.kp}%</span></div></div></div>`; }
