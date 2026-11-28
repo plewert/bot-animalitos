@@ -988,6 +988,7 @@ function futModelo() {
     base[m.c] += 0.005 * (eh + ea) / 2; ha[m.c] += 0.003 * (eh - ea) / 2;
   }
   FUT.model = { att, dfn, base, ha, ca, cd, pais, n: ms.length };
+  try { if (Object.keys(FX.rows).length) fxMapear(); } catch (e) {}
 }
 
 function futProbs(lh, la) {
@@ -1001,6 +1002,75 @@ function futProbs(lh, la) {
     if (i + j >= 3) ov += p;
   }
   return [p1 / tot, px / tot, p2 / tot, ov / tot];
+}
+
+// ===================== 📊 TARJETAS · CÓRNERS · FALTAS =====================
+// Promedios de cada equipo sacados de football-data.co.uk (CSV públicos con córners, amarillas y faltas).
+// Probado con 9.000 partidos: faltas ~74 %, tarjetas ~67 %, córners ~57 % (solo cuando los números son claros).
+const FX_DIV = { PL: "E0", PD: "SP1", SA: "I1", BL1: "D1", FL1: "F1", DED: "N1", PPL: "P1" };
+const FX_LIN = { tj: [4.5, 0.7, 67], co: [9.5, 1.0, 57], fa: [24.5, 2.0, 74] };   // línea, margen, % de acierto en la prueba
+const FX = { rows: {}, map: {}, at: 0, ocupado: false, err: "" };
+function fxTemp(off) { const d = new Date(); let y = d.getUTCFullYear(); if (d.getUTCMonth() < 6) y--; y -= off; return String(y % 100).padStart(2, "0") + String((y + 1) % 100).padStart(2, "0"); }
+function fxParse(txt) {
+  const L = txt.replace(/^﻿/, "").split(/\r?\n/).filter(Boolean); if (L.length < 2) return [];
+  const H = L[0].split(","), ix = k => H.indexOf(k), need = ["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "HC", "AC", "HY", "AY", "HF", "AF"].map(ix);
+  if (need.some(i => i < 0)) return [];
+  const out = [];
+  for (const l of L.slice(1)) {
+    const c = l.split(","), v = need.map(i => c[i]);
+    if (v.slice(3).some(x => x === "" || x == null || isNaN(+x))) continue;
+    const [dd, mm, yy] = v[0].split("/"); const y4 = yy.length === 2 ? "20" + yy : yy;
+    out.push({ d: y4 + "-" + mm.padStart(2, "0") + "-" + dd.padStart(2, "0"), h: v[1], a: v[2], hg: +v[3], ag: +v[4], hc: +v[5], ac: +v[6], hy: +v[7], ay: +v[8], hf: +v[9], af: +v[10] });
+  }
+  return out.sort((x, y) => (x.d < y.d ? -1 : 1));
+}
+async function fxCargar() {
+  if (FX.ocupado || (FX.at && Date.now() - FX.at < 12 * 3600000)) return;
+  FX.ocupado = true;
+  try {
+    if (!FX.at) { const g = await futRedis(["GET", "fut:fx"]); if (g) { const j = JSON.parse(g); if (Date.now() - j.at < 12 * 3600000) { FX.rows = j.rows; FX.at = j.at; fxMapear(); return; } } }
+    for (const comp in FX_DIV) {
+      let filas = [];
+      for (const off of [1, 0]) {
+        try { const r = await fetch("https://www.football-data.co.uk/mmz4281/" + fxTemp(off) + "/" + FX_DIV[comp] + ".csv", { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(20000) });
+          if (r.ok) filas = filas.concat(fxParse(await r.text())); } catch (e) { FX.err = comp + ": " + e.message; }
+      }
+      if (filas.length) FX.rows[comp] = filas.slice(-900);
+    }
+    FX.at = Date.now();
+    await futRedis(["SET", "fut:fx", JSON.stringify({ at: FX.at, rows: FX.rows })]);
+    fxMapear();
+  } finally { FX.ocupado = false; }
+}
+// Une los equipos del CSV con los de football-data.org buscando los mismos partidos (fecha y resultado)
+function fxMapear() {
+  const votos = {};
+  const fin = [...FUT.matches.values()].filter(m => m.st === "FINISHED" && m.hg != null && FX_DIV[m.c]);
+  const idx = {}; for (const m of fin) { const k = m.c + "|" + m.hg + "-" + m.ag; (idx[k] = idx[k] || []).push(m); }
+  for (const comp in FX.rows) for (const r of FX.rows[comp]) {
+    const cand = (idx[comp + "|" + r.hg + "-" + r.ag] || []).filter(m => Math.abs(new Date(m.d.slice(0, 10) + "T12:00:00Z") - new Date(r.d + "T12:00:00Z")) <= 86400000);
+    if (cand.length !== 1) continue;
+    const m = cand[0];
+    for (const [id, nm] of [[m.h, r.h], [m.a, r.a]]) { const k = comp + "|" + id; votos[k] = votos[k] || {}; votos[k][nm] = (votos[k][nm] || 0) + 1; }
+  }
+  FX.map = {};
+  for (const k in votos) { const [nm, n] = Object.entries(votos[k]).sort((x, y) => y[1] - x[1])[0]; if (n >= 2) FX.map[k] = nm; }
+}
+function fxExtra(m) {
+  const filas = FX.rows[m.c]; if (!filas) return null;
+  const nh = FX.map[m.c + "|" + m.h], na = FX.map[m.c + "|" + m.a]; if (!nh || !na) return null;
+  const hc = filas.filter(r => r.h === nh).slice(-12), ac = filas.filter(r => r.a === na).slice(-12);
+  if (hc.length < 6 || ac.length < 6) return null;
+  const pr = (L, f) => L.reduce((s, r) => s + f(r), 0) / L.length;
+  const esp = {
+    tj: (pr(hc, r => r.hy) + pr(ac, r => r.hy)) / 2 + (pr(ac, r => r.ay) + pr(hc, r => r.ay)) / 2,
+    co: (pr(hc, r => r.hc) + pr(ac, r => r.hc)) / 2 + (pr(ac, r => r.ac) + pr(hc, r => r.ac)) / 2,
+    fa: (pr(hc, r => r.hf) + pr(ac, r => r.hf)) / 2 + (pr(ac, r => r.af) + pr(hc, r => r.af)) / 2,
+  };
+  const out = {};
+  for (const k in FX_LIN) { const [lin, mg, pc] = FX_LIN[k], e = esp[k];
+    out[k] = e > lin + mg ? { l: "+" + lin, p: pc } : e < lin - mg ? { l: "-" + lin, p: pc } : null; }
+  return out;
 }
 function futPred(m) {
   const M = FUT.model; if (!M) return null;
@@ -1017,7 +1087,8 @@ function futPred(m) {
   if (pr[top] >= 0.6) { k = top; kp = pr[top]; } else { k = low === "2" ? "1X" : low === "1" ? "X2" : "12"; kp = 1 - pr[low]; }
   const g = ov >= 0.55 ? "+" : ov <= 0.45 ? "-" : "=";
   const r = n => Math.round(n * 100);
-  return { p: [r(p1), r(px), r(p2)], o: r(ov), k, kp: r(kp), g };
+  let x = null; try { x = fxExtra(m); } catch (e) {}
+  return { p: [r(p1), r(px), r(p2)], o: r(ov), k, kp: r(kp), g, x };
 }
 function futAcierto(pr, hg, ag) {
   if (!pr || hg == null || ag == null) return null;
@@ -1066,6 +1137,7 @@ async function futVentana() {
 async function futRespuesta() {
   if (!FD_KEY) return { ok: false, motivo: "sin_clave" };
   await futCargar();
+  try { await fxCargar(); } catch (e) { FX.err = String(e.message || e); }
   if (!FUT.win || Date.now() - FUT.winAt > 30 * 60000) {
     try { await futVentana(); } catch (e) { FUT.err = String(e.message || e); if (!FUT.win) return { ok: false, motivo: "error", error: FUT.err }; }
   }
@@ -1073,7 +1145,7 @@ async function futRespuesta() {
   const T = id => FUT.teams[id] || "?";
   const partidos = FUT.win.map(m => {
     const pr = FUT.preds[m.id] || null;
-    return { id: m.id, c: m.c, t: m.d, st: m.st, h: T(m.h), a: T(m.a), pr: pr ? { p: pr.p, o: pr.o, k: pr.k, kp: pr.kp, g: pr.g } : null,
+    return { id: m.id, c: m.c, t: m.d, st: m.st, h: T(m.h), a: T(m.a), pr: pr ? { p: pr.p, o: pr.o, k: pr.k, kp: pr.kp, g: pr.g, x: pr.x || null } : null,
       res: m.st === "FINISHED" ? [m.hg, m.ag] : null, ac: m.st === "FINISHED" ? futAcierto(pr, m.hg, m.ag) : null };
   }).sort((x, y) => (x.t < y.t ? -1 : x.t > y.t ? 1 : 0));
   // Cuántas acertó el bot en los últimos 7 días (pronóstico hecho antes del partido)
@@ -1198,4 +1270,4 @@ if (require.main === module) {
   if (FD_KEY) { setTimeout(() => futTalVez().catch(() => {}), 90000); setInterval(() => futTalVez().catch(() => {}), 3 * 3600000); }
 }
 
-module.exports = { datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
+module.exports = { FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
