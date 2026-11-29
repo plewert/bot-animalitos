@@ -1186,7 +1186,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202611291610";
+const BUILD="202611291645";
 /* 🔄 ¿hay versión nueva? Se revisa con version.json (menos de 1 KB), no con la página entera */
 let VER_ULT=0;
 async function revisarVersion(forzar){
@@ -3395,7 +3395,8 @@ document.addEventListener("click",e=>{
     .fut .flab{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--muted);margin-top:3px}.fut .flab span{max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .fut .fgo{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--muted)}.fut .fgo .gb{flex:1;height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.fut .fgo .gb i{display:block;height:100%;background:linear-gradient(90deg,#ff9f1c,#ffd23f)}
     .fut .ftg{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.fut .ftg span{font-size:13px;font-weight:800;border-radius:999px;padding:4px 11px}
-    .fut .ftg .t1{background:var(--green-soft);color:var(--grn);border:1px solid rgba(45,255,138,.5)}.fut .ftg .t2{background:rgba(46,242,255,.12);color:#7ff6ff;border:1px solid rgba(46,242,255,.45)}.fut .ftg .t3{background:rgba(255,159,28,.14);color:#ffb14a;border:1px solid rgba(255,159,28,.45)}
+    .fut .ftg .t1{background:var(--green-soft);color:var(--grn);border:1px solid rgba(45,255,138,.5)}.fut .ftg .t2{background:rgba(46,242,255,.12);color:#7ff6ff;border:1px solid rgba(46,242,255,.45)}.fut .ftg .t4{background:rgba(180,120,255,.14);color:#cfa8ff;border:1px solid rgba(180,120,255,.45)}
+.ftg .t3{background:rgba(255,159,28,.14);color:#ffb14a;border:1px solid rgba(255,159,28,.45)}
     .fut .fres{display:flex;align-items:center;gap:8px;border-radius:16px;padding:9px 10px;background:rgba(6,10,22,.6);border:1px solid var(--line);margin-bottom:4px}
     .fut .fres.bien{border-color:rgba(45,255,138,.6)}.fut .fres.mal{border-color:rgba(255,59,92,.45)}.fut .fres.medio{border-color:rgba(255,159,28,.6)}
     .fut .fmed{flex:none;font-weight:900;font-size:12px;border-radius:8px;padding:4px 7px;background:#ff9f1c;color:#2a1500}
@@ -3420,6 +3421,8 @@ document.addEventListener("click",e=>{
   const hora=t=>fH.format(new Date(t)).replace(/\s*a\.?\s*m\.?/i," am").replace(/\s*p\.?\s*m\.?/i," pm");
   function diaTxt(t){ const k=diaK(t), hoy=fK.format(new Date()), man=fK.format(new Date(Date.now()+86400000)), ay=fK.format(new Date(Date.now()-86400000));
     const d=fD.format(new Date(t)); return (k===hoy?"Hoy · ":k===man?"Mañana · ":k===ay?"Ayer · ":"")+d; }
+  /* 🤝 Empate no hay (sin empate): si empatan, se devuelve la apuesta. % = gana / (gana + pierde) */
+  function sinEmp(pr,p){ if(!pr||!pr.p) return null; const a=pr.p[0], b=pr.p[2]; if(a+b<=0) return null; const casa=a>=b; return {eq:casa?p.h:p.a, pc:Math.round(100*(casa?a:b)/(a+b))}; }
   const PK={"1":"Gana {h}","X":"Empate","2":"Gana {a}","1X":"{h} o empate","X2":"Empate o {a}","12":"No hay empate"};
   const GL={"+":"Más de 2,5 goles","-":"Menos de 2,5 goles","=":"Goles parejos"};
 
@@ -3453,6 +3456,7 @@ document.addEventListener("click",e=>{
     if(ov!=null) h+=`<div class="fgo"><span>⚽ Más de 2,5 · ${ov}%</span><div class="gb"><i style="width:${ov}%"></i></div><span>Menos de 2,5 · ${100-ov}%</span></div>`;
     h+=`<div class="ftg"><span class="${seguro?"t1":"t2"}">${seguro?"⭐":"🛡️"} ${tx(pr,p)} ${pr.kp}%</span>`;
     if(!seguro) h+=`<span class="t1">Favorito: ${fv==="1"?esc(p.h):fv==="2"?esc(p.a):"Empate"} ${mx}%</span>`;
+    { const se=sinEmp(pr,p); if(se) h+=`<span class="t4">🤝 Empate no hay: ${esc(se.eq)} ${se.pc}%</span>`; }
     if(ov!=null&&pr.g!=="=") h+=`<span class="t3">⚽ ${pr.g==="+"?"Alta: más de 2,5 goles":"Baja: menos de 2,5 goles"} · ${pr.g==="+"?ov:100-ov}%</span>`;
     h+=`</div>`;
     /* 📊 Tarjetas · Córners · Faltas (solo ligas con esos datos) */
@@ -3464,7 +3468,7 @@ document.addEventListener("click",e=>{
     return h+`<button class="fcpy" type="button" data-fc="${FCP.push(p)-1}">⧉ Copiar pronóstico</button></div>`;
   }
   function estrella(p){ const pr=p.pr; return `<div class="fsec">⭐ Jugada estrella del día</div><div class="fstar">${cab(p)}${equipos(p,`<small>vs</small><b>${hora(p.t)}</b>`)}
-    <div class="fbig"><div><small>El bot recomienda</small><b>⭐ ${tx(pr,p)}</b></div><div class="fring" style="--p:${pr.kp}"><span>${pr.kp}%</span></div></div>${(()=>{ const ov=pr.o!=null?pr.o:null; let h=""; if(ov!=null) h+=`<div class="fgo"><span>⚽ Más de 2,5 · ${ov}%</span><div class="gb"><i style="width:${ov}%"></i></div><span>Menos de 2,5 · ${100-ov}%</span></div>`;
+    <div class="fbig"><div><small>El bot recomienda</small><b>⭐ ${tx(pr,p)}</b></div><div class="fring" style="--p:${pr.kp}"><span>${pr.kp}%</span></div></div>${(()=>{ const ov=pr.o!=null?pr.o:null; let h=""; { const se=sinEmp(pr,p); if(se) h+=`<div class="ftg"><span class="t4">🤝 Empate no hay: ${esc(se.eq)} ${se.pc}%</span></div>`; } if(ov!=null) h+=`<div class="fgo"><span>⚽ Más de 2,5 · ${ov}%</span><div class="gb"><i style="width:${ov}%"></i></div><span>Menos de 2,5 · ${100-ov}%</span></div>`;
       if(ov!=null&&pr.g!=="=") h+=`<div class="ftg"><span class="t3">⚽ ${pr.g==="+"?"Alta: más de 2,5 goles":"Baja: menos de 2,5 goles"} · ${pr.g==="+"?ov:100-ov}%</span></div>`;
       if(pr.x&&(pr.x.tj||pr.x.co||pr.x.fa)){ const lin=v=>(v.l[0]==="+"?"Más de ":"Menos de ")+v.l.slice(1).replace(".",",");
         const cel=(ic,nm,v)=>`<div class="fxc${v?"":" no"}"><small>${ic} ${nm}</small><b>${v?lin(v):"Sin pronóstico"}</b>${v?`<i>${v.p}%</i>`:""}</div>`;
@@ -3512,6 +3516,7 @@ document.addEventListener("click",e=>{
   function fTxt(p,est){ const pr=p.pr; if(!pr) return ""; const pc=x=>x+"%";
     let t=(est?"⭐ *Jugada estrella del día · ":"⚽ *Pronóstico · ")+nomC(p.c).replace(/&amp;/g,"&")+"*\n⏰ "+diaTxt(p.t)+" · "+hora(p.t)+"\n*"+p.h+" vs "+p.a+"*\n\n";
     t+=(pr.k.length===1?"⭐ ":"🛡️ ")+PK[pr.k].replace("{h}",p.h).replace("{a}",p.a)+" · "+pr.kp+"%\n";
+    { const se=sinEmp(pr,p); if(se) t+="🤝 Empate no hay: Gana "+se.eq+" · "+se.pc+"% (si empatan, devuelven la apuesta)\n"; }
     if(pr.p) t+="📊 Gana "+p.h+" "+pc(pr.p[0])+" · Empate "+pc(pr.p[1])+" · Gana "+p.a+" "+pc(pr.p[2])+"\n";
     if(pr.o!=null&&pr.g!=="=") t+="⚽ "+(pr.o>=50?"Más de 2,5 goles · "+pr.o:"Menos de 2,5 goles · "+(100-pr.o))+"%\n";
     const lin=v=>(v.l[0]==="+"?"Más de ":"Menos de ")+v.l.slice(1).replace(".",",")+" ("+v.p+"%)";
