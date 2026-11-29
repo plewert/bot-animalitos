@@ -1185,7 +1185,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202611290100";
+const BUILD="202611290115";
 /* 🔄 ¿hay versión nueva? Se revisa con version.json (menos de 1 KB), no con la página entera */
 let VER_ULT=0;
 async function revisarVersion(forzar){
@@ -3445,7 +3445,12 @@ document.addEventListener("click",e=>{
     return h+`<button class="fcpy" type="button" data-fc="${FCP.push(p)-1}">⧉ Copiar pronóstico</button></div>`;
   }
   function estrella(p){ const pr=p.pr; return `<div class="fsec">⭐ Jugada estrella del día</div><div class="fstar">${cab(p)}${equipos(p,`<small>vs</small><b>${hora(p.t)}</b>`)}
-    <div class="fbig"><div><small>El bot recomienda</small><b>⭐ ${tx(pr,p)}</b></div><div class="fring" style="--p:${pr.kp}"><span>${pr.kp}%</span></div></div><button class="fcpy" type="button" data-fc="${FCP.push(p)-1}" data-st="1">⧉ Copiar jugada estrella</button></div>`; }
+    <div class="fbig"><div><small>El bot recomienda</small><b>⭐ ${tx(pr,p)}</b></div><div class="fring" style="--p:${pr.kp}"><span>${pr.kp}%</span></div></div>${(()=>{ const ov=pr.o!=null?pr.o:null; let h=""; if(ov!=null) h+=`<div class="fgo"><span>⚽ Alta ${ov}%</span><div class="gb"><i style="width:${ov}%"></i></div><span>Baja ${100-ov}%</span></div>`;
+      if(ov!=null&&pr.g!=="=") h+=`<div class="ftg"><span class="t3">⚽ ${pr.g==="+"?"Alta":"Baja"} ${pr.g==="+"?ov:100-ov}%</span></div>`;
+      if(pr.x&&(pr.x.tj||pr.x.co||pr.x.fa)){ const lin=v=>(v.l[0]==="+"?"Más de ":"Menos de ")+v.l.slice(1).replace(".",",");
+        const cel=(ic,nm,v)=>`<div class="fxc${v?"":" no"}"><small>${ic} ${nm}</small><b>${v?lin(v):"Sin pronóstico"}</b>${v?`<i>${v.p}%</i>`:""}</div>`;
+        h+=`<div class="fxs"><div class="fxt">📊 TARJETAS · CÓRNERS · FALTAS</div><div class="fxr">${cel("🟨","Tarjetas",pr.x.tj)}${cel("🚩","Córners",pr.x.co)}${cel("⚠️","Faltas",pr.x.fa)}</div></div>`; }
+      return h; })()}<button class="fcpy" type="button" data-fc="${FCP.push(p)-1}" data-st="1">⧉ Copiar jugada estrella</button></div>`; }
   let VISTA=null, FCP=[];
   function pintar(){
     if(!document.body.classList.contains("futon")) return;
