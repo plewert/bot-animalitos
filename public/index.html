@@ -729,6 +729,9 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 .rec-n{margin:6px 0 10px;border:1.5px solid var(--grn);background:var(--green-soft);border-radius:14px;padding:9px 12px;font-size:15px;line-height:1.45}.rec-n small{display:block;color:var(--muted);font-size:12.5px}
 .rr.rec{border-color:var(--grn)!important;box-shadow:0 0 14px rgba(45,255,138,.25)}.recb{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:800;color:#04210f;background:var(--grn);border-radius:99px;padding:1px 8px;vertical-align:2px}
 .rec-n.rec-solo{margin:12px 0 14px;font-size:17px}
+.rec-solo .prcp{display:block;width:100%;margin-top:9px;padding:8px;border-radius:99px;border:1px solid var(--grn);font:700 15px "Rajdhani",sans-serif;cursor:pointer;border-color:var(--grn);background:rgba(45,255,138,.12);color:#c9ffe0}
+.rkcp{float:right;margin:0 0 6px 8px;padding:4px 11px;border-radius:99px;border:1px solid rgba(46,242,255,.6);background:rgba(46,242,255,.1);color:var(--cyan);font:700 14px "Rajdhani",sans-serif;cursor:pointer}
+.fcpy{display:block;width:100%;margin-top:10px;padding:8px;border-radius:99px;border:1px solid var(--grn);background:rgba(45,255,138,.12);color:#c9ffe0;font:700 15px "Rajdhani",sans-serif;cursor:pointer}
 
 #tmtBox{margin:0 0 14px}
 .tmt{border:1.5px solid var(--line);border-radius:18px;padding:12px;background:linear-gradient(180deg,#0e1630,#0a1124)}
@@ -1182,7 +1185,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202611290055";
+const BUILD="202611290100";
 /* 🔄 ¿hay versión nueva? Se revisa con version.json (menos de 1 KB), no con la página entera */
 let VER_ULT=0;
 async function revisarVersion(forzar){
@@ -1241,14 +1244,14 @@ const HSLOW='<div class="hslow">⏳ Todavía cargando datos del servidor: estos 
 /* 🎯 Jugada recomendada: los ⭐⭐⭐ entre los 4 primeros (sin jaulas) que además están en la 📡 Señal */
 function recSet(l,st,last,arr,P){ try{ if(!arr||!arr.length||esperaHist(l)==="wait") return new Set(); const rows=rankRows(l,st,last,arr,P), SG=senSet(l,st,last,P); return new Set(rows.filter(r=>!r.lv).slice(0,4).filter(r=>r.st3>=3&&SG.has(r.n)).map(r=>r.n)); }catch(e){ return new Set(); } }
 function senSet(l,st,last,P){ try{ if(esperaHist(l)==="wait") return new Set(); return new Set(senalCalc(l,st,last,P).map(x=>x.n)); }catch(e){ return new Set(); } }
-function recHtml(l,st,last,arr,P){ const REC=recSet(l,st,last,arr,P); return REC.size?`<div class="rec-n rec-solo">🎯 <b>Jugada recomendada:</b> ${[...REC].map(n=>l.A[n][1]+" "+n).join(" · ")}<small>Los ⭐⭐⭐ entre los 4 primeros que también están en la 📡 Señal</small></div>`:""; }
+function recHtml(l,st,last,arr,P){ const REC=recSet(l,st,last,arr,P); return REC.size?`<div class="rec-n rec-solo">🎯 <b>Jugada recomendada:</b> ${[...REC].map(n=>l.A[n][1]+" "+n).join(" · ")}<small>Los ⭐⭐⭐ entre los 4 primeros que también están en la 📡 Señal</small><button class="prcp recCp" type="button" data-n="${[...REC].join(",")}">⧉ Copiar jugada recomendada</button></div>`:""; }
 function rankHtml(l,st,last,arr,P){
   const HW=esperaHist(l); if(HW==="wait"&&arr&&arr.length) return `<div class="rank"><div class="rh">◆ Ordenados por señales: el 1 es el más fuerte</div>${cargandoBox()}</div>`;
   const YH=yaHoy(st);
   if(!arr||!arr.length) return "";
   const rows=rankRows(l,st,last,arr,P);
   const REC=recSet(l,st,last,arr,P), SG=senSet(l,st,last,P);
-  return `<div class="rank"><div class="rh">◆ Ordenados por señales: el 1 es el más fuerte</div>${HW==="slow"?HSLOW:""}${rows.some(r=>!r.lv&&SG.has(r.n))?'<div class="sgnote"><b>📡 = también está en la Señal</b> · esos son los que más aciertan</div>':""}${rows.some(r=>YH.has(r.n))?'<div class="yhn">⚠️ Los marcados ya salieron hoy: casi nunca repiten el mismo día.</div>':""}${rows.map((r,i)=>`<div class="rr${i===0&&!r.lv&&r.st3?" top":""}${r.lv?" jl"+r.lv:""}${REC.has(r.n)?" rec":""}${!r.lv&&SG.has(r.n)?" sgin":""}"><span class="ri">${i+1}</span><span class="re">${l.A[r.n][1]}${r.lv?'<i class="rcage"></i>':""}</span><div class="rn"><b>${r.n}</b> ${esc(l.A[r.n][0])}${!r.lv&&SG.has(r.n)?'<span class="sgtag">📡 en la Señal</span>':""}${REC.has(r.n)?'<span class="recb">🎯 Recomendado</span>':""}${YH.has(r.n)?'<span class="yhb">⚠️ ya salió hoy</span>':""}${r.tags.length?`<div class="rt">${r.tags.map(t=>`<span${String(t).startsWith("📖")?' class="tg"':""}>${t}</span>`).join("")}</div>`:""}${r.lv?`<div class="rjl">🔒 ${r.lv===2?"Jaula fuerte":"Jaula"} · ${daysSince(st.last[r.n])} días sin salir</div>`:""}</div><span class="rs">${r.lv?"—":"★".repeat(r.st3)+'<i>'+"★".repeat(3-r.st3)+'</i>'}</span></div>`).join("")}</div>`;
+  return `<div class="rank"><button class="rkcp" type="button" data-r="${rows.map(r=>r.n+":"+(r.lv?"j":r.st3)).join(",")}">⧉ Copiar</button><div class="rh">◆ Ordenados por señales: el 1 es el más fuerte</div>${HW==="slow"?HSLOW:""}${rows.some(r=>!r.lv&&SG.has(r.n))?'<div class="sgnote"><b>📡 = también está en la Señal</b> · esos son los que más aciertan</div>':""}${rows.some(r=>YH.has(r.n))?'<div class="yhn">⚠️ Los marcados ya salieron hoy: casi nunca repiten el mismo día.</div>':""}${rows.map((r,i)=>`<div class="rr${i===0&&!r.lv&&r.st3?" top":""}${r.lv?" jl"+r.lv:""}${REC.has(r.n)?" rec":""}${!r.lv&&SG.has(r.n)?" sgin":""}"><span class="ri">${i+1}</span><span class="re">${l.A[r.n][1]}${r.lv?'<i class="rcage"></i>':""}</span><div class="rn"><b>${r.n}</b> ${esc(l.A[r.n][0])}${!r.lv&&SG.has(r.n)?'<span class="sgtag">📡 en la Señal</span>':""}${REC.has(r.n)?'<span class="recb">🎯 Recomendado</span>':""}${YH.has(r.n)?'<span class="yhb">⚠️ ya salió hoy</span>':""}${r.tags.length?`<div class="rt">${r.tags.map(t=>`<span${String(t).startsWith("📖")?' class="tg"':""}>${t}</span>`).join("")}</div>`:""}${r.lv?`<div class="rjl">🔒 ${r.lv===2?"Jaula fuerte":"Jaula"} · ${daysSince(st.last[r.n])} días sin salir</div>`:""}</div><span class="rs">${r.lv?"—":"★".repeat(r.st3)+'<i>'+"★".repeat(3-r.st3)+'</i>'}</span></div>`).join("")}</div>`;
 }
 /* los 10 que más han salido (igual que la sección Salidores) */
 function topSalidores(){
@@ -2732,6 +2735,20 @@ document.addEventListener("click",e=>{
   try{ const P=predict(GD(),last,st.hist[st.hist.length-2]), o=pronCalc(l,st,last,P);
     copyTxt("🎯 *Pronóstico · "+l.name+"*\n⏰ Sorteo de "+(o.man?"mañana a ":"")+"las "+o.hLab+"\n"+o.R.map(x=>l.A[x.n][1]+" "+x.n+" "+l.A[x.n][0]).join("\n")+FOOTER,b,"⧉ Copiar pronóstico"); }catch(err){}
 });
+/* ⧉ Copiar jugada recomendada y lista ordenada por señales */
+function horaProx(l,st,last){ try{ const P=predict(GD(),last,st.hist[st.hist.length-2]), o=pronCalc(l,st,last,P); return "\n⏰ Sorteo de "+(o.man?"mañana a ":"")+"las "+o.hLab; }catch(e){ return ""; } }
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".recCp,.rkcp"); if(!b) return;
+  const l=L(), st=S(), last=st.hist[st.hist.length-1]; if(!last) return;
+  const hr=horaProx(l,st,last), nm=n=>l.A[n]?l.A[n][1]+" "+n+" "+l.A[n][0]:n;
+  if(b.classList.contains("recCp")){
+    const ns=(b.dataset.n||"").split(",").filter(n=>l.A[n]);
+    copyTxt("🎯 *Jugada recomendada · "+l.name+"*"+hr+"\n"+ns.map(nm).join("\n")+FOOTER,b,"⧉ Copiar jugada recomendada");
+  } else {
+    const rs=(b.dataset.r||"").split(",").map(x=>x.split(":")).filter(x=>l.A[x[0]]);
+    copyTxt("◆ *Ordenados por señales · "+l.name+"*"+hr+"\n"+rs.map((x,i)=>(i+1)+". "+nm(x[0])+" "+(x[1]==="j"?"🔒 jaula":"⭐".repeat(+x[1]||0))).map(t=>t.trim()).join("\n")+FOOTER,b,"⧉ Copiar");
+  }
+});
 function senalHtml(l,st,last,P){
   const HW=esperaHist(l); if(HW==="wait") return `<div class="senal"><div class="sgh"><span>📡 Señal</span></div>${cargandoBox()}</div>`;
   const R=senalCalc(l,st,last,P), off=sgOff();
@@ -3425,13 +3442,14 @@ document.addEventListener("click",e=>{
       const cel=(ic,nm,v)=>`<div class="fxc${v?"":" no"}"><small>${ic} ${nm}</small><b>${v?lin(v):"Sin pronóstico"}</b>${v?`<i>${v.p}%</i>`:""}</div>`;
       h+=`<div class="fxs"><div class="fxt">📊 TARJETAS · CÓRNERS · FALTAS</div><div class="fxr">${cel("🟨","Tarjetas",pr.x.tj)}${cel("🚩","Córners",pr.x.co)}${cel("⚠️","Faltas",pr.x.fa)}</div></div>`;
     }
-    return h+`</div>`;
+    return h+`<button class="fcpy" type="button" data-fc="${FCP.push(p)-1}">⧉ Copiar pronóstico</button></div>`;
   }
   function estrella(p){ const pr=p.pr; return `<div class="fsec">⭐ Jugada estrella del día</div><div class="fstar">${cab(p)}${equipos(p,`<small>vs</small><b>${hora(p.t)}</b>`)}
-    <div class="fbig"><div><small>El bot recomienda</small><b>⭐ ${tx(pr,p)}</b></div><div class="fring" style="--p:${pr.kp}"><span>${pr.kp}%</span></div></div></div>`; }
-  let VISTA=null;
+    <div class="fbig"><div><small>El bot recomienda</small><b>⭐ ${tx(pr,p)}</b></div><div class="fring" style="--p:${pr.kp}"><span>${pr.kp}%</span></div></div><button class="fcpy" type="button" data-fc="${FCP.push(p)-1}" data-st="1">⧉ Copiar jugada estrella</button></div>`; }
+  let VISTA=null, FCP=[];
   function pintar(){
     if(!document.body.classList.contains("futon")) return;
+    FCP=[];
     let h=`<div class="fut">`;
     const s=(DATA&&DATA.stats)||{};
     const ps=DATA&&DATA.ok!==false?(DATA.partidos||[]).filter(p=>!/POSTPONED|CANCELLED|SUSPENDED|AWARDED/.test(p.st)):[];
@@ -3466,7 +3484,17 @@ document.addEventListener("click",e=>{
     h+=`<div class="fnt">⭐ = el bot está seguro (en la prueba acertó ~7 de cada 10) · 🛡️ = doble oportunidad (~8 de cada 10).<br>Pronósticos con estadística: ayudan, pero no son garantía. Se actualiza solo; no es en vivo.</div></div>`;
     wrap.innerHTML=h;
   }
-  wrap.addEventListener("click",e=>{ const v=e.target.closest("[data-v]"); if(v){ VISTA=v.dataset.v; pintar(); try{ wrap.scrollIntoView({block:"start"}); }catch(_){} return; }
+  /* ⧉ Copiar pronóstico de un partido (texto para WhatsApp) */
+  function fTxt(p,est){ const pr=p.pr; if(!pr) return ""; const pc=x=>x+"%";
+    let t=(est?"⭐ *Jugada estrella del día · ":"⚽ *Pronóstico · ")+nomC(p.c).replace(/&amp;/g,"&")+"*\n⏰ "+diaTxt(p.t)+" · "+hora(p.t)+"\n*"+p.h+" vs "+p.a+"*\n\n";
+    t+=(pr.k.length===1?"⭐ ":"🛡️ ")+PK[pr.k].replace("{h}",p.h).replace("{a}",p.a)+" · "+pr.kp+"%\n";
+    if(pr.p) t+="📊 Gana "+p.h+" "+pc(pr.p[0])+" · Empate "+pc(pr.p[1])+" · Gana "+p.a+" "+pc(pr.p[2])+"\n";
+    if(pr.o!=null&&pr.g!=="=") t+="⚽ "+(pr.o>=50?"Más de 2,5 goles · "+pr.o:"Menos de 2,5 goles · "+(100-pr.o))+"%\n";
+    const lin=v=>(v.l[0]==="+"?"Más de ":"Menos de ")+v.l.slice(1).replace(".",",")+" ("+v.p+"%)";
+    if(pr.x){ if(pr.x.tj) t+="🟨 Tarjetas: "+lin(pr.x.tj)+"\n"; if(pr.x.co) t+="🚩 Córners: "+lin(pr.x.co)+"\n"; if(pr.x.fa) t+="⚠️ Faltas: "+lin(pr.x.fa)+"\n"; }
+    return t.replace(/\n$/,"")+FOOTER; }
+  wrap.addEventListener("click",e=>{ const fc=e.target.closest("[data-fc]"); if(fc){ const p=FCP[+fc.dataset.fc]; if(p) copyTxt(fTxt(p,!!fc.dataset.st),fc,fc.dataset.st?"⧉ Copiar jugada estrella":"⧉ Copiar pronóstico"); return; }
+    const v=e.target.closest("[data-v]"); if(v){ VISTA=v.dataset.v; pintar(); try{ wrap.scrollIntoView({block:"start"}); }catch(_){} return; }
     const c=e.target.closest("[data-c]"); if(c){ COMP=c.dataset.c; pintar(); return; }
     if(e.target.closest('[data-f="ref"]')) cargar(true); });
 
