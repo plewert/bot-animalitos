@@ -181,12 +181,24 @@ async function datos(lot, que) {
   if (que !== "resultados" || !FUENTES[lot] || !FUENTES[lot].respaldo) return datosLotoven(lot, que);
   let principal = null, err = null;
   try { principal = await datosLotoven(lot, que); } catch (e) { err = e; }
-  if (principal && !atrasado(principal)) return principal;
+  // 🤝 Lotoven + elgrandatero juntos: en horario de sorteos se miran las dos páginas.
+  // Si un sorteo ya salió en elgrandatero y en Lotoven todavía no, se toma de elgrandatero.
+  // Si las dos tienen la misma hora, manda Lotoven.
   let resp = null;
-  try { resp = await datosRespaldo(lot); } catch (e) {}
-  if (resp && resp.total > (principal ? principal.total : 0)) return resp;
+  if (!principal || atrasado(principal)) { try { resp = await datosRespaldo(lot); } catch (e) {} }
+  else if (enHorarioSorteos()) { try { resp = await respaldoGD(lot); } catch (e) {} }
+  if (principal && resp) return juntarResultados(principal, resp);
   if (principal) return principal;
+  if (resp && resp.total > 0) return resp;
   throw err || new Error("Sin resultados");
+}
+function enHorarioSorteos() { const ah = aMin(horaVE()); return ah >= aMin("07:55") && ah <= aMin("21:00"); }
+function juntarResultados(principal, resp) {
+  const base = principal.datos || [], horas = new Set(base.map((x) => x.hora));
+  const extra = (resp.datos || []).filter((x) => x && x.hora && !horas.has(x.hora));
+  if (!extra.length) return principal;
+  const datos = base.concat(extra).sort((a, b) => aMin(a.hora) - aMin(b.hora));
+  return Object.assign({}, principal, { total: datos.length, datos, fuente: base.length ? "lotoven+elgrandatero" : "elgrandatero", mensaje: undefined });
 }
 async function datosLotoven(lot, que) {
   const f = FUENTES[lot];
