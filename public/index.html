@@ -1096,6 +1096,9 @@ const compGroups={}; Object.keys(COMP).forEach(k=>compGroups[k]=[COMP[k]]);
 /* 🐙 Loto Chaima: del 00 al 55 son los mismos animales del Guácharo. Usa la guía del Guácharo sin los del 56 al 75 */
 const chOk=n=>n==="0"||n==="00"||(+n>=1&&+n<=55);
 const CHA={}; Object.keys(GUA).filter(chOk).forEach(k=>CHA[k]=GUA[k]);
+/* Guía Guácharo exacta como la guía impresa (GUA): 0 al 29 con 3 filas, 30 al 75 con 2 filas */
+Object.keys(DATA.gua).forEach(k=>{ const n=(k==="0"||k==="00")?-1:+k; DATA.gua[k]=DATA.gua[k].slice(0,n<30?3:2); });
+DATA.gua["52"]=[["14"],["72"]]; DATA.gua["53"]=[["38"],["33"]];
 const CHA_GUIA={}; Object.keys(DATA.gua).filter(chOk).forEach(k=>{ const v=(DATA.gua[k]||[]).map(g=>g.filter(chOk)).filter(g=>g.length); CHA_GUIA[k]=v; });
 /* 🌴 Selva Plus (formato de 101 animales desde el 7-sep-2026) */
 const SELVA={"00": ["Ballena", "🐋"], "05": ["León", "🦁"], "24": ["Iguana", "🦎"], "56": ["Tiburón", "🦈"], "92": ["Cisne", "🦢"], "0": ["Delfín", "🐬"], "16": ["Oso", "🐻"], "30": ["Caimán", "🐊"], "52": ["Pulpo", "🐙"], "79": ["Calamar", "🦑"], "01": ["Carnero", "🐏"], "08": ["Ratón", "🐭"], "18": ["Burro", "🫏"], "41": ["Canguro", "🦘"], "86": ["Buey", "🐂"], "02": ["Toro", "🐂"], "19": ["Chivo", "🐐"], "38": ["Búfalo", "🐃"], "70": ["Bisonte", "🦬"], "87": ["Cabra", "🐐"], "03": ["Ciempiés", "🐛"], "23": ["Cebra", "🦓"], "53": ["Caracol", "🐌"], "58": ["Hormiga", "🐜"], "95": ["Escarabajo", "🪲"], "04": ["Alacrán", "🦂"], "15": ["Zorro", "🦊"], "40": ["Avispa", "🐝"], "65": ["Araña", "🕷️"], "82": ["Cucaracha", "🪳"], "10": ["Tigre", "🐅"], "46": ["Puma", "🐆"], "59": ["Pantera", "🐈‍⬛"], "68": ["Jaguar", "🐆"], "06": ["Rana", "🐸"], "54": ["Grillo", "🦗"], "60": ["Camaleón", "🦎"], "91": ["Morrocoy", "🐢"], "07": ["Perico", "🦜"], "42": ["Tucán", "🐦"], "50": ["Canario", "🐤"], "71": ["Guacamaya", "🦜"], "97": ["Loro", "🦜"], "11": ["Gato", "🐱"], "32": ["Ardilla", "🐿️"], "44": ["Chigüire", "🦫"], "85": ["Hámster", "🐹"], "09": ["Águila", "🦅"], "28": ["Zamuro", "🦅"], "64": ["Gavilán", "🦅"], "81": ["Cuervo", "🐦‍⬛"], "99": ["Halcón", "🦅"], "27": ["Perro", "🐶"], "66": ["Lobo", "🐺"], "90": ["Hurón", "🦦"], "12": ["Caballo", "🐴"], "22": ["Camello", "🐫"], "96": ["Caballito de Mar", "🐠"], "13": ["Mono", "🐒"], "49": ["Pereza", "🦥"], "61": ["Panda", "🐼"], "72": ["Gorila", "🦍"], "80": ["Murciélago", "🦇"], "14": ["Paloma", "🕊️"], "45": ["Garza", "🦢"], "51": ["Pelícano", "🦤"], "74": ["Turpial", "🐦"], "93": ["Gaviota", "🕊️"], "29": ["Elefante", "🐘"], "55": ["Oso Hormiguero", "🦡"], "17": ["Pavo", "🦃"], "21": ["Gallo", "🐓"], "25": ["Gallina", "🐔"], "47": ["Pavo Real", "🦚"], "57": ["Pato", "🦆"], "34": ["Venado", "🦌"], "20": ["Cochino", "🐷"], "26": ["Vaca", "🐄"], "62": ["Cachicamo", "🐾"], "73": ["Hipopótamo", "🦛"], "94": ["Paujil", "🦃"], "35": ["Jirafa", "🦒"], "78": ["Antílope", "🦌"], "36": ["Culebra", "🐍"], "98": ["Cocodrilo", "🐊"], "67": ["Avestruz", "🦩"], "76": ["Rinoceronte", "🦏"], "33": ["Pescado", "🐟"], "37": ["Tortuga", "🐢"], "31": ["Lapa", "🐹"], "69": ["Conejo", "🐰"], "84": ["Camarón", "🦐"], "89": ["Anguila", "🐍"], "39": ["Lechuza", "🦉"], "75": ["Guácharo", "🦇"], "83": ["Búho", "🦉"], "43": ["Mariposa", "🦋"], "48": ["Puercoespín", "🦔"], "88": ["Erizo de Mar", "🦔"], "63": ["Cangrejo", "🦀"], "77": ["Pingüino", "🐧"]};
@@ -1179,7 +1182,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202611282250";
+const BUILD="202611290010";
 /* 🔄 ¿hay versión nueva? Se revisa con version.json (menos de 1 KB), no con la página entera */
 let VER_ULT=0;
 async function revisarVersion(forzar){
@@ -1271,6 +1274,14 @@ function predict(g,x,p){
     /* Guía por combinaciones (Lotto Activo, Granjita, Inter): al salir X se juegan SOLO los animales de sus filas
        (segunda y tercera columna), como en la guía impresa. Sin grupos aparte ni reglas extra. */
     g.data.forEach(c=>{ if(c[0]===x){ combos.push(c); c.slice(1).forEach(n=>{ if(n!==x) add(n,1); }); } });
+    const vadd=new Map();
+    const base=[...now.keys()], subido=new Set(), salT=topSalidores();
+    base.forEach(n=>par69(L().id,n).forEach(q=>{ if(!L().A[q]||subido.has(q)||!salT.has(q)||q===x||now.has(q)) return; subido.add(q); vadd.set(q,n); }));
+    return {now,combos,cont,vadd,extra:[]};
+  }
+  if(L().id==="guacharo"||L().id==="chaima"){
+    /* Guácharo y Chaima: SOLO las filas de la guía impresa del animal que salió. Sin grupos, tripletas fijas ni extras. */
+    (g.data[x]||[]).forEach(grp=>{ combos.push([x].concat(grp)); grp.forEach(n=>{ if(n!==x) add(n,1); }); });
     const vadd=new Map();
     const base=[...now.keys()], subido=new Set(), salT=topSalidores();
     base.forEach(n=>par69(L().id,n).forEach(q=>{ if(!L().A[q]||subido.has(q)||!salT.has(q)||q===x||now.has(q)) return; subido.add(q); vadd.set(q,n); }));
@@ -1569,8 +1580,10 @@ function render(){
 function renderGuide(){
   try{renderVol();}catch(e){}
   const l=L(), g=GD(), q=norm($("gsearch").value.trim());
-  const by={}; l.order.forEach(n=>by[n]=gruposDe(l.id,n));
-  if(g.type==="chain") g.data.forEach(c=>by[c[0]]&&by[c[0]].push(c)); else { const ext=cadExtra(l.id), us=new Set(); Object.keys(g.data).forEach(k=>g.data[k].forEach(grp=>{ const e=grp.length===1&&ext.find(c=>c[0]===k&&c[1]===grp[0]); if(e) us.add(e); by[k]&&by[k].push(e?e.slice():[k].concat(grp)); })); ext.forEach(c=>{ if(!us.has(c)&&by[c[0]]) by[c[0]].push(c.slice()); }); }
+  const soloGuia=l.id==="guacharo"||l.id==="chaima";
+  const by={}; l.order.forEach(n=>by[n]=soloGuia?[]:gruposDe(l.id,n));
+  if(soloGuia) Object.keys(g.data).forEach(k=>by[k]&&g.data[k].forEach(grp=>by[k].push([k].concat(grp))));
+  else if(g.type==="chain") g.data.forEach(c=>by[c[0]]&&by[c[0]].push(c)); else { const ext=cadExtra(l.id), us=new Set(); Object.keys(g.data).forEach(k=>g.data[k].forEach(grp=>{ const e=grp.length===1&&ext.find(c=>c[0]===k&&c[1]===grp[0]); if(e) us.add(e); by[k]&&by[k].push(e?e.slice():[k].concat(grp)); })); ext.forEach(c=>{ if(!us.has(c)&&by[c[0]]) by[c[0]].push(c.slice()); }); }
   const items=l.order.filter(n=>by[n].length).filter(n=>{ if(!q) return true; return by[n].some(c=>c.some(x=>x===q||x===q.padStart(2,"0")||norm(l.A[x][0]).includes(q))); });
   $("guideList").innerHTML=items.length?items.map(n=>`<div class="gi"><h3>${l.A[n][1]} ${n} ${esc(l.A[n][0])}</h3>${by[n].map(c=>chainHtml(l,c,g,null,false)).join("")}</div>`).join(""):'<div class="empty" style="color:var(--muted)">Nada coincide con la búsqueda.</div>';
 }
