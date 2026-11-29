@@ -1185,7 +1185,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202611290115";
+const BUILD="202611290830";
 /* 🔄 ¿hay versión nueva? Se revisa con version.json (menos de 1 KB), no con la página entera */
 let VER_ULT=0;
 async function revisarVersion(forzar){
@@ -3431,10 +3431,10 @@ document.addEventListener("click",e=>{
     const [p1,px,p2]=pr.p, ov=pr.o!=null?pr.o:null, mx=Math.max(p1,px,p2), fv=p1===mx?"1":p2===mx?"2":"X";
     h+=`<div class="fbar"><div style="width:${p1}%" class="l">${p1>=12?p1+"%":""}</div><div style="width:${px}%" class="x">${px>=12?px+"%":""}</div><div style="width:${p2}%" class="v">${p2>=12?p2+"%":""}</div></div>
       <div class="flab"><span>Gana ${esc(p.h)}</span><span>Empate</span><span>Gana ${esc(p.a)}</span></div>`;
-    if(ov!=null) h+=`<div class="fgo"><span>⚽ Alta ${ov}%</span><div class="gb"><i style="width:${ov}%"></i></div><span>Baja ${100-ov}%</span></div>`;
+    if(ov!=null) h+=`<div class="fgo"><span>⚽ Más de 2,5 · ${ov}%</span><div class="gb"><i style="width:${ov}%"></i></div><span>Menos de 2,5 · ${100-ov}%</span></div>`;
     h+=`<div class="ftg"><span class="${seguro?"t1":"t2"}">${seguro?"⭐":"🛡️"} ${tx(pr,p)} ${pr.kp}%</span>`;
     if(!seguro) h+=`<span class="t1">Favorito: ${fv==="1"?esc(p.h):fv==="2"?esc(p.a):"Empate"} ${mx}%</span>`;
-    if(ov!=null&&pr.g!=="=") h+=`<span class="t3">⚽ ${pr.g==="+"?"Alta":"Baja"} ${pr.g==="+"?ov:100-ov}%</span>`;
+    if(ov!=null&&pr.g!=="=") h+=`<span class="t3">⚽ ${pr.g==="+"?"Alta: más de 2,5 goles":"Baja: menos de 2,5 goles"} · ${pr.g==="+"?ov:100-ov}%</span>`;
     h+=`</div>`;
     /* 📊 Tarjetas · Córners · Faltas (solo ligas con esos datos) */
     if(pr.x&&(pr.x.tj||pr.x.co||pr.x.fa)){
@@ -3445,8 +3445,8 @@ document.addEventListener("click",e=>{
     return h+`<button class="fcpy" type="button" data-fc="${FCP.push(p)-1}">⧉ Copiar pronóstico</button></div>`;
   }
   function estrella(p){ const pr=p.pr; return `<div class="fsec">⭐ Jugada estrella del día</div><div class="fstar">${cab(p)}${equipos(p,`<small>vs</small><b>${hora(p.t)}</b>`)}
-    <div class="fbig"><div><small>El bot recomienda</small><b>⭐ ${tx(pr,p)}</b></div><div class="fring" style="--p:${pr.kp}"><span>${pr.kp}%</span></div></div>${(()=>{ const ov=pr.o!=null?pr.o:null; let h=""; if(ov!=null) h+=`<div class="fgo"><span>⚽ Alta ${ov}%</span><div class="gb"><i style="width:${ov}%"></i></div><span>Baja ${100-ov}%</span></div>`;
-      if(ov!=null&&pr.g!=="=") h+=`<div class="ftg"><span class="t3">⚽ ${pr.g==="+"?"Alta":"Baja"} ${pr.g==="+"?ov:100-ov}%</span></div>`;
+    <div class="fbig"><div><small>El bot recomienda</small><b>⭐ ${tx(pr,p)}</b></div><div class="fring" style="--p:${pr.kp}"><span>${pr.kp}%</span></div></div>${(()=>{ const ov=pr.o!=null?pr.o:null; let h=""; if(ov!=null) h+=`<div class="fgo"><span>⚽ Más de 2,5 · ${ov}%</span><div class="gb"><i style="width:${ov}%"></i></div><span>Menos de 2,5 · ${100-ov}%</span></div>`;
+      if(ov!=null&&pr.g!=="=") h+=`<div class="ftg"><span class="t3">⚽ ${pr.g==="+"?"Alta: más de 2,5 goles":"Baja: menos de 2,5 goles"} · ${pr.g==="+"?ov:100-ov}%</span></div>`;
       if(pr.x&&(pr.x.tj||pr.x.co||pr.x.fa)){ const lin=v=>(v.l[0]==="+"?"Más de ":"Menos de ")+v.l.slice(1).replace(".",",");
         const cel=(ic,nm,v)=>`<div class="fxc${v?"":" no"}"><small>${ic} ${nm}</small><b>${v?lin(v):"Sin pronóstico"}</b>${v?`<i>${v.p}%</i>`:""}</div>`;
         h+=`<div class="fxs"><div class="fxt">📊 TARJETAS · CÓRNERS · FALTAS</div><div class="fxr">${cel("🟨","Tarjetas",pr.x.tj)}${cel("🚩","Córners",pr.x.co)}${cel("⚠️","Faltas",pr.x.fa)}</div></div>`; }
