@@ -1182,7 +1182,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202611290010";
+const BUILD="202611290055";
 /* 🔄 ¿hay versión nueva? Se revisa con version.json (menos de 1 KB), no con la página entera */
 let VER_ULT=0;
 async function revisarVersion(forzar){
@@ -1279,8 +1279,8 @@ function predict(g,x,p){
     base.forEach(n=>par69(L().id,n).forEach(q=>{ if(!L().A[q]||subido.has(q)||!salT.has(q)||q===x||now.has(q)) return; subido.add(q); vadd.set(q,n); }));
     return {now,combos,cont,vadd,extra:[]};
   }
-  if(L().id==="guacharo"||L().id==="chaima"){
-    /* Guácharo y Chaima: SOLO las filas de la guía impresa del animal que salió. Sin grupos, tripletas fijas ni extras. */
+  if(L().id==="guacharo"||L().id==="chaima"||L().id==="selva"){
+    /* Guácharo, Chaima y Selva Plus: SOLO las filas de la guía impresa del animal que salió. Sin grupos, tripletas fijas ni extras. */
     (g.data[x]||[]).forEach(grp=>{ combos.push([x].concat(grp)); grp.forEach(n=>{ if(n!==x) add(n,1); }); });
     const vadd=new Map();
     const base=[...now.keys()], subido=new Set(), salT=topSalidores();
@@ -1580,7 +1580,7 @@ function render(){
 function renderGuide(){
   try{renderVol();}catch(e){}
   const l=L(), g=GD(), q=norm($("gsearch").value.trim());
-  const soloGuia=l.id==="guacharo"||l.id==="chaima";
+  const soloGuia=l.id==="guacharo"||l.id==="chaima"||l.id==="selva";
   const by={}; l.order.forEach(n=>by[n]=soloGuia?[]:gruposDe(l.id,n));
   if(soloGuia) Object.keys(g.data).forEach(k=>by[k]&&g.data[k].forEach(grp=>by[k].push([k].concat(grp))));
   else if(g.type==="chain") g.data.forEach(c=>by[c[0]]&&by[c[0]].push(c)); else { const ext=cadExtra(l.id), us=new Set(); Object.keys(g.data).forEach(k=>g.data[k].forEach(grp=>{ const e=grp.length===1&&ext.find(c=>c[0]===k&&c[1]===grp[0]); if(e) us.add(e); by[k]&&by[k].push(e?e.slice():[k].concat(grp)); })); ext.forEach(c=>{ if(!us.has(c)&&by[c[0]]) by[c[0]].push(c.slice()); }); }
