@@ -729,6 +729,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 .rec-n{margin:6px 0 10px;border:1.5px solid var(--grn);background:var(--green-soft);border-radius:14px;padding:9px 12px;font-size:15px;line-height:1.45}.rec-n small{display:block;color:var(--muted);font-size:12.5px}
 .rr.rec{border-color:var(--grn)!important;box-shadow:0 0 14px rgba(45,255,138,.25)}.recb{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:800;color:#04210f;background:var(--grn);border-radius:99px;padding:1px 8px;vertical-align:2px}
 .rec-n.rec-solo{margin:12px 0 14px;font-size:17px}
+.sgx{margin:10px 0 4px;border:1.5px dashed #ffd23f;background:rgba(255,210,63,.08);border-radius:14px;padding:9px 11px}.sgx .h{display:flex;justify-content:space-between;align-items:center;color:#ffd23f;font:800 15px "Rajdhani",sans-serif;letter-spacing:.03em}.sgx .h small{color:var(--muted);font:600 12px "Rajdhani",sans-serif}.sgx .r{display:flex;align-items:center;gap:10px;margin:6px 0 4px;font-size:17px}.sgx .r .e{font-size:28px}.sgx .r .xs{margin-left:auto;color:#ffd23f;letter-spacing:2px}.sgx p{margin:2px 0 0;color:var(--muted);font-size:12.5px;line-height:1.35}
 .rec-solo .prcp{display:block;width:100%;margin-top:9px;padding:8px;border-radius:99px;border:1px solid var(--grn);font:700 15px "Rajdhani",sans-serif;cursor:pointer;border-color:var(--grn);background:rgba(45,255,138,.12);color:#c9ffe0}
 .rkcp{float:right;margin:0 0 6px 8px;padding:4px 11px;border-radius:99px;border:1px solid rgba(46,242,255,.6);background:rgba(46,242,255,.1);color:var(--cyan);font:700 14px "Rajdhani",sans-serif;cursor:pointer}
 .fcpy{display:block;width:100%;margin-top:10px;padding:8px;border-radius:99px;border:1px solid var(--grn);background:rgba(45,255,138,.12);color:#c9ffe0;font:700 15px "Rajdhani",sans-serif;cursor:pointer}
@@ -1185,7 +1186,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202611291140";
+const BUILD="202611291250";
 /* 🔄 ¿hay versión nueva? Se revisa con version.json (menos de 1 KB), no con la página entera */
 let VER_ULT=0;
 async function revisarVersion(forzar){
@@ -2758,6 +2759,12 @@ document.addEventListener("click",e=>{
     copyTxt("◆ *Ordenados por señales · "+l.name+"*"+hr+"\n"+rs.map((x,i)=>(i+1)+". "+nm(x[0])+" "+(x[1]==="j"?"🔒 jaula":"⭐".repeat(+x[1]||0))).map(t=>t.trim()).join("\n")+FOOTER,b,"⧉ Copiar");
   }
 });
+/* ⭐ Extra: el #1 o #2 de "Ordenados por señales" con ⭐⭐⭐ que no entró en la Señal (solo loterías de 38).
+   Probado 3 años: sale más que el azar (×1,11 a ×1,23) pero menos que los 7 de la Señal, por eso va aparte. */
+function extraEstrella(l,st,last,P,R){ try{ if(!l.roulette||!R||!R.length) return null; const sg=new Set(R.map(r=>r.n));
+  const arr=orden69([...P.now.entries()].sort((a,b)=>l.order.indexOf(a[0])-l.order.indexOf(b[0])),P); if(!arr.length) return null;
+  const rows=rankRows(l,st,last,arr,P).filter(r=>!r.lv);
+  for(let i=0;i<Math.min(2,rows.length);i++) if(rows[i].st3>=3&&!sg.has(rows[i].n)) return {n:rows[i].n,i}; return null; }catch(e){ return null; } }
 function senalHtml(l,st,last,P){
   const HW=esperaHist(l); if(HW==="wait") return `<div class="senal"><div class="sgh"><span>📡 Señal</span></div>${cargandoBox()}</div>`;
   const R=senalCalc(l,st,last,P), off=sgOff();
@@ -2767,6 +2774,7 @@ function senalHtml(l,st,last,P){
     ${HW==="slow"?HSLOW:""}<div class="sgsub">${l.id==="selva"?"Los 7 que están en su punto: llevan cerca de 150 sorteos sin salir (unos 11 días). En Selva Plus casi no repiten en 2 días y estos salen más.":"Los 7 con más puntos juntando todos los datos. Toca uno para ver por qué."}</div>
     ${R.map((x,i)=>`<div class="sgr${i===0?" top":""}"><div class="sgl"><span class="ri">${i+1}</span><span class="re">${l.A[x.n][1]}</span><div class="rn"><b>${x.n}</b> ${esc(l.A[x.n][0])}</div><div><div class="sgb">${[1,2,3,4,5].map(k=>`<i class="${k<=x.lv?"on":""}" style="height:${4+k*3}px"></i>`).join("")}</div><div class="sgt">${SG_TXT()[x.lv]}</div></div></div>
       <div class="sgd">${x.f.map(([t,p])=>`<div class="sgf"><span>${t}</span><span class="b"><i style="width:${Math.min(100,Math.abs(p)*25)}%${p<0?";background:#ff3b5c":""}"></i></span><span class="v">${p>0?"+"+p:p}</span></div>`).join("")}</div></div>`).join("")}
+    ${(()=>{ const X=extraEstrella(l,st,last,P,R); return X?`<div class="sgx"><div class="h"><span>⭐ EXTRA</span><small>fuera de la Señal</small></div><div class="r"><span class="e">${l.A[X.n][1]}</span><span><b>${X.n}</b> ${esc(l.A[X.n][0])}</span><span class="xs">★★★</span></div><p>Es el <b>#${X.i+1}</b> de "Ordenados por señales" con 3 estrellas, pero no entró en la Señal. Solo si quieres arriesgar 1 animal más: sale menos que los 7 de arriba.</p></div>`:""; })()}
     <div class="sgbtns"><button class="sgcp" type="button">⧉ Copiar señal</button></div><div class="sghue">v${BUILD.slice(-4)} · ${huella(l,st)}</div></div>`;
 }
 document.addEventListener("click",e=>{
@@ -2774,8 +2782,9 @@ document.addEventListener("click",e=>{
   const s=e.target.closest(".sgset"); if(s){ const c=s.closest(".senal").querySelector(".sgcfg"); c.hidden=!c.hidden; return; }
   const b=e.target.closest(".sgcp"); if(!b) return;
   const l=L(), st=S(), g=GD(), h=st.hist, last=h[h.length-1]; if(last==null) return;
-  const R=senalCalc(l,st,last,predict(g,last,h[h.length-2]));
-  copyTxt("📡 *Señal · "+l.name+"*\nSalió: "+l.A[last][1]+" "+last+" "+l.A[last][0]+horaSalio(st)+"\n\n"+R.map((x,i)=>(i+1)+". "+l.A[x.n][1]+" "+x.n+" "+l.A[x.n][0]+" — "+SG_TXT()[x.lv]).join("\n")+ventanaTxt(st)+FOOTER,b,"⧉ Copiar señal");
+  const P0=predict(g,last,h[h.length-2]), R=senalCalc(l,st,last,P0), X=extraEstrella(l,st,last,P0,R);
+  const xt=X?"\n\n⭐ *Extra* (fuera de la Señal, solo si quieres arriesgar 1 más): "+l.A[X.n][1]+" "+X.n+" "+l.A[X.n][0]+" ⭐⭐⭐":"";
+  copyTxt("📡 *Señal · "+l.name+"*\nSalió: "+l.A[last][1]+" "+last+" "+l.A[last][0]+horaSalio(st)+"\n\n"+R.map((x,i)=>(i+1)+". "+l.A[x.n][1]+" "+x.n+" "+l.A[x.n][0]+" — "+SG_TXT()[x.lv]).join("\n")+xt+ventanaTxt(st)+FOOTER,b,"⧉ Copiar señal");
 });
 document.addEventListener("change",e=>{
   const i=e.target.closest(".sgcfg input"); if(!i) return;
