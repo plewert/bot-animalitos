@@ -1186,7 +1186,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202611301345";
+const BUILD="202611301705";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2586,7 +2586,7 @@ function cycSeq(l,hasta){ let D=[]; try{ D=(HCACHE[l.id]&&HCACHE[l.id].dias)||[]
    Guácharo (77 animales) usa tiempos dos veces más largos para la penúltima (probado 2023-2026: 11,0% → 11,5%). */
 const CYC2_EDG=[24,48,72,96,150,250], CYC2_EDG_G=[48,96,144,192,300,500];
 const cycBin2=(g,E)=>{ if(g>=99999) return 7; for(let i=0;i<E.length;i++) if(g<=E[i]) return i; return 6; };
-const cycDoble=l=>true; /* 30-nov-2026: de vuelta al doble ciclo (3 años: +166 aciertos frente al simple) */
+const cycDoble=l=>false; /* 30-nov-2026 15:12: el dueño pidió ciclo simple (para volver al doble: true; en 3 años el doble dio +166 aciertos) */
 const cycK=(l,g1,g2)=>cycDoble(l)?cycBin(g1)*8+cycBin2(g2,(l.id==="guacharo"||l.id==="chaima")?CYC2_EDG_G:CYC2_EDG):cycBin(g1);
 function cycLearn(l,seq){ const N=l.order.length, h={}, e={}, li={}, l2={}, S=cycDoble(l)?20:5;
   seq.forEach((n,i)=>{ if(i>300) l.order.forEach(a=>{ const b=cycK(l,a in li?i-li[a]:99999,a in l2?i-l2[a]:99999); e[b]=(e[b]||0)+1/N; if(a===n) h[b]=(h[b]||0)+1; }); if(n in li) l2[n]=li[n]; li[n]=i; });
@@ -3785,6 +3785,19 @@ body.nav .tab:not(.on){border-color:color-mix(in srgb,var(--tc) 70%,transparent)
   window.addEventListener("scroll",()=>{ f(); document.body.classList.add("desliza"); clearTimeout(td); td=setTimeout(()=>document.body.classList.remove("desliza"),700); },{passive:true});
   f();
 }catch(e){} })();
+
+/* 📢 Aviso en el panel: cambiamos de grupo, escribir al 0412-6212622 (se queda hasta que el cliente lo cierre) */
+(function(){ const K="bot-aviso-grupo-1130"; try{ if(localStorage.getItem(K)) return; }catch(e){}
+  const css=document.createElement("style"); css.textContent=`#avGrupo{position:relative;display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px 40px 12px 14px;border-radius:16px;border:2px solid #25d366;background:linear-gradient(110deg,rgba(37,211,102,.18),rgba(8,40,24,.85));box-shadow:0 0 16px rgba(37,211,102,.35)}
+#avGrupo .ic{font-size:34px;flex:none}#avGrupo .t{font:800 17px Rajdhani,sans-serif;color:#7dffb0;letter-spacing:.03em}#avGrupo .x{color:#e8fff1;font-size:14.5px;margin:2px 0 8px}#avGrupo .x b{color:#fff;font-size:16px;white-space:nowrap}
+#avGrupo a{display:inline-flex;align-items:center;gap:6px;background:#25d366;color:#05210f;font:800 14px Rajdhani,sans-serif;padding:6px 14px;border-radius:99px;text-decoration:none}#avGrupo .c{position:absolute;top:6px;right:10px;background:none;border:0;color:#bfffd6;font-size:20px;cursor:pointer}`;
+  document.head.appendChild(css);
+  const poner=()=>{ if(document.getElementById("avGrupo")) return true; const t=document.getElementById("nvBan")||document.getElementById("tabs"); if(!t) return false;
+    t.insertAdjacentHTML("beforebegin",'<div id="avGrupo"><span class="ic">📢</span><div><div class="t">¡CAMBIAMOS DE GRUPO!</div><div class="x">Escríbenos a nuestro número nuevo <b>0412-6212622</b> y te agregamos al grupo nuevo.</div><a href="https://wa.me/584126212622?text=Hola%2C%20quiero%20entrar%20al%20grupo%20nuevo%20de%20Animalitos%20Bot" target="_blank" rel="noopener">💬 Escribir al 0412-6212622</a></div><button class="c" type="button" aria-label="Cerrar">✕</button></div>');
+    const b=document.querySelector("#avGrupo .c"); if(b) b.onclick=()=>{ try{ localStorage.setItem(K,"1"); }catch(e){} const g=document.getElementById("avGrupo"); if(g) g.remove(); };
+    return true; };
+  if(!poner()){ const tk=setInterval(()=>{ if(poner()) clearInterval(tk); },800); setTimeout(()=>clearInterval(tk),60000); }
+})();
 
 /* 📢 Aviso único: número nuevo de WhatsApp (sale una sola vez a cada cliente, ya dentro del bot) */
 (function(){ const K="bot-aviso-num-412b";
