@@ -622,6 +622,96 @@ async function avisarMensaje(b) {
   await redis(["SET", "aviso:msg", JSON.stringify({ ts: Date.now(), clave: "m" + Date.now(), texto })]);
   return empujarTodos();
 }
+
+// ===================== 💬 CHAT GENERAL =====================
+// Salas: todos + una por lotería. Los mensajes viven en memoria (rápido) y se guardan en Upstash ("chat:<sala>").
+// Se borran solos a las 24 h. Solo escriben los que tienen código activo. Sin teléfonos ni enlaces.
+const CHAT_SALAS = ["todos", "activo", "granjita", "guacharo", "chaima", "selva", "inter"];
+const CHAT_TTL = 24 * 3600000, CHAT_MAX = 150;
+const CHAT = { msgs: {}, cargado: {}, enLinea: new Map(), ultEnvio: new Map(), auth: new Map(), mudos: null };
+const chatLimpio = (t) => String(t || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+function chatProhibido(t) {
+  const x = String(t || "");
+  if (/(https?:\/\/|www\.|\.(com|net|org|ly|me|io|co|ve|app|link|xyz)\b|wa\.me|t\.me|chat\.whatsapp|telegram|instagram|facebook|tiktok|@[a-z0-9_.]{3,})/i.test(x)) return "Sin enlaces ni redes en el chat";
+  if (/(\+?\d[\d\-.]{8,}\d)/.test(x.replace(/\s+/g, " ")) || /(\+?\s?58|\b0)\s?4\d{2}[\s\-.]?\d{3}[\s\-.]?\d{2}[\s\-.]?\d{2}/.test(x)) return "Sin números de teléfono en el chat";
+  return "";
+}
+async function chatSala(sala) {
+  if (!CHAT.cargado[sala]) {
+    CHAT.cargado[sala] = true;
+    try { const l = (await redis(["LRANGE", "chat:" + sala, 0, CHAT_MAX - 1])) || []; CHAT.msgs[sala] = l.map((v) => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean).reverse(); } catch (e) { CHAT.msgs[sala] = CHAT.msgs[sala] || []; }
+  }
+  const lim = Date.now() - CHAT_TTL; CHAT.msgs[sala] = (CHAT.msgs[sala] || []).filter((m) => m.t > lim);
+  return CHAT.msgs[sala];
+}
+async function chatPoner(sala, m) {
+  const arr = await chatSala(sala); arr.push(m); if (arr.length > CHAT_MAX) arr.splice(0, arr.length - CHAT_MAX);
+  try { await redis(["LPUSH", "chat:" + sala, JSON.stringify(m)]); await redis(["LTRIM", "chat:" + sala, 0, CHAT_MAX - 1]); await redis(["EXPIRE", "chat:" + sala, 26 * 3600]); } catch (e) {}
+}
+async function chatMudos() {
+  if (!CHAT.mudos) { CHAT.mudos = new Set(); try { ((await redis(["KEYS", "chatmudo:*"])) || []).forEach((k) => CHAT.mudos.add(k.slice(9))); } catch (e) {} }
+  return CHAT.mudos;
+}
+async function chatAuth(hash, dev) {
+  hash = String(hash || ""); dev = String(dev || "").slice(0, 64); if (!hash || !dev) return false;
+  const k = hash + "|" + dev, c = CHAT.auth.get(k); if (c && Date.now() - c.t < 10 * 60000) return c.ok;
+  let ok = false;
+  try { if (!(await anulado(hash))) { const r = await redis(["GET", "cod:" + hash]); if (r) { const rec = JSON.parse(r); ok = rec.dev === dev && Date.now() <= finDe(rec.ini, rec.dias, rec.extra); } } } catch (e) { ok = !!(c && c.ok); }
+  CHAT.auth.set(k, { ok, t: Date.now() }); return ok;
+}
+const chatPublico = (m) => ({ id: m.id, t: m.t, n: m.n, x: m.x, a: m.a ? 1 : 0, s: m.s ? 1 : 0, yo: 0, u: m.u || "" });
+async function chatLeer(q) {
+  const sala = CHAT_SALAS.includes(q.sala) ? q.sala : "todos", desde = +q.desde || 0, dev = String(q.dev || "").slice(0, 64);
+  if (dev) CHAT.enLinea.set(dev, Date.now());
+  const lim = Date.now() - 90000; for (const [d, t] of CHAT.enLinea) if (t < lim) CHAT.enLinea.delete(d);
+  const arr = (await chatSala(sala)).filter((m) => m.t > desde).slice(-100);
+  return { ok: true, sala, enLinea: Math.max(1, CHAT.enLinea.size), msgs: arr.map(chatPublico), ahora: Date.now() };
+}
+async function chatEnviar(b) {
+  const sala = CHAT_SALAS.includes(b.sala) ? b.sala : "todos";
+  if (!(await chatAuth(b.hash, b.dev))) return { ok: false, error: "Para escribir necesitas un código activo" };
+  if ((await chatMudos()).has(String(b.hash))) return { ok: false, error: "No puedes escribir en el chat" };
+  const n = chatLimpio(b.nombre).slice(0, 16), x = chatLimpio(b.texto).slice(0, 200);
+  if (n.length < 2 || !/^[\p{L}\p{N}_ .\-]+$/u.test(n) || /betcom|admin|soporte|agencia|oficial/i.test(n)) return { ok: false, error: "Escoge otro apodo (2 a 16 letras o números)" };
+  if (!x) return { ok: false, error: "Escribe un mensaje" };
+  const pro = chatProhibido(x + " " + n); if (pro) return { ok: false, error: pro };
+  const dev = String(b.dev).slice(0, 64), ult = CHAT.ultEnvio.get(dev) || 0;
+  if (Date.now() - ult < 5000) return { ok: false, error: "Espera unos segundos antes de escribir otra vez" };
+  CHAT.ultEnvio.set(dev, Date.now());
+  const m = { id: Date.now().toString(36) + crypto.randomBytes(2).toString("hex"), t: Date.now(), n, x, h: String(b.hash), u: cyrb53S(String(b.hash), 3).slice(0, 4) };
+  await chatPoner(sala, m);
+  return { ok: true, msg: chatPublico(m) };
+}
+async function chatSistema(lot, texto) {
+  const m = { id: Date.now().toString(36) + crypto.randomBytes(2).toString("hex"), t: Date.now(), n: "", x: texto, s: 1 };
+  for (const sala of ["todos", lot]) if (CHAT_SALAS.includes(sala)) { try { await chatPoner(sala, Object.assign({}, m)); } catch (e) {} }
+}
+async function chatAdminEnviar(b) {
+  const sala = CHAT_SALAS.includes(b.sala) ? b.sala : "todos", x = chatLimpio(b.texto).slice(0, 400);
+  if (!x) return { ok: false, error: "Escribe el mensaje" };
+  const m = { id: Date.now().toString(36) + crypto.randomBytes(2).toString("hex"), t: Date.now(), n: "Agencia Betcom", x, a: 1 };
+  await chatPoner(sala, m); return { ok: true };
+}
+async function chatAdminLista() {
+  const out = []; for (const sala of CHAT_SALAS) (await chatSala(sala)).forEach((m) => { if (!m.s) out.push(Object.assign({ sala }, m)); });
+  const mud = await chatMudos(); out.sort((a, b) => b.t - a.t);
+  return { ok: true, msgs: out.slice(0, 80).map((m) => ({ sala: m.sala, id: m.id, t: m.t, n: m.n, x: m.x, a: m.a ? 1 : 0, h: m.h || "", mudo: m.h ? mud.has(m.h) : false })), enLinea: CHAT.enLinea.size };
+}
+async function chatAdminBorrar(b) {
+  const sala = CHAT_SALAS.includes(b.sala) ? b.sala : "", id = String(b.id || ""); if (!sala || !id) return { ok: false, error: "Falta el mensaje" };
+  const arr = await chatSala(sala), i = arr.findIndex((m) => m.id === id); if (i < 0) return { ok: false, error: "Ese mensaje ya no está" };
+  arr.splice(i, 1);
+  try { await redis(["DEL", "chat:" + sala]); if (arr.length) await redis(["RPUSH", "chat:" + sala, ...arr.slice().reverse().map((m) => JSON.stringify(m))]); await redis(["EXPIRE", "chat:" + sala, 26 * 3600]); } catch (e) {}
+  CHAT.borrados = (CHAT.borrados || []).concat([{ sala, id, t: Date.now() }]).slice(-200);
+  return { ok: true };
+}
+async function chatAdminMudo(b) {
+  const h = String(b.h || ""); if (!h) return { ok: false, error: "Falta el usuario" };
+  const mud = await chatMudos();
+  if (b.quitar) { mud.delete(h); try { await redis(["DEL", "chatmudo:" + h]); } catch (e) {} }
+  else { mud.add(h); try { await redis(["SET", "chatmudo:" + h, "1"]); } catch (e) {} }
+  return { ok: true, mudo: !b.quitar };
+}
 let vigilando = false;
 async function vigilar() {
   if (!R_URL || !R_TOK || vigilando) return;
@@ -643,6 +733,7 @@ async function vigilar() {
         let ia = null;
         if (+String(u.hora).split(":")[0] >= 19) { try { const ya = await redis(["GET", "ia:" + lot]); if (ya !== hoyVE()) { ia = await iaManana(lot); if (ia) await redis(["SET", "ia:" + lot, hoyVE()]); } } catch (e) {} }
         await redis(["SET", "ult:" + lot, JSON.stringify({ lot, clave, hora: u.hora, num: u.num, nombre: a[0], emoji: a[1], picks: (g.sig[u.num] || []).map((k) => ((g.A[k] || [])[1] || "") + " " + k), ciclo, pat, ia, ts: Date.now() })]);
+        if (prev) { try { const hh2 = +String(u.hora).split(":")[0], mm2 = String(u.hora).split(":")[1] || "00"; await chatSistema(lot, "✅ Salió " + u.num + " " + (a[0] || u.nombre || "") + " · " + ((AVISO_GUIA[lot] || {}).nombre || lot) + " " + (((hh2 + 11) % 12) + 1) + ":" + mm2 + (hh2 >= 12 ? " p. m." : " a. m.")); } catch (e) {} }
         if (prev) await enviarAvisos(lot); // la primera vez solo se guarda, para no avisar algo viejo
       } catch (e) {}
     }
@@ -743,6 +834,7 @@ input,button{font:inherit;border-radius:10px;border:1px solid #2b3550;background
 <div class="ebox gbox"><span>➕ Generar códigos nuevos:</span><input id="gn" type="number" min="1" max="50" value="5" style="max-width:70px;flex:none"><span>de</span><select id="gd" style="font:inherit;border-radius:10px;border:1px solid #2b3550;background:#0b1124;color:#e8f1ff;padding:9px 10px"><option value="2">2 días</option><option value="4">4 días</option><option value="7" selected>7 días</option><option value="14">14 días</option><option value="30">30 días</option></select><button class="b1" id="gbtn">Generar</button><div id="gout" style="width:100%"></div></div>
 <div class="ebox gbox"><span>🎁 Regalar</span><input id="rd" type="number" min="1" max="60" value="2" style="max-width:70px;flex:none"><span>días a</span><select id="rm" style="font:inherit;border-radius:10px;border:1px solid #2b3550;background:#0b1124;color:#e8f1ff;padding:9px 10px"><option value="activos">todos los clientes activos</option><option value="recientes">activos + vencidos hace 7 días o menos</option><option value="uno">un solo código</option></select><input id="rc" placeholder="BOT-XXXX-XXXX" style="display:none"><button class="b1" id="rbtn">Regalar</button><span class="s" id="rmsg" style="width:100%"></span></div>
 <div class="ebox"><span>📢 Mandar un mensaje a todos (les llega como notificación a los que tienen los avisos activados):</span><textarea id="mtx" rows="3" style="width:100%;box-sizing:border-box;margin:6px 0;border-radius:10px;padding:8px;background:#0b1020;color:#e8f1ff;border:1px solid #2a3558;font:inherit">📢 Nuevo número de WhatsApp de soporte: +58 412-6212622. Los de siempre siguen activos: +58 424-7467906 y +58 424-7616909</textarea><button class="b1" id="mbtn">📢 Enviar mensaje a todos</button><span class="s" id="mmsg"></span></div>
+<details class="ebox" id="chbox"><summary>💬 Chat general · <span id="chon">…</span></summary><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><select id="chs" style="font:inherit;border-radius:10px;border:1px solid #2b3550;background:#0b1124;color:#e8f1ff;padding:8px"><option value="todos">Todos</option><option value="activo">Lotto Activo</option><option value="granjita">Granjita</option><option value="guacharo">Guácharo</option><option value="chaima">Chaima</option><option value="selva">Selva Plus</option><option value="inter">Inter</option></select><input id="chtx" placeholder="Escribe como Agencia Betcom" style="flex:1;min-width:180px"><button class="b1" id="chbtn">Enviar</button><button class="b1" id="chrec">🔄</button></div><span class="s" id="chmsg"></span><div id="chlis" style="max-height:420px;overflow:auto"></div></details>
 <div class="ebox"><span>📲 Avisar a todos que hay versión nueva del bot (solo a los que tienen los avisos activados):</span><button class="b1" id="vbtn">📲 Avisar actualización</button><span class="s" id="vmsg"></span></div>
 <div class="ebox"><span>🚫 Eliminar un código (aunque no esté activado):</span><input id="ecod" placeholder="BOT-XXXX-XXXX"><button class="el" id="ebtn">Eliminar</button><span class="s" id="emsg"></span></div>
 <div class="fil" id="fil"></div>
@@ -784,6 +876,11 @@ if(d<1||d>60){m.textContent="Escribe de 1 a 60 días.";return;} if(mo==="uno"&&!
 if(!confirm("¿Regalar "+d+" día"+(d>1?"s":"")+" a "+(mo==="uno"?"el código "+c:mo==="activos"?"todos los clientes activos":"los activos y los vencidos hace 7 días o menos")+"?"))return;
 m.textContent="Regalando…";try{const r=await api("/admin/api/regalar",{dias:d,modo:mo,codigo:c});if(!r.ok){m.textContent="❌ "+(r.error||"No se pudo");return;}
 m.textContent="✅ "+r.dias+" día"+(r.dias>1?"s":"")+" regalado"+(r.dias>1?"s":"")+" a "+r.clientes+" cliente"+(r.clientes===1?"":"s")+(r.reactivados?" ("+r.reactivados+" reactivado"+(r.reactivados>1?"s":"")+")":"")+".";cargar();}catch(e){m.textContent="❌ "+e.message;}};
+
+async function chCargar(){const L=document.getElementById("chlis");try{const j=await api("/admin/api/chat-lista");document.getElementById("chon").textContent=j.enLinea+" en línea";L.innerHTML="";if(!j.msgs.length){L.textContent="Todavía no hay mensajes de clientes en las últimas 24 h.";return;}j.msgs.forEach(function(m){const d=document.createElement("div");d.style.cssText="border:1px solid #2a3558;border-radius:10px;padding:6px 8px;margin:4px 0";const cab=document.createElement("div");cab.style.cssText="font-size:12px;color:#8fa3c8";cab.textContent=(m.a?"✔ ":"")+m.n+" · "+m.sala+" · "+f(m.t)+(m.mudo?" · 🔇 silenciado":"");const tx=document.createElement("div");tx.textContent=m.x;const bb=document.createElement("div");bb.style.marginTop="4px";const b1=document.createElement("button");b1.className="el";b1.textContent="🗑️ Borrar";b1.onclick=async function(){if(!confirm("¿Borrar este mensaje?"))return;try{await api("/admin/api/chat-borrar",{sala:m.sala,id:m.id});chCargar();}catch(e){alert(e.message);}};bb.appendChild(b1);if(m.h){const b2=document.createElement("button");b2.className="el";b2.style.marginLeft="6px";b2.textContent=m.mudo?"🔊 Quitar silencio":"🔇 Silenciar";b2.onclick=async function(){if(!m.mudo&&!confirm("¿Silenciar a "+m.n+"? Ya no podrá escribir en el chat."))return;try{await api("/admin/api/chat-mudo",{h:m.h,quitar:m.mudo});chCargar();}catch(e){alert(e.message);}};bb.appendChild(b2);}d.appendChild(cab);d.appendChild(tx);d.appendChild(bb);L.appendChild(d);});}catch(e){L.textContent=e.message;}}
+document.getElementById("chbox").addEventListener("toggle",function(){if(this.open)chCargar();});
+document.getElementById("chrec").onclick=chCargar;
+document.getElementById("chbtn").onclick=async function(){const t=document.getElementById("chtx").value.trim(),m=document.getElementById("chmsg");if(!t)return;try{await api("/admin/api/chat-enviar",{sala:document.getElementById("chs").value,texto:t});document.getElementById("chtx").value="";m.textContent="✅ Enviado";chCargar();}catch(e){m.textContent=e.message;}};
 document.getElementById("mbtn").onclick=async()=>{const m=document.getElementById("mmsg"),b=document.getElementById("mbtn"),t=document.getElementById("mtx").value.trim();if(!t){m.textContent="Escribe el mensaje";return;}if(!confirm("¿Enviar a todos este mensaje?\\n\\n"+t))return;b.disabled=true;m.textContent="Enviando…";try{const r=await api("/admin/api/avisar-mensaje",{texto:t});m.textContent=r.ok?"✅ Mensaje enviado a "+r.enviados+" teléfono"+(r.enviados===1?"":"s")+".":"❌ "+(r.error||"No se pudo");}catch(e){m.textContent="❌ "+e.message;}b.disabled=false;};
 document.getElementById("vbtn").onclick=async()=>{const m=document.getElementById("vmsg"),b=document.getElementById("vbtn");if(!confirm("¿Enviar a todos el aviso: Hay una versión nueva del bot, ábrelo?"))return;b.disabled=true;m.textContent="Enviando…";try{const r=await api("/admin/api/avisar-version",{});m.textContent=r.ok?"✅ Aviso enviado a "+r.enviados+" teléfono"+(r.enviados===1?"":"s")+".":"❌ No se pudo";}catch(e){m.textContent="❌ "+e.message;}b.disabled=false;};
 document.getElementById("gbtn").onclick=async()=>{const b=document.getElementById("gbtn"),o=document.getElementById("gout"),n=+document.getElementById("gn").value||0;if(n<1||n>50){o.innerHTML='<div class="ve">Escribe un número del 1 al 50.</div>';return;}b.disabled=true;o.innerHTML='<div class="s">Generando…</div>';
@@ -1195,6 +1292,8 @@ const server = http.createServer(async (req, res) => {
       const nd = Math.min(HIST_MAX, Math.max(1, parseInt(u.searchParams.get("dias"), 10) || HIST_DIAS));
       try { return enviar(res, 200, await historial(lot, nd)); } catch (e) { return enviar(res, 503, { ok: false, motivo: String(e.message) === "no_config" ? "no_config" : "error" }); }
     }
+    if (u.pathname === "/api/chat") { try { const r = await chatLeer(Object.fromEntries(u.searchParams)); r.borrados = (CHAT.borrados || []).filter((x) => x.sala === r.sala).map((x) => x.id); return enviar(res, 200, r); } catch (e) { return enviar(res, 503, { ok: false }); } }
+    if (u.pathname === "/api/chat/enviar" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await chatEnviar(b)); } catch (e) { return enviar(res, 503, { ok: false, error: "No se pudo enviar, intenta otra vez" }); } }
     if (u.pathname === "/api/futbol") { try { return enviar(res, 200, await futRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
     if (u.pathname === "/api/historial/estado") return enviar(res, 200, { ok: true, corriendo: HIST.corriendo, hechos: HIST.hechos, faltan: HIST.faltan, errores: HIST.errores, ultimo: HIST.ultimo });
     if (u.pathname === "/admin") return enviar(res, 200, ADMIN_HTML, "text/html; charset=utf-8");
@@ -1203,6 +1302,10 @@ const server = http.createServer(async (req, res) => {
       if (u.pathname === "/admin/api/lista") return enviar(res, 200, await listaCodigos());
       if (u.pathname === "/admin/api/generar" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, { ok: true, codigos: await generarCodigos(b.n, b.dias), dias: DIAS_OK.includes(+b.dias) ? +b.dias : DIAS }); }
       if (u.pathname === "/admin/api/avisar-mensaje" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, await avisarMensaje(b)); }
+      if (u.pathname === "/admin/api/chat-lista") return enviar(res, 200, await chatAdminLista());
+      if (u.pathname === "/admin/api/chat-enviar" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, await chatAdminEnviar(b)); }
+      if (u.pathname === "/admin/api/chat-borrar" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, await chatAdminBorrar(b)); }
+      if (u.pathname === "/admin/api/chat-mudo" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, await chatAdminMudo(b)); }
       if (u.pathname === "/admin/api/avisar-version" && req.method === "POST") { return enviar(res, 200, await avisarVersion()); }
       if (u.pathname === "/admin/api/regalar" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, await regalarDias(b)); }
       if (u.pathname === "/admin/api/agregar" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, await agregarALista(b.texto)); }
