@@ -941,7 +941,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 
   <div class="layout">
     <div class="card" id="panelCard" data-view="panel" style="grid-area:panel;align-self:start">
-      <h2 class="lkh"><span id="panelTitle">Panel de animalitos</span><button id="lockBtn" type="button" class="lk">🤖 Resultados automáticos</button></h2><div id="lockMsg" class="lkmsg"></div>
+      <h2 class="lkh"><span id="panelTitle">Panel de animalitos</span><button id="lockBtn" type="button" class="lk">🔒 Bloqueado</button></h2><div id="lockMsg" class="lkmsg"></div>
       <div class="row" id="guideRow" style="margin-top:-6px"></div>
       <div class="legend" id="legend"><span><i style="background:var(--grn);box-shadow:0 0 8px var(--grn)"></i>0 y 00</span><span><i style="background:var(--red);box-shadow:0 0 8px var(--red)"></i>Rojos</span><span><i style="background:var(--vio);box-shadow:0 0 8px var(--vio)"></i>Negros</span><span><i style="background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></i>Salió</span><span><i style="background:var(--gold);box-shadow:0 0 8px var(--gold)"></i>Compañeros</span></div>
       <div id="cdRing"></div>
@@ -1180,7 +1180,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612010135";
+const BUILD="202612011010";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -1989,7 +1989,7 @@ render();
     {sel:"#mbar",movil:true,t:"Barra de jugada",x:"El último animal que salió y lo que manda jugar la guía. Los <b>rosados ⇄</b> son volteos salidores. Si sale un felino o un veneno, aparece su recuadro aparte. <b>Copiar</b> lo manda a WhatsApp, <b>Deshacer</b> quita el último y <b>Limpiar</b> borra lo marcado."},
     {sel:"#autoSt",t:"Resultados automáticos",x:"Cuando esta línea está en <b>verde</b>, el bot carga solo los resultados del día y las jaulas. Con <b>Actualizar</b> revisa al momento."},
     {sel:"#panelCard",v:"panel",t:"Panel",x:"Todos los animales. En <b>dorado ★</b> lo que manda jugar la guía, en cian el que salió, y con <b>barrotes</b> los que llevan días sin salir."},
-    {sel:"#lockBtn",v:"panel",t:"🤖 Resultados automáticos",x:"Los resultados los carga <b>el bot solo</b>, apenas salen. Nadie puede marcarlos a mano, así todos ven lo mismo."},
+    {sel:"#lockBtn",v:"panel",t:"🔒 Candado",x:"El panel está <b>bloqueado</b>: los resultados entran solos. Si quieres probar marcando a mano, toca el candado 🔓; en <b>1 minuto</b> se bloquea solo y vuelve a la jugada al día."},
     {sel:"#pred .pkhead",v:"jugada",t:"Animales para jugar",x:"Lo que toca jugar en el próximo sorteo, con su botón <b>Copiar</b>. Aquí entran tu guía, tus <b>grupos de fijos</b> (Perro, Caballo, Rana, Gato, Toro, Perico, Ratón…) y los <b>volteos ⇄</b> salidores. Las que tienen <b>rejas</b> son jaula: llevan muchos días sin salir. Un <b>×2</b> indica que sale en varias combinaciones."},
     {sel:"#pred .pron",v:"jugada",t:"🎯 Pronóstico",x:"El resumen más fácil: los <b>3 animales más fuertes</b> para el próximo sorteo, con el porqué en etiquetas: 📖 guía, ⇄ volteo, 📈 salidor, 🔁 pareja fuerte, 🔄 en su punto y 🐾☠ felino o veneno. Las barras <b>rojas</b> marcan el más fuerte. <b>Copiar pronóstico</b> lo manda a WhatsApp."},
     {sel:"#pred .rank",v:"jugada",t:"Señales",x:"<b>Los que más señales tienen ⭐</b> y <b>📡 Señal</b> juntan todos los datos: guía, salidores, aciertos, volteos, jaulas y venenos/felinos. Toca un animal de la Señal para ver sus puntos."},
@@ -3319,15 +3319,31 @@ document.addEventListener("click",e=>{
 ["cMonto","cPaga","cTMonto","cTPaga"].forEach(k=>{ const el=$(k); if(el) el.oninput=()=>{ try{ const c={}; ["cMonto","cPaga","cTMonto","cTPaga"].forEach(j=>c[j]=$(j).value); localStorage.setItem("bot-calc",JSON.stringify(c)); }catch(e){} renderCalc(); }; });
 
 (function candado(){
+  /* 🔒 Candado de 1 minuto: se desbloquea para marcar a mano (probar jugadas); al pasar el minuto
+     se bloquea solo, borra lo marcado a mano y vuelve a cargar la jugada que está al día */
   const g=$("grid"), b=$("lockBtn"), m=$("lockMsg"); if(!g||!b) return;
-  let lk=true, tRel=null, tMsg=null;
+  let lk=true, tRel=null, tMsg=null, tCnt=null, fin=0, snap={};
   const msg=(t,fijo)=>{ clearTimeout(tMsg); m.textContent=t; m.classList.toggle("on",!!t); if(t&&!fijo) tMsg=setTimeout(()=>m.classList.remove("on"),3500); };
-  const armar=()=>{ clearTimeout(tRel); tRel=setTimeout(()=>poner(true),60000); };
-  /* 🤖 Solo el bot marca resultados: el panel queda bloqueado siempre */
-  b.textContent="🤖 Resultados automáticos";
+  const resta=()=>Math.max(0,Math.ceil((fin-Date.now())/1000));
+  const pinta=()=>{ const r=resta(); b.textContent="🔓 0:"+String(r).padStart(2,"0");
+    msg("🔓 Puedes marcar a mano para probar. En "+r+" s se bloquea y vuelve a la jugada al día.",true); };
+  const armar=()=>{ clearTimeout(tRel); clearInterval(tCnt); fin=Date.now()+60000; pinta();
+    tCnt=setInterval(pinta,1000); tRel=setTimeout(()=>poner(true),60000); };
+  const guardar=()=>{ try{ const id=L().id; if(!(id in snap)) snap[id]=ST.lots[id]?JSON.stringify(ST.lots[id]):null; }catch(e){} };
+  function volver(){
+    const ids=Object.keys(snap); if(!ids.length) return;
+    ids.forEach(id=>{ try{ if(snap[id]===null) delete ST.lots[id]; else ST.lots[id]=JSON.parse(snap[id]); }catch(e){} });
+    snap={}; try{ save(); }catch(e){} try{ render(); }catch(e){}
+    ids.forEach(id=>{ try{ autoCargar(id,true); }catch(e){} });
+    msg("🔄 Actualizado: volvió la jugada al día.");
+  }
+  function poner(v){ lk=v; b.classList.toggle("off",!v); clearTimeout(tRel); clearInterval(tCnt);
+    if(v){ b.textContent="🔒 Bloqueado"; msg(""); volver(); } else { guardar(); armar(); } }
+  b.textContent="🔒 Bloqueado";
   g.addEventListener("click",e=>{ if(!e.target.closest(".a")) return;
-    e.stopPropagation(); e.preventDefault(); msg("🤖 Los resultados los carga el bot solo."); },true);
-  b.onclick=()=>msg("🤖 Los resultados los carga el bot solo: nadie puede marcarlos a mano.");
+    if(lk){ e.stopPropagation(); e.preventDefault(); msg("🔒 Bloqueado: el bot carga los resultados solo. Toca el candado para marcar a mano por 1 minuto."); }
+    else guardar(); },true);
+  b.onclick=()=>poner(!lk);
 })();
 
 /* ⚽ Pestaña Fútbol: pronósticos del día (no es en vivo). Datos: servidor /api/futbol (football-data.org) */
