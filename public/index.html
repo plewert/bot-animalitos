@@ -910,7 +910,6 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
     <div class="gsm" id="gdemoTxt">Una prueba por teléfono · solo Lotto Activo</div>
     <div class="ginfo">
       <div class="gt">Suscripciones y Recargas</div>
-      <div class="ga">Aliado Comercial: <b>Agencia Betcom</b></div>
       <div class="gw">💬 WhatsApp de Soporte</div>
       <div class="gl">
         <a href="https://wa.me/584247467906" target="_blank" rel="noopener">+58 424-7467906</a>
@@ -1181,7 +1180,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612010100";
+const BUILD="202612010135";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -1639,7 +1638,7 @@ build();
 
 
 /* ---- pie de los mensajes copiados ---- */
-const FOOTER="\n\n━━━━━━━━━━━━\n💎 *Suscripciones y Recargas*\n🤝 Aliado Comercial: *Agencia Betcom*\n💬 WhatsApp de Soporte:\n+58 424-7467906\n+58 424-7616909\n+58 412-6212622"
+const FOOTER="\n\n━━━━━━━━━━━━\n💎 *Suscripciones y Recargas*\n💬 WhatsApp de Soporte:\n+58 424-7467906\n+58 424-7616909\n+58 412-6212622"
 ;
 function copyTxt(txt,btn,label){
   const done=ok=>{btn.classList.toggle("ok",ok);btn.textContent=ok?"✓ ¡Copiado!":"No se pudo copiar";clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.classList.remove("ok");btn.textContent=label;},2000);};
@@ -3608,7 +3607,7 @@ body.nav .tab:not(.on){border-color:color-mix(in srgb,var(--tc) 70%,transparent)
     const tabs=document.getElementById("tabs");
     if(tabs&&!cerrado){
       const wa="https://wa.me/584247467906?text="+encodeURIComponent("Hola, quiero un código de Navidad del Bot de Animalitos 🎁");
-      const B=(m===12&&dia===24)?["linear-gradient(90deg,#5a0b14,#8a1a24)","🎅","¡FELIZ NOCHEBUENA! ✨","Agencia Betcom les desea una noche llena de paz, unión y alegría en familia.","","🌟"]
+      const B=(m===12&&dia===24)?["linear-gradient(90deg,#5a0b14,#8a1a24)","🎅","¡FELIZ NOCHEBUENA! ✨","Animalitos Bot les desea una noche llena de paz, unión y alegría en familia.","","🌟"]
         :(m===12&&dia===31)?["linear-gradient(90deg,#1a1240,#3a2a00)","🎆","¡FELIZ AÑO NUEVO "+anio+"! 🥂","Gracias por jugar con nosotros este año. ¡Que el "+anio+" venga lleno de aciertos!","","🎇"]
         :["linear-gradient(90deg,#7a0f1c,#0d4d2a)","🎄","¡FELIZ NAVIDAD! 🎁","Regala un código de Navidad a un amigo y empiecen juntos el "+anio+" con aciertos.",`<a class="bt" href="${wa}" target="_blank" rel="noopener">💬 Pedir por WhatsApp</a>`,"🎁"];
       tabs.insertAdjacentHTML("beforebegin",`<div class="nvban" id="nvBan" style="background:${B[0]}"><span class="tr">${B[1]}</span><div><b>${B[2]}</b><small>${B[3]}</small>${B[4]}</div><span class="tr">${B[5]}</span><button class="x" type="button" aria-label="Cerrar">✕</button></div>`);
@@ -3830,7 +3829,7 @@ body.inapp .chtop{display:none}
   function pintar(){
     const L=$c("chList"), arr=M[sala]||[], abajo=L.scrollHeight-L.scrollTop-L.clientHeight<80;
     if(!arr.length){ L.innerHTML='<div class="vac">Todavía no hay mensajes aquí hoy.<br>¡Sé el primero en escribir! 👋</div>'; }
-    else L.innerHTML=arr.map(m=>m.s?'<div class="m si">'+esc(m.x)+'</div>':'<div class="m'+(m.a?" ad":MIOS.has(m.id)?" yo":"")+'"><div class="n">'+(m.a?"✔ ":"")+esc(MIOS.has(m.id)?"Tú":m.n)+'<span class="h">'+hora(m.t)+'</span></div><div class="t">'+esc(m.x)+'</div></div>').join("");
+    else L.innerHTML=arr.map(m=>m.s?'<div class="m si">'+esc(m.x)+'</div>':'<div class="m'+(m.a?" ad":MIOS.has(m.id)?" yo":"")+'"><div class="n">'+(m.a?"👑 Admin":esc(MIOS.has(m.id)?"Tú":m.n))+'<span class="h">'+hora(m.t)+'</span></div><div class="t">'+esc(m.x)+'</div></div>').join("");
     if(abajo||L.dataset.s!==sala){ L.scrollTop=L.scrollHeight; L.dataset.s=sala; }
     $c("chSalas").querySelectorAll("button").forEach(b=>b.classList.toggle("sel",b.dataset.s===sala));
     const ok=puede(); $c("chIn").disabled=!ok; $c("chBtn").disabled=!ok; $c("chIn").placeholder=ok?"Escribe un mensaje…":"🔒 Para escribir necesitas un código activo";
