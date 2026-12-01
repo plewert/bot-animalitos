@@ -1180,7 +1180,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612011010";
+const BUILD="202612011455";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2652,7 +2652,8 @@ function otroPen(l,st){ try{ const o=HERMANA[l.id]; if(!o) return null; const td
   const lim=mi.length?m(mi[mi.length-1].hora)+60:m(it[it.length-1].hora)+1, ok=it.filter(x=>m(x.hora)<lim);
   if(!ok.length) return null; return HERM_DIA[l.id]?[...new Set(ok.map(x=>x.num))].join(","):ok[ok.length-1].num; }catch(e){ return null; } }
 /* 📡 Señal de 8 en todas las loterías (Activo/Granjita/Inter probado 3 años: el 8.º acierta igual que el 7.º; Selva probado 83 días) */
-function SG_N(l){ return 8; }
+/* 1-dic-2026: Señal equilibrada por cantidad de animales (probado 3 años): 38 animales→8, Chaima 57→10, Guácharo 77→16, Selva 101→16 */
+function SG_N(l){ return l&&l.id==="guacharo"?16:l&&l.id==="selva"?16:l&&l.id==="chaima"?10:8; }
 function senalCalc0(l,st,last,P){
   const PENS=otroPen(l,st), PEN=PENS?new Set(PENS.split(",")):null, PENL=PEN?((LOTS.find(x=>x.id===HERMANA[l.id])||{}).name||""):"";
   if(l.id==="selva") return senalSelva(l,st);
