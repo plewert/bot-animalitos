@@ -1208,7 +1208,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612021600";
+const BUILD="202612021545";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -3001,9 +3001,17 @@ async function primeraDescarga(forzar){
 document.getElementById("gcode").addEventListener("input",()=>{document.getElementById("gerr").textContent="";});
 document.getElementById("salir").onclick=()=>lock("");
 (function(){let c=null;try{c=localStorage.getItem(AKEY)}catch(e){}
-  if(c){const r=check(c,false); if(r.ok){ unlock(c,r.fin); setTimeout(()=>revisarEnServidor(c),300); } else { lock(r.msg);
-    /* vencido aquí: se pregunta al servidor por si le regalaron días */
-    servidorCodigo(c,true).then(j=>{ if(j&&j.ok){ setAct(cyrb53(normCode(c)),j.fin-DIAS*86400000); try{localStorage.setItem(AKEY,c)}catch(e){} unlock(c,j.fin); avisoRegalo(j); } }); } } })();
+  if(c){const r=check(c,false); if(r.ok){ unlock(c,r.fin); setTimeout(()=>revisarEnServidor(c),300); } else {
+    /* 2-dic-2026: no se borra el código guardado mientras el servidor no responda (Render tarda 1-2 min en arrancar).
+       Se muestra la pantalla de la clave con el código escrito y se reintenta solo; solo se borra si el servidor dice que no vale. */
+    document.body.classList.add("locked"); document.getElementById("app").style.display="none"; document.getElementById("gate").style.display="";
+    const gc=document.getElementById("gcode"), ge=document.getElementById("gerr"); if(gc) gc.value=c;
+    let n=0; const intenta=()=>servidorCodigo(c,true).then(j=>{ if(CUR) return;
+      if(j&&j.ok){ setAct(cyrb53(normCode(c)),j.fin-DIAS*86400000); try{localStorage.setItem(AKEY,c)}catch(e){} unlock(c,j.fin); avisoRegalo(j); return; }
+      if(j){ lock(MSG_COD[j.motivo]||r.msg||""); return; }
+      n++; if(ge) ge.textContent=n<12?"⏳ Conectando con el servidor para revisar tu código…":"No se pudo conectar con el servidor. Toca Entrar para intentar de nuevo.";
+      if(n<12) setTimeout(intenta,15000); });
+    if(ge) ge.textContent="⏳ Revisando tu código…"; intenta(); } } })();
 (function(){ if(CUR) return; let fin=0,ini=0; try{fin=+(localStorage.getItem(DKEY)||0); ini=+(localStorage.getItem("bot-demo-ini")||0);}catch(e){}
   if(fin&&Date.now()<fin) startDemo(fin); else if(fin){ endDemo(); } else if(ini&&Date.now()>ini+DEMO_MIN*60000) demoUsada(); })();
 setInterval(()=>{const c=CUR;
