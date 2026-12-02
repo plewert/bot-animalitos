@@ -769,6 +769,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
   body.inapp .tab .tl{display:none} body.inapp .tab .ts{display:inline}
   body.inapp .tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;overflow:visible!important}
   body.inapp .tab{padding:7px 2px!important;font-size:10.5px!important;letter-spacing:.03em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.inapp .tab[data-id="monje"]{font-size:9.5px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.05;padding:3px 4px!important}
 
   .gdl{margin:10px 0 6px;padding:11px 12px;border-radius:14px;border:1.5px solid rgba(46,242,255,.6);background:rgba(46,242,255,.08);text-align:left;font:600 14px/1.38 Rajdhani,sans-serif;color:#dfe7fb}
   .gdlh{font:800 11px Orbitron,sans-serif;letter-spacing:.12em;color:#2ef2ff;margin-bottom:4px}
@@ -1103,6 +1104,8 @@ const STD={"0":["Delfín","🐬"],"00":["Ballena","🐋"],"01":["Carnero","🐏"
  "34":["Venado","🦌"],"35":["Jirafa","🦒"],"36":["Culebra","🐍"]};
 const EXTRA_EMO={"37":"🐢","38":"🐃","39":"🦉","40":"🐝","41":"🦘","42":"🐦","43":"🦋","44":"🦫","45":"🦢","46":"🐆","47":"🦚","48":"🦔","49":"🦥","50":"🐤","51":"🦤","52":"🐙","53":"🐌","54":"🦗","55":"🦡","56":"🦈","57":"🦆","58":"🐜","59":"🐈‍⬛","60":"🦎","61":"🐼","62":"🐾","63":"🦀","64":"🦅","65":"🕷️","66":"🐺","67":"🦩","68":"🐆","69":"🐰","70":"🦬","71":"🦜","72":"🦍","73":"🦛","74":"🐦","75":"🦇"};
 const GUA={}; Object.keys(DATA.guaNames).forEach(k=>{GUA[k]=[DATA.guaNames[k],(STD[k]&&STD[k][0]===DATA.guaNames[k])?STD[k][1]:(EXTRA_EMO[k]||(STD[k]?STD[k][1]:"🐾"))];});
+/* 🧙 Monje Millonario (Lotto Activo 2): los mismos 77 animales del Guácharo, salvo el 75 = Patronus. Usa la guía del Guácharo */
+const MONJE=Object.assign({},GUA,{"75":["Patronus","🧙"]});
 const ord=n=>["0","00"].concat(Array.from({length:n},(_,i)=>String(i+1).padStart(2,"0")));
 // guía de compañeros anterior (Lotto Activo)
 const COMP={"0":["08","12","16"],"00":["05","09","29"],"01":["21","32","35"],"02":["05","30","33"],"03":["01","02","33"],"04":["0","10","16"],"05":["14","17","32"],"06":["10","11","26"],"07":["00","15","24"],"08":["00","12","21"],"09":["07","20","30"],"10":["15","32","33"],"11":["09","20","34"],"12":["0","29","31"],"13":["03","30","34"],"14":["12","20","23"],"15":["10","16","32"],"16":["0","00","22"],"17":["0","02","14"],"18":["0","03","11"],"19":["05","12","16"],"20":["07","12","24"],"21":["01","17","31"],"22":["02","09","25"],"23":["00","22","11"],"24":["0","04","11"],"25":["02","24","32"],"26":["24","27","29"],"27":["03","04","30"],"28":["04","20","35"],"29":["02","15","20"],"30":["31","33","36"],"31":["06","08","32"],"32":["05","06","23"],"33":["10","15","20"],"34":["11","13","36"],"35":["11","25","36"],"36":["11","35"]};
@@ -1131,6 +1134,8 @@ const LOTS=[
    guides:[{id:"comb",name:"Combinaciones",type:"group",data:CHA_GUIA}]},
  {id:"selva",name:"Selva Plus",short:"101 animales",color:"#7dff5a",A:SELVA,order:ord(99),roulette:false,
    guides:[{id:"comb",name:"Combinaciones",type:"group",data:SELVA_GUIA}]},
+ {id:"monje",name:"Monje Millonario",short:"77 animales",color:"#c084fc",A:MONJE,order:ord(75),roulette:false,
+   guides:[{id:"comb",name:"Combinaciones",type:"group",data:DATA.gua}]},
  {id:"inter",name:"Lotto Internacional",short:"38 animales",color:"#ff3df2",A:STD,order:ord(36),roulette:true,
    guides:[{id:"comb",name:"Combinaciones",type:"chain",data:DATA.inter}]}
 ];
@@ -1196,7 +1201,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612020815";
+const BUILD="202612020930";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -1224,7 +1229,7 @@ window.addEventListener("focus",()=>revisarVersion(true)); window.addEventListen
 /* ---- regla 6⇄9 (solo para los animales que están para jugar) ---- */
 const PAR69={"06":["09"],"09":["06"],"16":["19"],"19":["16"],"26":["29"],"29":["26"]};
 const PAR69G={"16":["19","61"],"19":["16","61"],"61":["16","19"]};
-function par69(id,n){ const a=(((id==="guacharo"||id==="chaima")&&PAR69G[n])?PAR69G[n]:(PAR69[n]||[])).slice(); const l=LOTS.find(x=>x.id===id); const v=l?volteo(l,n):null; if(v&&!a.includes(v)) a.push(v); return a; }
+function par69(id,n){ const a=(((id==="guacharo"||id==="chaima"||id==="monje")&&PAR69G[n])?PAR69G[n]:(PAR69[n]||[])).slice(); const l=LOTS.find(x=>x.id===id); const v=l?volteo(l,n):null; if(v&&!a.includes(v)) a.push(v); return a; }
 /* ---- los que más señales tienen (en Jugada) ---- */
 function rankRows(l,st,last,arr,P){ return congelar("r",l,st,last,P,arr.map(x=>x[0]).join(",")+"|"+huella(l,st),()=>rankRows0(l,st,last,arr,P)); }
 function rankRows0(l,st,last,arr,P){
@@ -1305,7 +1310,7 @@ function predict(g,x,p){
     base.forEach(n=>par69(L().id,n).forEach(q=>{ if(!L().A[q]||subido.has(q)||!salT.has(q)||q===x||now.has(q)) return; subido.add(q); vadd.set(q,n); }));
     return {now,combos,cont,vadd,extra:[]};
   }
-  if(L().id==="guacharo"||L().id==="chaima"||L().id==="selva"){
+  if(L().id==="guacharo"||L().id==="chaima"||L().id==="selva"||L().id==="monje"){
     /* Guácharo, Chaima y Selva Plus: SOLO las filas de la guía impresa del animal que salió. Sin grupos, tripletas fijas ni extras. */
     (g.data[x]||[]).forEach(grp=>{ combos.push([x].concat(grp)); grp.forEach(n=>{ if(n!==x) add(n,1); }); });
     const vadd=new Map();
@@ -1345,7 +1350,7 @@ function deHoy(st){ const td=today(); if(!st.hoy||st.hoy.fecha!==td) return []; 
 const PRIMER=8, ULTIMO=19; // sorteos de 8:00 a. m. a 7:00 p. m., cada hora
 const fmtH=d=>{const a=d.getHours(),m=d.getMinutes();return ((a%12)||12)+":"+String(m).padStart(2,"0")+(a<12?" a. m.":" p. m.");};
 // minuto de cada sorteo: Lotto Internacional sortea a la media hora (8:30 a. m. a 7:30 p. m.)
-function minLot(st){ try{ const id=typeof st==="string"?st:Object.keys(ST.lots).find(k=>ST.lots[k]===st); return id==="inter"?30:id==="selva"?15:0; }catch(e){ return 0; } }
+function minLot(st){ try{ const id=typeof st==="string"?st:Object.keys(ST.lots).find(k=>ST.lots[k]===st); return id==="inter"?30:id==="selva"?15:id==="monje"?5:0; }catch(e){ return 0; } }
 const ultLot=id=>id==="selva"?20:ULTIMO; // Selva Plus: 13 sorteos, hasta las 8:15 p. m.
 function ventana(st){
   const h=st.hist; if(!h.length) return null;
@@ -1435,7 +1440,7 @@ const fmtD=ds=>{const [y,m,d]=ds.split("-");return d+"/"+m+"/"+y;};
 // datos de lotoven.com/animalito/lottoactivo/estadisticas/ tomados el 14/11/2026
 const SEED_DATE="2026-11-14";
 const SEED={activo:{"03":"2026-10-25","08":"2026-11-01","34":"2026-11-05","19":"2026-11-08","17":"2026-11-08","06":"2026-11-09","10":"2026-11-10","12":"2026-11-10","21":"2026-11-10","31":"2026-11-11","30":"2026-11-11","33":"2026-11-11","01":"2026-11-11","22":"2026-11-11","0":"2026-11-11","29":"2026-11-12","15":"2026-11-12","28":"2026-11-12","00":"2026-11-12","24":"2026-11-12","11":"2026-11-12","07":"2026-11-13","20":"2026-11-13","32":"2026-11-13","25":"2026-11-13","23":"2026-11-13","35":"2026-11-13","26":"2026-11-13","04":"2026-11-13","09":"2026-11-13","16":"2026-11-13","02":"2026-11-14","13":"2026-11-14","27":"2026-11-14","36":"2026-11-14","18":"2026-11-14","05":"2026-11-14","14":"2026-11-14"}};
-const STATS_URL={activo:"lotoven.com/animalito/lottoactivo/estadisticas",granjita:"la página de estadísticas de La Granjita",guacharo:"la página de estadísticas del Guácharo",chaima:"lotoven.com/animalito/lotochaima/estadisticas",selva:"lotoven.com/animalito/selvaplus/estadisticas",inter:"la página de estadísticas de Lotto Internacional"};
+const STATS_URL={activo:"lotoven.com/animalito/lottoactivo/estadisticas",granjita:"la página de estadísticas de La Granjita",guacharo:"la página de estadísticas del Guácharo",chaima:"lotoven.com/animalito/lotochaima/estadisticas",selva:"lotoven.com/animalito/selvaplus/estadisticas",monje:"la página de estadísticas de Monje Millonario",inter:"la página de estadísticas de Lotto Internacional"};
 function jLevel(st,n){const ds=st.last[n]; if(!ds) return 0; const d=daysSince(ds); return d>=12?2:(d>=5?1:0);}
 function renderJaulas(){
   const l=L(), st=S();
@@ -1476,7 +1481,7 @@ $("jparse").onclick=()=>{
 
 /* pestañas */
 const tabs=$("tabs");
-const TAB_CORTO={activo:"Lotto Activo",granjita:"Granjita",guacharo:"Guácharo",chaima:"Chaima",selva:"Selva Plus",inter:"Lotto Inter"};
+const TAB_CORTO={activo:"Lotto Activo",granjita:"Granjita",guacharo:"Guácharo",chaima:"Chaima",selva:"Selva Plus",monje:"Monje Millonario",inter:"Lotto Inter"};
 LOTS.forEach(l=>{const b=document.createElement("button"); b.className="tab"; b.style.setProperty("--tc",l.color); b.dataset.id=l.id;
   b.innerHTML=`<span class="tl">${l.name}</span><span class="ts">${TAB_CORTO[l.id]||l.name}</span><small>${l.short}</small>`; b.onclick=()=>{ST.cur=l.id;save();try{history.replaceState(null,"","#"+l.id)}catch(e){};build();}; tabs.appendChild(b);});
 
@@ -1606,7 +1611,7 @@ function render(){
 function renderGuide(){
   try{renderVol();}catch(e){}
   const l=L(), g=GD(), q=norm($("gsearch").value.trim());
-  const soloGuia=l.id==="guacharo"||l.id==="chaima"||l.id==="selva";
+  const soloGuia=l.id==="guacharo"||l.id==="chaima"||l.id==="selva"||l.id==="monje";
   const by={}; l.order.forEach(n=>by[n]=soloGuia?[]:gruposDe(l.id,n));
   if(soloGuia) Object.keys(g.data).forEach(k=>by[k]&&g.data[k].forEach(grp=>by[k].push([k].concat(grp))));
   else if(g.type==="chain") g.data.forEach(c=>by[c[0]]&&by[c[0]].push(c)); else { const ext=cadExtra(l.id), us=new Set(); Object.keys(g.data).forEach(k=>g.data[k].forEach(grp=>{ const e=grp.length===1&&ext.find(c=>c[0]===k&&c[1]===grp[0]); if(e) us.add(e); by[k]&&by[k].push(e?e.slice():[k].concat(grp)); })); ext.forEach(c=>{ if(!us.has(c)&&by[c[0]]) by[c[0]].push(c.slice()); }); }
@@ -2192,7 +2197,7 @@ function proxSorteo(l){
   d.setDate(d.getDate()+1); d.setHours(PRIMER,min,0,0); return {d,hoy:false};
 }
 function pintarCuenta(){
-  const CD_NOM={activo:"ACTIVO",granjita:"GRANJITA",guacharo:"GUÁCHARO",chaima:"CHAIMA",selva:"SELVA",inter:"INTER"};
+  const CD_NOM={activo:"ACTIVO",granjita:"GRANJITA",guacharo:"GUÁCHARO",chaima:"CHAIMA",selva:"SELVA",monje:"MONJE",inter:"INTER"};
   const box=document.getElementById("cdown"); if(!box) return;
   box.innerHTML=LOTS.map(l=>{ const p=proxSorteo(l), ms=p.d-Date.now(), m=Math.ceil(ms/60000);
     const t=!p.hoy?"Mañana":m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min";
@@ -2372,7 +2377,7 @@ function patCalc(l){
 }
 /* ===== 🔀 Cruces entre loterías: un animal sale en una lotería y después en otra el mismo día ===== */
 var CRU_CACHE={};
-const CRU_IC={activo:"🎯",granjita:"🌾",guacharo:"🦅",chaima:"🐙",selva:"🌴",inter:"🌎"};
+const CRU_IC={activo:"🎯",granjita:"🌾",guacharo:"🦅",chaima:"🐙",selva:"🌴",monje:"🧙",inter:"🌎"};
 function cruNom(id){ const l=LOTS.find(x=>x.id===id); return l?l.name:id; }
 function cruCalc(){
   const D={}; let key="";
@@ -2597,7 +2602,7 @@ function cycSeq(l,hasta){ let D=[]; try{ D=(HCACHE[l.id]&&HCACHE[l.id].dias)||[]
 const CYC2_EDG=[24,48,72,96,150,250], CYC2_EDG_G=[48,96,144,192,300,500];
 const cycBin2=(g,E)=>{ if(g>=99999) return 7; for(let i=0;i<E.length;i++) if(g<=E[i]) return i; return 6; };
 const cycDoble=l=>false; /* 30-nov-2026 15:12: el dueño pidió ciclo simple (para volver al doble: true; en 3 años el doble dio +166 aciertos) */
-const cycK=(l,g1,g2)=>cycDoble(l)?cycBin(g1)*8+cycBin2(g2,(l.id==="guacharo"||l.id==="chaima")?CYC2_EDG_G:CYC2_EDG):cycBin(g1);
+const cycK=(l,g1,g2)=>cycDoble(l)?cycBin(g1)*8+cycBin2(g2,(l.id==="guacharo"||l.id==="chaima"||l.id==="monje")?CYC2_EDG_G:CYC2_EDG):cycBin(g1);
 function cycLearn(l,seq){ const N=l.order.length, h={}, e={}, li={}, l2={}, S=cycDoble(l)?20:5;
   seq.forEach((n,i)=>{ if(i>300) l.order.forEach(a=>{ const b=cycK(l,a in li?i-li[a]:99999,a in l2?i-l2[a]:99999); e[b]=(e[b]||0)+1/N; if(a===n) h[b]=(h[b]||0)+1; }); if(n in li) l2[n]=li[n]; li[n]=i; });
   const t={}; Object.keys(e).forEach(b=>t[b]=((h[b]||0)+S)/(e[b]+S)); return t; }
@@ -2669,7 +2674,7 @@ function otroPen(l,st){ try{ const o=HERMANA[l.id]; if(!o) return null; const td
   if(!ok.length) return null; return HERM_DIA[l.id]?[...new Set(ok.map(x=>x.num))].join(","):ok[ok.length-1].num; }catch(e){ return null; } }
 /* 📡 Señal de 8 en todas las loterías (Activo/Granjita/Inter probado 3 años: el 8.º acierta igual que el 7.º; Selva probado 83 días) */
 /* 1-dic-2026: Señal equilibrada por cantidad de animales (probado 3 años): 38 animales→8, Chaima 57→10, Guácharo 77→16, Selva 101→16 */
-function SG_N(l){ return l&&l.id==="guacharo"?16:l&&l.id==="selva"?16:l&&l.id==="chaima"?10:8; }
+function SG_N(l){ return l&&(l.id==="guacharo"||l.id==="monje")?16:l&&l.id==="selva"?16:l&&l.id==="chaima"?10:8; }
 function senalCalc0(l,st,last,P){
   const PENS=otroPen(l,st), PEN=PENS?new Set(PENS.split(",")):null, PENL=PEN?((LOTS.find(x=>x.id===HERMANA[l.id])||{}).name||""):"";
   if(l.id==="selva") return senalSelva(l,st);
@@ -4004,7 +4009,7 @@ const QR_GRUPO="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgCAIAAADyti
 try{ const gi=document.getElementById("gqrImg"); if(gi) gi.src=QR_GRUPO; }catch(e){}
 /* 💬 Chat general: salas por lotería, mensajes de 24 h, solo escriben los que tienen código activo */
 (function(){
-  const SALAS=[["todos","Todos"],["activo","Lotto Activo"],["granjita","Granjita"],["guacharo","Guácharo"],["chaima","Chaima"],["selva","Selva Plus"],["inter","Inter"]];
+  const SALAS=[["todos","Todos"],["activo","Lotto Activo"],["granjita","Granjita"],["guacharo","Guácharo"],["chaima","Chaima"],["selva","Selva Plus"],["monje","Monje Millonario"],["inter","Inter"]];
   const NKEY="bot-chat-apodo", VKEY="bot-chat-visto", MIOS=new Set();
   let sala="todos", abierto=false, M={}, ult={}, tPoll=null, enviando=false;
   try{ JSON.parse(sessionStorage.getItem("bot-chat-mios")||"[]").forEach(x=>MIOS.add(x)); }catch(e){}
