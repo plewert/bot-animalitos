@@ -1391,6 +1391,7 @@ async function bbEspn(desde, hasta, dep, lg, np) {
   if (!ev) { ev = []; for (let d = desde; d <= hasta; d = bbSum(d, 1)) (await bbEspnDia(d, dep)).forEach(x => ev.push(x)); }
   return ev.map(x => bbDeEspn(x, lg, np)).filter(x => x && x.ty !== 1);   // sin pretemporada
 }
+function bbSum(f, n) { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 async function bbMlb() {
   const hoy = hoyVE(), y = +hoy.slice(0, 4);
   let todo = [], errs = [];
@@ -1509,7 +1510,7 @@ function bbAcierto(pr, g) {
 async function bbCargar() {
   if (BB.ocupado) return; BB.ocupado = true;
   try {
-    const modela = (lg) => { try { bbModelo(lg); } catch (e) { BB.err[lg] = (BB.err[lg] ? BB.err[lg] + " · " : "") + "modelo: " + e.message; } BB.at = Date.now(); BB.resp = null; };
+    const modela = (lg) => { try { bbModelo(lg); } catch (e) { BB.err[lg] = (BB.err[lg] ? BB.err[lg] + " · " : "") + "modelo: " + e.message; } BB.at = Date.now(); BB.resp = {}; };
     // La LVBP (fuente gratis, lenta) corre aparte para no frenar a la MLB.
     const lv = bbLvbp().catch(e => { BB.err.lvbp = String(e.message || e); }).then(() => modela("lvbp"));
     try { await bbMlb(); } catch (e) { BB.err.mlb = String(e.message || e); }
@@ -1521,11 +1522,11 @@ async function bbCargar() {
   } finally { BB.ocupado = false; }
 }
 async function bbRespuesta(grupo) {
-  const LG = BB_GRUPO[grupo || "beisbol"] || BB_GRUPO.beisbol; BB.resp = BB.resp && typeof BB.resp === "object" && !BB.resp.ok ? BB.resp : {};
+  const LG = BB_GRUPO[grupo || "beisbol"] || BB_GRUPO.beisbol;
   if (!BB.cargado) { const p = bbCargar().catch(() => {}); await Promise.race([p, new Promise(r => setTimeout(r, 25000))]);
     if (!BB.cargado) return { ok: true, preparando: true, ligas: {}, stats: {}, juegos: [] }; }
   else if (Date.now() - BB.at > 40 * 60000) bbCargar().catch(() => {});
-  const ck = grupo || "beisbol"; if (BB.resp[ck] && BB.resp[ck].at === BB.at) return BB.resp[ck];
+  const ck = grupo || "beisbol"; if (!BB.resp || BB.resp.ok) BB.resp = {}; if (BB.resp[ck] && BB.resp[ck].at === BB.at) return BB.resp[ck];
   const hoy = hoyVE(), desde = bbSum(hoy, -2), hasta = bbSum(hoy, 3);
   const juegos = [], stats = {}, ligas = {};
   for (const lg of LG) {
@@ -1539,6 +1540,7 @@ async function bbRespuesta(grupo) {
     stats[lg] = { n, ok, nt, okt };
   }
   juegos.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+  if (!BB.resp || BB.resp.ok) BB.resp = {};
   BB.resp[ck] = { ok: true, at: BB.at, ligas, stats, juegos };
   return BB.resp[ck];
 }
