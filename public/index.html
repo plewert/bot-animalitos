@@ -384,6 +384,11 @@
   .hoylist .hr:last-child{border-bottom:0}
   .hoylist .hr b{color:var(--muted);font-weight:600;min-width:84px;flex:none;white-space:nowrap}
   .hoylist .hr.nv{color:var(--grn)}
+  .sgdm{margin-left:auto;font-style:normal;font-weight:700;white-space:nowrap;font-size:14px}.sgdm.ok{color:#2dff8a}.sgdm.no{color:#ff6b7a;opacity:.85}.sgdm.wt{color:var(--muted);font-weight:400;font-size:12px}
+  .sgdc:empty{display:none}.sgdc{border:1.5px solid rgba(45,255,138,.55);border-radius:14px;padding:10px 12px;margin:6px 0 10px;background:rgba(45,255,138,.07);max-width:520px}
+  .sgdc .t{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.sgdc .n{display:flex;align-items:baseline;gap:8px;margin-top:2px}.sgdc .n b{font-size:30px;color:#2dff8a}.sgdc .n span{font-size:14px;color:#c9d6ee}
+  .sgdc .bar{display:flex;gap:3px;margin-top:7px}.sgdc .bar i{flex:1;height:9px;border-radius:3px;background:#2a3550}.sgdc .bar i.ok{background:#2dff8a}.sgdc .bar i.no{background:#ff6b7a}
+  .sgdc .ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sgdc .ch span{background:#1a2747;border-radius:99px;padding:3px 10px;font-size:12px}
   .auto .ver{color:var(--muted)}
 
   .volg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;max-height:520px;overflow:auto}
@@ -587,6 +592,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
   .hl summary{padding:8px 10px;font-weight:700;color:var(--cyan);cursor:pointer;display:flex;gap:8px;align-items:center}
   .hl summary small{margin-left:auto;color:var(--muted);font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hl .r{display:flex;justify-content:space-between;padding:5px 10px;border-top:1px solid var(--line);font-size:14px}
+  .hl .r .sgdm{margin-left:10px;min-width:56px;text-align:right}
   .hl .r span{color:var(--muted)}
   .ht{margin:6px 0;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
   .ht.win{border-color:#f5b83d;background:#2a1f06}
@@ -1180,7 +1186,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612011455";
+const BUILD="202612012030";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -1814,7 +1820,7 @@ function autoMsg(){
   if(AUTO.ver&&dia.length){
     const nv=AUTO.nuevos[l.id]||0;
     box.style.display="";
-    box.innerHTML='<div class="sh" style="margin:2px 0 6px;color:var(--cyan)">◆ Resultados de hoy · '+esc(l.name)+'</div>'+dia.map((x,i)=>`<div class="hr${i>=dia.length-nv?" nv":""}"><b>${h12(x.hora)}</b>${l.A[x.num]?l.A[x.num][1]+" "+x.num+" "+esc(l.A[x.num][0]):x.num}${i>=dia.length-nv?" · nuevo":""}</div>`).join("");
+    box.innerHTML=sgdCard()+'<div class="sh" style="margin:2px 0 6px;color:var(--cyan)">◆ Resultados de hoy · '+esc(l.name)+'</div>'+dia.map((x,i)=>`<div class="hr${i>=dia.length-nv?" nv":""}"><b>${h12(x.hora)}</b>${l.A[x.num]?l.A[x.num][1]+" "+x.num+" "+esc(l.A[x.num][0]):x.num}${i>=dia.length-nv?" · nuevo":""}${l.A[x.num]?sgdMarkHtml(l,i):""}</div>`).join("");
   } else box.style.display="none";
 }
 async function autoCargar(id,manual){
@@ -2783,6 +2789,7 @@ function extraEstrella(l,st,last,P,R){ try{ if(!l.roulette||!R||!R.length) retur
 function senalHtml(l,st,last,P){
   const HW=esperaHist(l); if(HW==="wait") return `<div class="senal"><div class="sgh"><span>📡 Señal</span></div>${cargandoBox()}</div>`;
   const R=senalCalc(l,st,last,P), off=sgOff();
+  try{ sgdVisto(l,st,R); }catch(e){}
   const cfg=`<div class="sgcfg" hidden>${SG_DATOS().map(([k,t])=>`<label><input type="checkbox" data-k="${k}" ${off.includes(k)?"":"checked"}> ${t}</label>`).join("")}</div>`;
   if(!R.length) return `<div class="senal"><div class="sgh"><span>📡 Señal</span></div><p class="note" style="margin:6px 0 0">No hay datos suficientes para dar una señal todavía.</p></div>`;
   return `<div class="senal"><div class="sgh"><span>📡 Señal</span><small>tras ${l.A[last][1]} ${last}${horaSalio(st)}</small></div>
@@ -3229,7 +3236,8 @@ function renderHoy(){
   const box=$("hoyRes"); if(!box) return;
   const td=today(), abiertos=HOYOPEN||{};
   box.innerHTML=hoyLots().map(({l,d})=>{ const u=d[d.length-1];
-    return `<details class="hl" data-id="${l.id}" ${abiertos[l.id]||(abiertos[l.id]==null&&l.id===L().id)?"open":""}><summary>${esc(l.name)} · ${d.length} sorteo${d.length===1?"":"s"}<small>${u?"último: "+l.A[u.num][1]+" "+u.num+" "+esc(l.A[u.num][0]):"todavía no hay"}</small></summary>${d.slice().reverse().map(x=>`<div class="r"><span>${h12(x.hora)}</span><b>${l.A[x.num][1]} ${x.num} ${esc(l.A[x.num][0])}</b></div>`).join("")}</details>`; }).join("");
+    return `<details class="hl" data-id="${l.id}" ${abiertos[l.id]||(abiertos[l.id]==null&&l.id===L().id)?"open":""}><summary>${esc(l.name)} · ${d.length} sorteo${d.length===1?"":"s"}<small>${u?"último: "+l.A[u.num][1]+" "+u.num+" "+esc(l.A[u.num][0]):"todavía no hay"}</small></summary>${d.slice().reverse().map((x,j)=>`<div class="r"><span>${h12(x.hora)}</span><b>${l.A[x.num][1]} ${x.num} ${esc(l.A[x.num][0])}</b>${sgdMarkHtml(l,d.length-1-j)}</div>`).join("")}</details>`; }).join("");
+  box.insertAdjacentHTML("afterbegin",sgdCard());
   box.querySelectorAll("details").forEach(d=>d.ontoggle=()=>{HOYOPEN[d.dataset.id]=d.open;});
   try{ renderTMT(); }catch(e){ console.warn(e); }
   const l=L(); $("hoyTriLot").textContent=l.name;
@@ -3249,6 +3257,45 @@ function renderHoy(){
   try{ renderCyc(); }catch(e){}
   renderCalc();
 }
+
+/* 📡 Aciertos del día en la Señal: por cada sorteo, si el animal estaba en la Señal de ese momento y en qué puesto.
+   Vale lo que el teléfono mostró antes del sorteo (se guarda cada vez que se ve la Señal); si no se vio, se recalcula
+   con los datos hasta ese sorteo, poco a poco para no trabar los teléfonos lentos. */
+var SGD={td:"",M:null,q:[],run:false,fail:{}};
+function sgdMem(){ const td=today(); if(SGD.td!==td||!SGD.M){ SGD.td=td; let M={}; try{ M=JSON.parse(localStorage.getItem("bot-sgdia")||"{}"); }catch(e){}
+  Object.keys(M).forEach(k=>{ if(k.split("|")[1]!==td) delete M[k]; }); SGD.M=M; } return SGD.M; }
+function sgdSave(){ try{ localStorage.setItem("bot-sgdia",JSON.stringify(SGD.M||{})); }catch(e){} }
+function sgdItems(l,st){ const td=today(); return st&&st.dia&&st.dia.fecha===td?(st.dia.items||[]).filter(x=>l.A[x.num]):[]; }
+function sgdNHoy(st){ const td=today(); return st&&st.hoy&&st.hoy.fecha===td?Math.max(0,(st.hist||[]).length-st.hoy.ini):0; }
+function sgdVisto(l,st,R){ try{ if(window.__STV||!R||!R.length) return; const k=sgdItems(l,st).length; if(sgdNHoy(st)!==k) return;
+  const M=sgdMem(), key=l.id+"|"+SGD.td+"|"+k, s=R.map(x=>x.n), o=M[key];
+  if(o&&o.v&&o.s.join()===s.join()) return; M[key]={s,v:1}; sgdSave(); }catch(e){} }
+function sgdCalc(l,k){ const prev=ST.cur; try{ ST.cur=l.id; const st=S(); if(esperaHist(l)==="wait") return null;
+    const v=stHasta(l,st,k), H=v.hist; if(H.length<3) return null; const x=H[H.length-1];
+    window.__STV=v; try{ const P=predict(GD(),x,H[H.length-2]); return senalCalc0(l,v,x,P).map(r=>r.n); } finally{ window.__STV=null; }
+  }catch(e){ return null; } finally{ ST.cur=prev; } }
+function sgdPide(id,k){ const key=id+"|"+SGD.td+"|"+k; if(SGD.q.includes(key)||(SGD.fail[key]&&Date.now()-SGD.fail[key]<120000)) return;
+  SGD.q.push(key); if(!SGD.run){ SGD.run=true; setTimeout(sgdPump,80); } }
+function sgdPump(){ const key=SGD.q.shift(); if(!key){ SGD.run=false; sgdPaint(); return; }
+  try{ const [id,td,k]=key.split("|"), l=LOTS.find(x=>x.id===id), M=sgdMem();
+    if(l&&td===SGD.td&&!M[key]){ const s=sgdCalc(l,+k); if(s&&s.length){ M[key]={s,c:1}; sgdSave(); } else SGD.fail[key]=Date.now(); } }catch(e){}
+  setTimeout(sgdPump,60); }
+function sgdGet(l){ const st=ST.lots[l.id], it=sgdItems(l,st); if(!it.length) return null;
+  const M=sgdMem(), ok=sgdNHoy(st)===it.length;
+  const rows=it.map((x,k)=>{ const o=M[l.id+"|"+SGD.td+"|"+k]; if(!o){ if(ok) sgdPide(l.id,k); return null; } const i=o.s.indexOf(x.num); return {hit:i>=0,pos:i+1}; });
+  const d=rows.filter(Boolean); return {rows,hits:d.filter(r=>r.hit).length,tot:d.length,n:rows.length}; }
+function sgdMark(l,k){ const a=sgdGet(l), r=a&&a.rows[k]; if(!r) return ["wt","…"]; return r.hit?["ok","✓ #"+r.pos]:["no","✗"]; }
+function sgdMarkHtml(l,k){ const [c,t]=sgdMark(l,k); return `<i class="sgdm ${c}" data-l="${l.id}" data-k="${k}">${t}</i>`; }
+function sgdCardIn(){ const l=L(), a=sgdGet(l); if(!a||!a.tot) return "";
+  const pc=Math.round(a.hits/a.tot*100), fal=a.n-a.tot;
+  const ot=LOTS.filter(o=>o.id!==l.id).map(o=>[o,sgdGet(o)]).filter(([o,b])=>b&&b.tot);
+  return `<div class="t"><span>📡 Señal de hoy · ${esc(l.name)}</span></div>
+    <div class="n"><b>${a.hits} de ${a.tot}</b><span>aciertos · ${pc}%${fal?" · calculando "+fal:""}</span></div>
+    <div class="bar">${a.rows.map(r=>`<i class="${r?(r.hit?"ok":"no"):""}"></i>`).join("")}</div>
+    ${ot.length?`<div class="ch">${ot.map(([o,b])=>`<span>${esc(o.name)} ${b.hits} de ${b.tot}</span>`).join("")}</div>`:""}`; }
+function sgdCard(){ return `<div class="sgdc">${sgdCardIn()}</div>`; }
+function sgdPaint(){ try{ document.querySelectorAll(".sgdc").forEach(e=>e.innerHTML=sgdCardIn());
+  document.querySelectorAll(".sgdm").forEach(e=>{ const l=LOTS.find(x=>x.id===e.dataset.l); if(!l) return; const [c,t]=sgdMark(l,+e.dataset.k); e.className="sgdm "+c; e.textContent=t; }); }catch(e){} }
 
 /* ☀️🌇 Tripletas de la mañana y de la tarde: los 3 primeros de la señal (probado 2 años: +36% mañana, +17% tarde sobre el azar). Quedan fijas en el día */
 function stHasta(l,st,k){ const td=today(), ini=(st.hoy&&st.hoy.fecha===td)?st.hoy.ini:st.hist.length;
