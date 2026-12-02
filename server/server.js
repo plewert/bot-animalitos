@@ -1263,8 +1263,12 @@ async function futTalVez() { await futCargar(); if (FD_KEY && Date.now() - FUT.b
 // MLB: ESPN (sin clave). Modelo: carreras de cada equipo (ataque y pitcheo/defensa) que aprende juego a juego.
 // La prueba se hace con el mismo modelo: cada juego se predice solo con lo que había ANTES de jugarse.
 const BB_KEY = process.env.BASEBALL_KEY || process.env.API_FOOTBALL_KEY || "";
-const BB_LIGAS = { lvbp: "LVBP · Venezuela", mlb: "MLB" };
-const BB = { g: { lvbp: [], mlb: [] }, liga: null, err: {}, fuente: {}, at: 0, ocupado: false, cargado: false, req: { dia: "", n: 0 }, mod: {}, resp: null, respAt: 0 };
+const BB_LIGAS = { lvbp: "LVBP · Venezuela", mlb: "MLB", nhl: "NHL" };
+// Ajustes por liga: f5 = parte de las carreras/goles en el tramo corto (béisbol: 5 entradas; hockey: 60 minutos),
+// rs = qué tan dispersos son los marcadores (hockey casi Poisson), np = cuántos periodos cuenta el tramo corto.
+const BB_PAR = { lvbp: { f5: 0.55, rs: [4, 7] }, mlb: { f5: 0.55, rs: [4, 7] }, nhl: { f5: 0.96, rs: [12, 40], ot: 0.5, hfm: 0.5 } };   // hockey: el tiempo extra/penales es casi moneda al aire
+const BB_GRUPO = { beisbol: ["lvbp", "mlb"], hockey: ["nhl"] };
+const BB = { g: { lvbp: [], mlb: [], nhl: [] }, espnDia: {}, liga: null, err: {}, fuente: {}, at: 0, ocupado: false, cargado: false, req: { dia: "", n: 0 }, mod: {}, resp: null, respAt: 0 };
 const bbDia = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
 async function bbApi(path) {
   const d = hoyVE(); if (BB.req.dia !== d) BB.req = { dia: d, n: 0 };
@@ -1361,31 +1365,32 @@ async function bbLvbp() {
   if (todo.length) BB.g.lvbp = todo;
   BB.fuente.lvbp = "api-baseball"; BB.err.lvbp = errs.join(" · ");
 }
-function bbDeEspn(ev) {
+function bbDeEspn(ev, lg, np) {
+  lg = lg || "mlb"; np = np || 5;
   const c = ev.competitions && ev.competitions[0]; if (!c) return null;
   const H = c.competitors.find(x => x.homeAway === "home"), A = c.competitors.find(x => x.homeAway === "away"); if (!H || !A) return null;
   const ty = ev.status && ev.status.type || {}, nm = String(ty.name || "");
   const st = ty.completed ? "FT" : /POSTPONED|CANCELED|SUSPENDED/.test(nm) ? "PST" : ty.state === "in" ? "LIVE" : "NS";
-  const r5 = (x) => { const ls = x.linescores || []; if (ls.length < 5) return null; let t = 0; for (let i = 0; i < 5; i++) t += +((ls[i] && ls[i].value) || 0); return t; };
-  return { id: "e" + ev.id, lg: "mlb", t: ev.date, st, h: H.team.displayName, a: A.team.displayName,
+  const r5 = (x) => { const ls = x.linescores || []; if (ls.length < np) return null; let t = 0; for (let i = 0; i < np; i++) t += +((ls[i] && ls[i].value) || 0); return t; };
+  return { id: "e" + ev.id, lg, t: ev.date, st, h: H.team.displayName, a: A.team.displayName,
     hr: st === "FT" ? +H.score : null, ar: st === "FT" ? +A.score : null, h5: st === "FT" ? r5(H) : null, a5: st === "FT" ? r5(A) : null, ty: ev.season && ev.season.type };
 }
 // ESPN: primero pide el rango de días; si ESPN no lo acepta (error 400), pide día por día.
 // Un día sin juegos (fuera de temporada) a veces da 400: eso cuenta como "sin juegos", no como error.
-async function bbEspnDia(d) {
-  try { const j = await grJson("https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard?dates=" + d.replace(/-/g, "")); return j.events || []; }
+async function bbEspnDia(d, dep) {
+  try { const j = await grJson("https://site.api.espn.com/apis/site/v2/sports/" + dep + "/scoreboard?dates=" + d.replace(/-/g, "")); return j.events || []; }
   catch (e) { if (/http_40[04]/.test(e.message)) return []; throw e; }
 }
-async function bbEspn(desde, hasta) {
+async function bbEspn(desde, hasta, dep, lg, np) {
+  dep = dep || "baseball/mlb"; lg = lg || "mlb"; np = np || 5;
   let ev = null;
-  if (!BB.espnDia) {
-    try { const j = await grJson("https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard?limit=300&dates=" + desde.replace(/-/g, "") + "-" + hasta.replace(/-/g, "")); ev = j.events || []; }
-    catch (e) { if (!/http_400/.test(e.message)) throw e; BB.espnDia = true; }
+  if (!BB.espnDia[dep]) {
+    try { const j = await grJson("https://site.api.espn.com/apis/site/v2/sports/" + dep + "/scoreboard?limit=300&dates=" + desde.replace(/-/g, "") + "-" + hasta.replace(/-/g, "")); ev = j.events || []; }
+    catch (e) { if (!/http_400/.test(e.message)) throw e; BB.espnDia[dep] = true; }
   }
-  if (!ev) { ev = []; for (let d = desde; d <= hasta; d = bbSum(d, 1)) (await bbEspnDia(d)).forEach(x => ev.push(x)); }
-  return ev.map(bbDeEspn).filter(x => x && x.ty !== 1);   // sin spring training
+  if (!ev) { ev = []; for (let d = desde; d <= hasta; d = bbSum(d, 1)) (await bbEspnDia(d, dep)).forEach(x => ev.push(x)); }
+  return ev.map(x => bbDeEspn(x, lg, np)).filter(x => x && x.ty !== 1);   // sin pretemporada
 }
-function bbSum(f, n) { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 async function bbMlb() {
   const hoy = hoyVE(), y = +hoy.slice(0, 4);
   let todo = [], errs = [];
@@ -1409,20 +1414,46 @@ async function bbMlb() {
   try { const v = await bbEspn(bbSum(hoy, -2), bbSum(hoy, 3)); const ids = new Set(v.map(x => x.id)); todo = todo.filter(x => !ids.has(x.id)).concat(v); } catch (e) { errs.push("ventana: " + e.message); }
   BB.g.mlb = todo; BB.fuente.mlb = "espn"; BB.err.mlb = errs.join(" · ");
 }
+// 🏒 NHL (ESPN, sin clave). Temporada de octubre a junio; las pasadas se guardan una vez en Redis.
+// h5/a5 = goles en los 3 periodos (60 minutos), para el mercado local/empate/visitante.
+async function bbNhl() {
+  const hoy = hoyVE(), y = +hoy.slice(0, 4), mes = +hoy.slice(5, 7), act = mes >= 8 ? y : y - 1;
+  let todo = [], errs = [];
+  for (const ini of [act - 2, act - 1, act]) {
+    const k = "beis:g:nhl:" + ini; let g = null;
+    try { g = JSON.parse(await redis(["GET", k]) || "null"); } catch (e) {}
+    const fin = (ini + 1) + "-06-30", cerrada = hoy > fin;
+    if (!g || (!cerrada && g.at && Date.now() - g.at > 20 * 3600000)) {
+      const lista = []; let ok = true;
+      for (let d = ini + "-09-25"; d <= fin && d <= bbSum(hoy, 3); d = bbSum(d, 10)) {
+        try { (await bbEspn(d, bbSum(d, 9), "hockey/nhl", "nhl", 3)).filter(x => x.st === "FT").forEach(x => lista.push(x)); } catch (e) { ok = false; errs.push(ini + " " + d + ": " + e.message); break; }
+      }
+      g = { at: Date.now(), g: lista };
+      if (ok && lista.length) { try { await redis(["SET", k, JSON.stringify(g)]); } catch (e) {} }
+      if (lista.length) { todo = todo.concat(lista); BB.g.nhl = todo.slice(); }
+      continue;
+    }
+    todo = todo.concat(g.g || []);
+  }
+  try { const v = await bbEspn(bbSum(hoy, -2), bbSum(hoy, 3), "hockey/nhl", "nhl", 3); const ids = new Set(v.map(x => x.id)); todo = todo.filter(x => !ids.has(x.id)).concat(v); } catch (e) { errs.push("ventana: " + e.message); }
+  BB.g.nhl = todo; BB.fuente.nhl = "espn"; BB.err.nhl = errs.join(" · ");
+}
 // --- Modelo: carreras con distribución binomial negativa (en béisbol las carreras varían más que los goles)
 function bbNB(l, r) { const p = r / (r + l), out = []; let pr = Math.pow(p, r); for (let k = 0; k <= 30; k++) { out.push(pr); pr = pr * (k + r) / (k + 1) * (1 - p); } return out; }
-function bbProbs(lh, la, r) {
+function bbProbs(lh, la, r, f5m, otm) {
+  f5m = f5m || 0.55; otm = otm == null ? 1 : otm;
   const H = bbNB(lh, r), A = bbNB(la, r); let ph = 0, pe = 0, pa = 0, rlh = 0, rla = 0;
   const lin = Math.round(lh + la - 0.5) + 0.5; let ov = 0;
   for (let i = 0; i <= 30; i++) for (let j = 0; j <= 30; j++) { const q = H[i] * A[j];
     if (i > j) ph += q; else if (i < j) pa += q; else pe += q;
     if (i - j >= 2) rlh += q; if (j - i >= 2) rla += q; if (i + j > lin) ov += q; }
-  const w = lh / (lh + la), pH = ph + pe * w;   // si empatan, en extra innings gana más el que anota más
-  const H5 = bbNB(lh * 0.55, r), A5 = bbNB(la * 0.55, r); let f5h = 0, f5e = 0, f5a = 0;
+  const w = 0.5 + (lh / (lh + la) - 0.5) * otm, pH = ph + pe * w;   // si empatan, en extra innings gana más el que anota más
+  const H5 = bbNB(lh * f5m, r), A5 = bbNB(la * f5m, r); let f5h = 0, f5e = 0, f5a = 0;
   for (let i = 0; i <= 30; i++) for (let j = 0; j <= 30; j++) { const q = H5[i] * A5[j]; if (i > j) f5h += q; else if (i < j) f5a += q; else f5e += q; }
   return { pH, lin, ov, rlh, rla, f5: [f5h, f5e, f5a] };
 }
-function bbJugar(lista, lr, r, guardar) {
+function bbJugar(lista, lr, r, guardar, f5m, par) {
+  par = par || {}; const otm = par.ot == null ? 1 : par.ot, hfm = par.hfm || 1;
   const G = lista.filter(x => x.st === "FT" && x.hr != null && x.ar != null).sort((a, b) => (a.t < b.t ? -1 : 1));
   const att = {}, def = {}, n = {}; let mu = G.length ? G.slice(0, 60).reduce((s, g) => s + g.hr + g.ar, 0) / (2 * Math.min(60, G.length)) : 4.5, hf = 0.04, prev = null, ll = 0, nl = 0;
   const S = { n: 0, w: 0, n60: 0, w60: 0, tot: 0, totOk: 0, rl: 0, rlOk: 0, f5: 0, f5Ok: 0 }, preds = {};
@@ -1433,7 +1464,7 @@ function bbJugar(lista, lr, r, guardar) {
     const ah = att[g.h] || 0, aa = att[g.a] || 0, dh = def[g.h] || 0, da = def[g.a] || 0;
     const lh = mu * Math.exp(ah - da + hf), la = mu * Math.exp(aa - dh - hf);
     if ((n[g.h] || 0) >= 10 && (n[g.a] || 0) >= 10) {
-      const P = bbProbs(lh, la, r), hw = g.hr > g.ar ? 1 : 0;
+      const P = bbProbs(lh, la, r, f5m, otm), hw = g.hr > g.ar ? 1 : 0;
       ll += -Math.log(Math.max(1e-6, hw ? P.pH : 1 - P.pH)); nl++;
       if (guardar) {
         const fav = P.pH >= 0.5, pf = fav ? P.pH : 1 - P.pH, okW = fav ? hw === 1 : hw === 0;
@@ -1447,15 +1478,15 @@ function bbJugar(lista, lr, r, guardar) {
     const eh = (g.hr - lh) / (lh + 1), ea = (g.ar - la) / (la + 1);   // error sin sesgo (con log las carreras se subestimaban)
     att[g.h] = ah + lr * eh; def[g.a] = da - lr * eh; att[g.a] = aa + lr * ea; def[g.h] = dh - lr * ea;
     n[g.h] = (n[g.h] || 0) + 1; n[g.a] = (n[g.a] || 0) + 1;
-    mu = mu * 0.99 + 0.01 * (g.hr + g.ar) / 2; hf = hf * 0.995 + 0.005 * Math.log((g.hr + 0.5) / (g.ar + 0.5));
+    mu = mu * 0.99 + 0.01 * (g.hr + g.ar) / 2; hf = hf * 0.995 + 0.005 * hfm * Math.log((g.hr + 0.5) / (g.ar + 0.5));
   }
   return { ll: nl ? ll / nl : 9, S, preds, st: { att, def, n, mu, hf } };
 }
 function bbModelo(lg) {
   const L = BB.g[lg] || []; if (L.filter(x => x.st === "FT").length < 60) { BB.mod[lg] = null; return; }
   let best = null;
-  for (const lr of [0.02, 0.035, 0.05]) for (const r of [4, 7]) { const o = bbJugar(L, lr, r, false); if (!best || o.ll < best.ll) best = { lr, r, ll: o.ll }; }
-  const o = bbJugar(L, best.lr, best.r, true);
+  for (const lr of [0.02, 0.035, 0.05]) for (const r of (BB_PAR[lg] || BB_PAR.mlb).rs) { const o = bbJugar(L, lr, r, false, (BB_PAR[lg] || BB_PAR.mlb).f5, BB_PAR[lg]); if (!best || o.ll < best.ll) best = { lr, r, ll: o.ll }; }
+  const o = bbJugar(L, best.lr, best.r, true, (BB_PAR[lg] || BB_PAR.mlb).f5, BB_PAR[lg]);
   BB.mod[lg] = { lr: best.lr, r: best.r, prueba: o.S, preds: o.preds, st: o.st, n: L.length };
 }
 function bbPred(lg, g) {
@@ -1465,7 +1496,7 @@ function bbPred(lg, g) {
   if (pre) { lh = pre.lh; la = pre.la; }
   else { if ((S.n[g.h] || 0) < 5 || (S.n[g.a] || 0) < 5) return null;
     lh = S.mu * Math.exp((S.att[g.h] || 0) - (S.def[g.a] || 0) + S.hf); la = S.mu * Math.exp((S.att[g.a] || 0) - (S.def[g.h] || 0) - S.hf); }
-  const P = bbProbs(lh, la, M.r), pc = x => Math.round(x * 100);
+  const P = bbProbs(lh, la, M.r, (BB_PAR[lg] || BB_PAR.mlb).f5, (BB_PAR[lg] || {}).ot), pc = x => Math.round(x * 100);
   const fav = P.pH >= 0.5;
   return { ph: pc(P.pH), pa: 100 - pc(P.pH), xh: Math.round(lh * 10) / 10, xa: Math.round(la * 10) / 10,
     tot: { l: P.lin, o: pc(P.ov) }, rl: { f: fav ? "h" : "a", p: pc(fav ? P.rlh : P.rla) }, f5: P.f5.map(pc) };
@@ -1482,19 +1513,22 @@ async function bbCargar() {
     // La LVBP (fuente gratis, lenta) corre aparte para no frenar a la MLB.
     const lv = bbLvbp().catch(e => { BB.err.lvbp = String(e.message || e); }).then(() => modela("lvbp"));
     try { await bbMlb(); } catch (e) { BB.err.mlb = String(e.message || e); }
-    modela("mlb"); if (BB.g.lvbp && BB.g.lvbp.length) modela("lvbp");
+    modela("mlb");
+    try { await bbNhl(); } catch (e) { BB.err.nhl = String(e.message || e); }
+    modela("nhl"); if (BB.g.lvbp && BB.g.lvbp.length) modela("lvbp");
     BB.cargado = true;
     await lv;
   } finally { BB.ocupado = false; }
 }
-async function bbRespuesta() {
+async function bbRespuesta(grupo) {
+  const LG = BB_GRUPO[grupo || "beisbol"] || BB_GRUPO.beisbol; BB.resp = BB.resp && typeof BB.resp === "object" && !BB.resp.ok ? BB.resp : {};
   if (!BB.cargado) { const p = bbCargar().catch(() => {}); await Promise.race([p, new Promise(r => setTimeout(r, 25000))]);
     if (!BB.cargado) return { ok: true, preparando: true, ligas: {}, stats: {}, juegos: [] }; }
   else if (Date.now() - BB.at > 40 * 60000) bbCargar().catch(() => {});
-  if (BB.resp && BB.respAt === BB.at) return BB.resp;
+  const ck = grupo || "beisbol"; if (BB.resp[ck] && BB.resp[ck].at === BB.at) return BB.resp[ck];
   const hoy = hoyVE(), desde = bbSum(hoy, -2), hasta = bbSum(hoy, 3);
   const juegos = [], stats = {}, ligas = {};
-  for (const lg of Object.keys(BB_LIGAS)) {
+  for (const lg of LG) {
     const M = BB.mod[lg], L = BB.g[lg] || [];
     ligas[lg] = { nombre: BB_LIGAS[lg], n: L.length, fuente: BB.fuente[lg] || "", err: BB.err[lg] || "", lista: !!M, prueba: M ? M.prueba : null };
     let n = 0, ok = 0, nt = 0, okt = 0;
@@ -1505,8 +1539,8 @@ async function bbRespuesta() {
     stats[lg] = { n, ok, nt, okt };
   }
   juegos.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
-  BB.resp = { ok: true, at: BB.at, ligas, stats, juegos }; BB.respAt = BB.at;
-  return BB.resp;
+  BB.resp[ck] = { ok: true, at: BB.at, ligas, stats, juegos };
+  return BB.resp[ck];
 }
 
 const server = http.createServer(async (req, res) => {
@@ -1545,6 +1579,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === "/api/chat") { try { const r = await chatLeer(Object.fromEntries(u.searchParams)); r.borrados = (CHAT.borrados || []).filter((x) => x.sala === r.sala).map((x) => x.id); return enviar(res, 200, r); } catch (e) { return enviar(res, 503, { ok: false }); } }
     if (u.pathname === "/api/chat/enviar" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await chatEnviar(b)); } catch (e) { return enviar(res, 503, { ok: false, error: "No se pudo enviar, intenta otra vez" }); } }
+    if (u.pathname === "/api/hockey") { try { return enviar(res, 200, await bbRespuesta("hockey")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/beisbol") { try { return enviar(res, 200, await bbRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/futbol") { try { return enviar(res, 200, await futRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
     if (u.pathname === "/api/historial/estado") return enviar(res, 200, { ok: true, corriendo: HIST.corriendo, hechos: HIST.hechos, faltan: HIST.faltan, errores: HIST.errores, ultimo: HIST.ultimo });
@@ -1626,4 +1661,4 @@ if (require.main === module) {
   if (FD_KEY) { setTimeout(() => futTalVez().catch(() => {}), 90000); setInterval(() => futTalVez().catch(() => {}), 3 * 3600000); }
 }
 
-module.exports = { BB, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
+module.exports = { BB, bbNhl, BB_PAR, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
