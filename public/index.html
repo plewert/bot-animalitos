@@ -1208,7 +1208,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612021545";
+const BUILD="202612021610";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2683,8 +2683,7 @@ function otroPen(l,st){ try{ const o=HERMANA[l.id]; if(!o) return null; const td
 /* 1-dic-2026: Señal equilibrada por cantidad de animales (probado 3 años): 38 animales→8, Chaima 57→10, Guácharo 77→16, Selva 101→16 */
 /* 2-dic-2026: la Guía ya no suma puntos en la Señal de Activo, Granjita e Inter (probado 3 años: Granjita +42, Activo +13, Inter +5).
    La Guía se ve aparte en el cuadro "📖 De la Guía". Para volver a como estaba: poner 2 en esas tres. */
-const GUIA_PTS={activo:0,granjita:0,inter:0};
-function GUIA_PT(l){ return l&&GUIA_PTS[l.id]!=null?GUIA_PTS[l.id]:2; }
+function GUIA_PT(l){ const T={activo:0,granjita:0,inter:0}; return l&&T[l.id]!=null?T[l.id]:2; }   /* dentro de la función: se puede usar desde el arranque */
 function SG_N(l){ return l&&(l.id==="guacharo"||l.id==="monje")?16:l&&l.id==="selva"?16:l&&l.id==="chaima"?10:8; }
 function senalCalc0(l,st,last,P){
   const PENS=otroPen(l,st), PEN=PENS?new Set(PENS.split(",")):null, PENL=PEN?((LOTS.find(x=>x.id===HERMANA[l.id])||{}).name||""):"";
@@ -3001,17 +3000,9 @@ async function primeraDescarga(forzar){
 document.getElementById("gcode").addEventListener("input",()=>{document.getElementById("gerr").textContent="";});
 document.getElementById("salir").onclick=()=>lock("");
 (function(){let c=null;try{c=localStorage.getItem(AKEY)}catch(e){}
-  if(c){const r=check(c,false); if(r.ok){ unlock(c,r.fin); setTimeout(()=>revisarEnServidor(c),300); } else {
-    /* 2-dic-2026: no se borra el código guardado mientras el servidor no responda (Render tarda 1-2 min en arrancar).
-       Se muestra la pantalla de la clave con el código escrito y se reintenta solo; solo se borra si el servidor dice que no vale. */
-    document.body.classList.add("locked"); document.getElementById("app").style.display="none"; document.getElementById("gate").style.display="";
-    const gc=document.getElementById("gcode"), ge=document.getElementById("gerr"); if(gc) gc.value=c;
-    let n=0; const intenta=()=>servidorCodigo(c,true).then(j=>{ if(CUR) return;
-      if(j&&j.ok){ setAct(cyrb53(normCode(c)),j.fin-DIAS*86400000); try{localStorage.setItem(AKEY,c)}catch(e){} unlock(c,j.fin); avisoRegalo(j); return; }
-      if(j){ lock(MSG_COD[j.motivo]||r.msg||""); return; }
-      n++; if(ge) ge.textContent=n<12?"⏳ Conectando con el servidor para revisar tu código…":"No se pudo conectar con el servidor. Toca Entrar para intentar de nuevo.";
-      if(n<12) setTimeout(intenta,15000); });
-    if(ge) ge.textContent="⏳ Revisando tu código…"; intenta(); } } })();
+  if(c){const r=check(c,false); if(r.ok){ unlock(c,r.fin); setTimeout(()=>revisarEnServidor(c),300); } else { lock(r.msg);
+    /* vencido aquí: se pregunta al servidor por si le regalaron días */
+    servidorCodigo(c,true).then(j=>{ if(j&&j.ok){ setAct(cyrb53(normCode(c)),j.fin-DIAS*86400000); try{localStorage.setItem(AKEY,c)}catch(e){} unlock(c,j.fin); avisoRegalo(j); } }); } } })();
 (function(){ if(CUR) return; let fin=0,ini=0; try{fin=+(localStorage.getItem(DKEY)||0); ini=+(localStorage.getItem("bot-demo-ini")||0);}catch(e){}
   if(fin&&Date.now()<fin) startDemo(fin); else if(fin){ endDemo(); } else if(ini&&Date.now()>ini+DEMO_MIN*60000) demoUsada(); })();
 setInterval(()=>{const c=CUR;
