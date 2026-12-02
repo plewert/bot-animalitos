@@ -1292,8 +1292,45 @@ async function bbLvbpLiga() {
   try { await redis(["SET", "beis:lvbp:liga", JSON.stringify(BB.liga)]); } catch (e) {}
   return BB.liga;
 }
+// ⚾ LVBP sin clave: TheSportsDB (clave pública gratis "123", máx. ~30 consultas por minuto y 5 juegos por día por liga;
+// la LVBP juega 4 por día, así que alcanza). Se pide día por día; los días viejos quedan guardados en Upstash.
+const TSDB_LVBP = 5112;
+const bbEspera = (ms) => new Promise(r => setTimeout(r, ms));
+function bbDeTsdb(x) {
+  const ts = x.strTimestamp ? (/[zZ]|[+-]\d\d:?\d\d$/.test(x.strTimestamp) ? x.strTimestamp : x.strTimestamp + "Z") : (x.dateEvent + "T" + (x.strTime || "23:00:00") + "Z");
+  const hs = x.intHomeScore, as = x.intAwayScore, est = String(x.strStatus || "");
+  const fin = hs != null && hs !== "" && as != null && as !== "" && !/not ?started|^ns$|postp|cancel/i.test(est);
+  const st = /postp|cancel|abandon/i.test(est) ? "PST" : fin ? "FT" : /live|inning|^in/i.test(est) ? "LIVE" : "NS";
+  return { id: "t" + x.idEvent, lg: "lvbp", t: new Date(ts).toISOString(), st, h: x.strHomeTeam, a: x.strAwayTeam,
+    hr: st === "FT" ? +hs : null, ar: st === "FT" ? +as : null, h5: null, a5: null };
+}
+async function bbTsdbDia(d) {
+  const j = await grJson("https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=" + d + "&l=" + TSDB_LVBP);
+  await bbEspera(2200);
+  return (j.events || []).filter(x => !x.idLeague || +x.idLeague === TSDB_LVBP).map(bbDeTsdb);
+}
+async function bbLvbpTsdb() {
+  const hoy = hoyVE(), y = +hoy.slice(0, 4), mes = +hoy.slice(5, 7), act = mes >= 9 ? y : y - 1;
+  let todo = [], errs = [];
+  for (const ini of [act - 2, act - 1, act]) {   // temporada = octubre a principios de febrero
+    const k = "beis:tsdb:" + ini; let S = null;
+    try { S = JSON.parse(await redis(["GET", k]) || "null"); } catch (e) {}
+    if (!S) S = { dias: {} };
+    let cambio = false;
+    for (let d = ini + "-10-01"; d <= (ini + 1) + "-02-10" && d <= bbSum(hoy, 2); d = bbSum(d, 1)) {
+      const reciente = d >= bbSum(hoy, -2);
+      if (S.dias[d] && !reciente) continue;
+      try { S.dias[d] = (await bbTsdbDia(d)).map(g => [g.id, g.t, g.st, g.h, g.a, g.hr, g.ar]); cambio = true; }
+      catch (e) { errs.push(d + ": " + e.message); break; }
+    }
+    if (cambio) { try { await redis(["SET", k, JSON.stringify(S)]); } catch (e) {} }
+    for (const d in S.dias) for (const r of S.dias[d]) todo.push({ id: r[0], lg: "lvbp", t: r[1], st: r[2], h: r[3], a: r[4], hr: r[5], ar: r[6], h5: null, a5: null });
+    if (todo.length) BB.g.lvbp = todo.slice();
+  }
+  BB.fuente.lvbp = "thesportsdb"; BB.err.lvbp = errs.slice(0, 3).join(" · ");
+}
 async function bbLvbp() {
-  if (!BB_KEY) { BB.err.lvbp = "sin_clave"; return; }
+  if (!BB_KEY) return bbLvbpTsdb();
   const L = await bbLvbpLiga(), hoy = hoyVE();
   const T = L.temps.slice().sort((a, b) => (a.ini < b.ini ? -1 : 1));
   const act = T.find(t => t.act) || T.filter(t => t.ini <= hoy).pop();
@@ -1318,9 +1355,20 @@ function bbDeEspn(ev) {
   return { id: "e" + ev.id, lg: "mlb", t: ev.date, st, h: H.team.displayName, a: A.team.displayName,
     hr: st === "FT" ? +H.score : null, ar: st === "FT" ? +A.score : null, h5: st === "FT" ? r5(H) : null, a5: st === "FT" ? r5(A) : null, ty: ev.season && ev.season.type };
 }
+// ESPN: primero pide el rango de días; si ESPN no lo acepta (error 400), pide día por día.
+// Un día sin juegos (fuera de temporada) a veces da 400: eso cuenta como "sin juegos", no como error.
+async function bbEspnDia(d) {
+  try { const j = await grJson("https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard?dates=" + d.replace(/-/g, "")); return j.events || []; }
+  catch (e) { if (/http_40[04]/.test(e.message)) return []; throw e; }
+}
 async function bbEspn(desde, hasta) {
-  const j = await grJson("https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard?limit=1000&dates=" + desde.replace(/-/g, "") + "-" + hasta.replace(/-/g, ""));
-  return (j.events || []).map(bbDeEspn).filter(x => x && x.ty !== 1);   // sin spring training
+  let ev = null;
+  if (!BB.espnDia) {
+    try { const j = await grJson("https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard?limit=300&dates=" + desde.replace(/-/g, "") + "-" + hasta.replace(/-/g, "")); ev = j.events || []; }
+    catch (e) { if (!/http_400/.test(e.message)) throw e; BB.espnDia = true; }
+  }
+  if (!ev) { ev = []; for (let d = desde; d <= hasta; d = bbSum(d, 1)) (await bbEspnDia(d)).forEach(x => ev.push(x)); }
+  return ev.map(bbDeEspn).filter(x => x && x.ty !== 1);   // sin spring training
 }
 function bbSum(f, n) { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 async function bbMlb() {
@@ -1560,4 +1608,4 @@ if (require.main === module) {
   if (FD_KEY) { setTimeout(() => futTalVez().catch(() => {}), 90000); setInterval(() => futTalVez().catch(() => {}), 3 * 3600000); }
 }
 
-module.exports = { BB, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
+module.exports = { BB, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
