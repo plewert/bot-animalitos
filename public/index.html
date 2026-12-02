@@ -1186,7 +1186,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612012030";
+const BUILD="202612012230";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -3626,6 +3626,137 @@ document.addEventListener("click",e=>{
   try{ const _b=build; build=function(){ const r=_b.apply(this,arguments); if(document.body.classList.contains("futon")) marcar(); return r; }; }catch(e){}
   setInterval(()=>{ if(document.body.classList.contains("futon")&&!document.hidden) cargar(false); },60000);
   if(location.hash==="#futbol"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
+})();
+/* ⚾ Pestaña Béisbol: pronósticos del día (LVBP y MLB). Datos: servidor /api/beisbol. Usa el mismo diseño que fútbol */
+(function beisbol(){
+  const tabsEl=$("tabs"); if(!tabsEl) return;
+  const BK="bot-beis", FZ="America/Caracas";
+  const sty=document.createElement("style"); sty.textContent=`
+    @media(min-width:621px){.tabs{grid-template-columns:repeat(8,minmax(0,1fr))}}
+    #beisWrap{display:none;margin-top:12px;max-width:820px;margin-left:auto;margin-right:auto} body.beison #beisWrap{display:block}
+    body.beison .layout,body.beison #mbar,body.beison .sub,body.beison #autoSt,body.beison #cdown,body.beison #bnav,body.beison #futWrap{display:none!important}
+    .bbh{background:radial-gradient(260px 160px at 85% 0%,rgba(255,159,28,.35),transparent 70%),linear-gradient(180deg,#3b240c,#120c06)!important}
+    .bbh .fstat div{border-color:rgba(255,159,28,.4)!important}.bbh .fstat b{color:#ffb14a!important}.bbh h2 span{color:#ffb14a!important}
+    .bbx{display:flex;justify-content:center;gap:6px;font:800 13px "Rajdhani",sans-serif;color:var(--muted)}.bbx b{color:var(--ink);font-size:15px}
+    .bb5{font-size:12.5px;color:var(--muted);margin-top:7px}.bb5 b{color:var(--ink)}
+    .bbpr{border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin:10px 0;font-size:13.5px;line-height:1.5;background:rgba(6,10,22,.55)}.bbpr b{color:#ffb14a}.bbpr small{color:var(--muted)}`;
+  document.head.appendChild(sty);
+  const btn=document.createElement("button"); btn.className="tab"; btn.dataset.id="beisbol"; btn.style.setProperty("--tc","#ff9f1c");
+  btn.innerHTML="⚾ Béisbol<small>Pronósticos</small>"; tabsEl.appendChild(btn);
+  const anc=$("mbar")||tabsEl; anc.insertAdjacentHTML("afterend",'<div id="beisWrap"></div>');
+  const wrap=$("beisWrap");
+  let DATA=null, LIGA="todas", CARGANDO=false, ERR="", VISTA=null, BCP=[];
+  try{ const c=JSON.parse(localStorage.getItem(BK)||"null"); if(c&&c.d){ DATA=c.d; DATA._t=c.t; } }catch(e){}
+  const fH=new Intl.DateTimeFormat("es-VE",{timeZone:FZ,hour:"numeric",minute:"2-digit",hour12:true});
+  const fD=new Intl.DateTimeFormat("es-VE",{timeZone:FZ,weekday:"long",day:"numeric",month:"short"});
+  const fK=new Intl.DateTimeFormat("en-CA",{timeZone:FZ,year:"numeric",month:"2-digit",day:"2-digit"});
+  const diaK=t=>fK.format(new Date(t)), hora=t=>fH.format(new Date(t)).replace(/\s*a\.?\s*m\.?/i," am").replace(/\s*p\.?\s*m\.?/i," pm");
+  function diaTxt(t){ const k=diaK(t), hoy=fK.format(new Date()), man=fK.format(new Date(Date.now()+86400000)), ay=fK.format(new Date(Date.now()-86400000)); const d=fD.format(new Date(t)); return (k===hoy?"Hoy · ":k===man?"Mañana · ":k===ay?"Ayer · ":"")+d; }
+  const LCOL={lvbp:"#ffd23f",mlb:"#3b82f6"}, LNOM={lvbp:"LVBP · Venezuela",mlb:"MLB"};
+  const QUITA=/^(de|del|la|el|los|las)$/i;
+  function sigla(n){ const w=String(n||"").replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(x=>x&&!QUITA.test(x)); const t=w[w.length-1]||"?"; return t.slice(0,3).toUpperCase(); }
+  function tono(n){ let h=0; for(const c of String(n)) h=(h*31+c.charCodeAt(0))>>>0; return h%360; }
+  const escu=(n,z)=>{ const h=tono(n); return `<div class="fcr${z?" z":""}" style="background:linear-gradient(135deg,hsl(${h},70%,48%),hsl(${(h+25)%360},70%,24%))">${esc(sigla(n))}</div>`; };
+  const n1=x=>String(x).replace(".",",");
+  const fav=p=>p.pr.ph>=p.pr.pa?{n:p.h,pc:p.pr.ph}:{n:p.a,pc:p.pr.pa};
+  const totTxt=pr=>(pr.tot.o>=50?"Más de ":"Menos de ")+n1(pr.tot.l)+" carreras · "+(pr.tot.o>=50?pr.tot.o:100-pr.tot.o)+"%";
+  const rlTxt=(p)=>(p.pr.rl.f==="h"?p.h:p.a)+" -1,5 · "+p.pr.rl.p+"%";
+  function cab(p){ return `<div class="fcp"><span><i class="fdot" style="background:${LCOL[p.lg]||"#8a9bbd"}"></i>${LNOM[p.lg]||p.lg}</span><span>${p.res?"Final":p.st==="LIVE"?"⏳ En juego":"⏰ "+hora(p.t)}</span></div>`; }
+  function equipos(p,mid){ return `<div class="fvs"><div class="ftm">${escu(p.h)}<span>${esc(p.h)}</span></div><div class="fmid">${mid}</div><div class="ftm">${escu(p.a)}<span>${esc(p.a)}</span></div></div>`; }
+  function juego(p){
+    const pr=p.pr;
+    if(p.res){
+      const cls=p.ac?(p.ac.w?" bien":p.ac.t?" medio":" mal"):"";
+      let h=`<div class="fres${cls}">${escu(p.h,1)}<b class="fsc">${p.res[0]}-${p.res[1]}</b>${escu(p.a,1)}<div class="frn"><span>${esc(p.h)} – ${esc(p.a)}</span><small>${LNOM[p.lg]}</small></div>`;
+      h+=p.ac?(p.ac.w?`<span class="fok">✅ ¡ACERTÓ!</span>`:p.ac.t?`<span class="fmed">⚾ ¡Acertó las carreras!</span>`:`<span class="fno">❌ Falló</span>`):`<span class="fsin">Sin pronóstico</span>`;
+      h+=`</div>`;
+      if(pr&&p.ac){ const f=fav(p); h+=`<div class="fdij">El bot dijo: gana ${esc(f.n)} ${f.pc}% ${p.ac.w?"✓":"✗"}${p.ac.t==null?"":" · ⚾ "+esc(totTxt(pr))+" "+(p.ac.t?"✓":"✗")}</div>`; }
+      return h;
+    }
+    let h=`<div class="fm${pr&&Math.max(pr.ph,pr.pa)>=60?" st":""}">${cab(p)}${equipos(p,pr?`<small>carreras</small><b>${n1(pr.xh)} – ${n1(pr.xa)}</b>`:"vs")}`;
+    if(!pr) return h+`<div class="fnt">Pronóstico en preparación… (el bot necesita unos juegos de cada equipo)</div></div>`;
+    const f=fav(p);
+    h+=`<div class="fbar"><div style="width:${pr.ph}%" class="l">${pr.ph}%</div><div style="width:${pr.pa}%" class="v">${pr.pa}%</div></div>
+      <div class="flab"><span>Gana ${esc(p.h)}</span><span>Gana ${esc(p.a)}</span></div>
+      <div class="ftg"><span class="${f.pc>=60?"t1":"t2"}">${f.pc>=60?"⭐":"⚾"} Gana ${esc(f.n)} ${f.pc}%</span><span class="t3">${esc(totTxt(pr))}</span><span class="t2">Run line: ${esc(rlTxt(p))}</span></div>
+      <div class="bb5">5 entradas: <b>${esc(p.h)} ${pr.f5[0]}%</b> · Empate ${pr.f5[1]}% · <b>${esc(p.a)} ${pr.f5[2]}%</b></div>`;
+    return h+`<button class="fcpy" type="button" data-bc="${BCP.push(p)-1}">⧉ Copiar pronóstico</button></div>`;
+  }
+  function estrella(p){ const pr=p.pr, f=fav(p); return `<div class="fsec">⭐ Jugada estrella del día</div><div class="fstar">${cab(p)}${equipos(p,`<small>vs</small><b>${hora(p.t)}</b>`)}
+    <div class="fbig"><div><small>El bot recomienda</small><b>⭐ Gana ${esc(f.n)}</b></div><div class="fring" style="--p:${f.pc}"><span>${f.pc}%</span></div></div>
+    <div class="ftg"><span class="t3">${esc(totTxt(pr))}</span><span class="t2">Run line: ${esc(rlTxt(p))}</span></div>
+    <button class="fcpy" type="button" data-bc="${BCP.push(p)-1}" data-st="1">⧉ Copiar jugada estrella</button></div>`; }
+  function bTxt(p,est){ const pr=p.pr; if(!pr) return ""; const f=fav(p);
+    let t=(est?"⭐ *Jugada estrella del día · ":"⚾ *Pronóstico · ")+(LNOM[p.lg]||p.lg)+"*\n⏰ "+diaTxt(p.t)+" · "+hora(p.t)+"\n*"+p.h+" vs "+p.a+"*\n\n";
+    t+=(f.pc>=60?"⭐ ":"⚾ ")+"Gana "+f.n+" · "+f.pc+"%\n📊 "+p.h+" "+pr.ph+"% · "+p.a+" "+pr.pa+"%\n";
+    t+="🔢 "+totTxt(pr)+"\n📏 Run line: "+rlTxt(p)+"\n5️⃣ 5 entradas: "+p.h+" "+pr.f5[0]+"% · Empate "+pr.f5[1]+"% · "+p.a+" "+pr.f5[2]+"%\n";
+    t+="🧮 Carreras esperadas: "+n1(pr.xh)+" – "+n1(pr.xa);
+    return t+FOOTER; }
+  function prueba(){ const L=(DATA&&DATA.ligas)||{}; const rows=Object.entries(L).filter(([k,v])=>v.prueba&&v.prueba.n);
+    if(!rows.length) return "";
+    const pc=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+    return `<div class="bbpr">🧪 <b>Prueba con temporadas pasadas</b> <small>(cada juego predicho solo con lo que había antes)</small>${rows.map(([k,v])=>{ const s=v.prueba;
+      return `<div style="margin-top:5px"><b>${esc(v.nombre)}</b> · ${s.n} juegos<br>Ganador: <b>${pc(s.w,s.n)}</b> · con 60% o más: <b>${pc(s.w60,s.n60)}</b> (${s.n60} juegos)<br>Carreras (más/menos): <b>${pc(s.totOk,s.tot)}</b> · Run line: <b>${pc(s.rlOk,s.rl)}</b> · 5 entradas: <b>${pc(s.f5Ok,s.f5)}</b></div>`; }).join("")}</div>`; }
+  function aviso(){ const L=(DATA&&DATA.ligas)||{}, v=L.lvbp; if(!v) return "";
+    if(v.err==="sin_clave") return `<div class="fst">⚾ LVBP: falta activar la clave de API-Baseball en el servidor.</div>`;
+    if(/plan|season|temporada/i.test(v.err||"")&&!v.lista) return `<div class="fst">⚾ LVBP: el plan gratis de API-Baseball no deja ver esta temporada.</div>`;
+    return ""; }
+  function pintar(){
+    if(!document.body.classList.contains("beison")) return;
+    BCP=[];
+    const st=(DATA&&DATA.stats)||{}; let n=0, ok=0; Object.values(st).forEach(s=>{ n+=s.n||0; ok+=s.ok||0; });
+    const js=DATA&&DATA.ok!==false?(DATA.juegos||[]):[];
+    const hoyK=fK.format(new Date()), manK=fK.format(new Date(Date.now()+86400000));
+    const prox=js.filter(p=>!p.res), fin=js.filter(p=>p.res).reverse();
+    const nHoy=prox.filter(p=>diaK(p.t)===hoyK).length, nMan=prox.filter(p=>diaK(p.t)===manK).length;
+    const ligas=[...new Set(js.map(p=>p.lg))];
+    let h=`<div class="fut"><div class="fhero bbh"><button class="frf" type="button" data-b="ref">↻</button><h2>⚾ Pronósticos <span>béisbol</span></h2><p>LVBP y MLB · calculados con IA · se actualizan solos</p>
+      <div class="fstat"><div><b>${n?ok+" de "+n:"—"}</b><small>acertados · últimos días</small></div><div><b>${nHoy+nMan}</b><small>juegos hoy y mañana</small></div><div><b>${ligas.length||"—"}</b><small>ligas</small></div></div></div>`;
+    if(!DATA){ wrap.innerHTML=h+`<div class="fmsg">${CARGANDO?"⏳ Cargando los juegos… la primera vez puede tardar hasta 1 minuto.":ERR||"Toca ↻ para actualizar."}</div></div>`; return; }
+    if(DATA.ok===false){ wrap.innerHTML=h+`<div class="fmsg">No se pudieron cargar los juegos. Intenta en un rato.</div></div>`; return; }
+    h+=aviso();
+    if(DATA.preparando) h+=`<div class="fst">⏳ El bot está bajando el historial de las ligas. Vuelve en unos minutos.</div>`;
+    if(!VISTA) VISTA=nHoy?"hoy":nMan?"man":"res";
+    const T=[["hoy","Hoy",nHoy],["man","Mañana",nMan],["res","Resultados",fin.length]];
+    h+=`<div class="fdays">${T.map(t=>`<button type="button" data-v="${t[0]}" class="${VISTA===t[0]?"on":""}">${t[1]}${t[2]?" · "+t[2]:""}</button>`).join("")}</div>`;
+    if(ligas.length>1) h+=`<div class="fch"><button data-l="todas" class="${LIGA==="todas"?"on":""}">Todas</button>${ligas.map(c=>`<button data-l="${c}" class="${LIGA===c?"on":""}"><i class="fdot" style="background:${LCOL[c]}"></i>${LNOM[c]||c}</button>`).join("")}</div>`;
+    const okL=p=>LIGA==="todas"||p.lg===LIGA;
+    if(VISTA==="res"){ const L=fin.filter(okL);
+      if(n) h+=`<div class="fsum">🎯 Últimos días: <b>${ok} de ${n}</b> ganadores acertados<div class="br"><i style="width:${Math.round(ok/n*100)}%"></i></div></div>`;
+      h+=L.length?L.map(juego).join(""):`<div class="fmsg">Todavía no hay resultados.</div>`;
+    } else {
+      const L=prox.filter(p=>okL(p)&&diaK(p.t)===(VISTA==="hoy"?hoyK:manK));
+      const est=L.filter(p=>p.pr&&Math.max(p.pr.ph,p.pr.pa)>=58).sort((a,b)=>Math.max(b.pr.ph,b.pr.pa)-Math.max(a.pr.ph,a.pr.pa))[0];
+      if(est) h+=estrella(est);
+      if(!L.length) h+=`<div class="fmsg">No hay juegos ${VISTA==="hoy"?"hoy":"mañana"}${LIGA!=="todas"?" en esta liga":""}.${!js.length?" La MLB vuelve a finales de marzo.":""}</div>`;
+      L.filter(p=>p!==est).forEach(p=>h+=juego(p));
+      const R=fin.filter(okL).slice(0,3);
+      if(R.length) h+=`<div class="fsec">✅ Últimos resultados</div>`+R.map(juego).join("")+`<button class="fmore" type="button" data-v="res">Ver todos los resultados ›</button>`;
+    }
+    h+=prueba();
+    h+=`<div class="fnt">⭐ = el bot le da 60% o más · Run line = gana por 2 carreras o más · 5 entradas = quién va ganando al terminar el 5.º inning.<br>El bot todavía no toma en cuenta al lanzador abridor. Pronósticos con estadística: ayudan, pero no son garantía. No es en vivo.</div></div>`;
+    wrap.innerHTML=h;
+  }
+  wrap.addEventListener("click",e=>{ const bc=e.target.closest("[data-bc]"); if(bc){ const p=BCP[+bc.dataset.bc]; if(p) copyTxt(bTxt(p,!!bc.dataset.st),bc,bc.dataset.st?"⧉ Copiar jugada estrella":"⧉ Copiar pronóstico"); return; }
+    const v=e.target.closest("[data-v]"); if(v){ VISTA=v.dataset.v; pintar(); try{ wrap.scrollIntoView({block:"start"}); }catch(_){} return; }
+    const l=e.target.closest("[data-l]"); if(l){ LIGA=l.dataset.l; pintar(); return; }
+    if(e.target.closest('[data-b="ref"]')) cargar(true); });
+  async function cargar(forzar){
+    let api=""; try{ api=API_URL; }catch(e){} if(!api){ ERR="Sin conexión con el servidor."; pintar(); return; }
+    if(CARGANDO) return; if(!forzar&&DATA&&DATA._t&&Date.now()-DATA._t<10*60000) return;
+    CARGANDO=true; ERR=""; pintar();
+    try{ const r=await fetch(api+"/api/beisbol",{cache:"no-store",signal:AbortSignal.timeout?AbortSignal.timeout(70000):undefined});
+      const j=await r.json(); j._t=Date.now(); DATA=j; try{ localStorage.setItem(BK,JSON.stringify({t:j._t,d:j})); }catch(e){}
+      if(j.ok&&j.preparando) setTimeout(()=>cargar(true),2*60000);
+    }catch(e){ if(!DATA) ERR="No se pudo conectar. Revisa tu internet y toca ↻."; }
+    CARGANDO=false; pintar(); }
+  function marcar(){ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b===btn)); try{ $("tagline").textContent="Béisbol · Pronósticos"; }catch(e){} }
+  function abrir(){ document.body.classList.remove("futon"); document.body.classList.add("beison"); marcar(); try{ history.replaceState(null,"","#beisbol"); }catch(e){} pintar(); cargar(false); }
+  btn.addEventListener("click",abrir);
+  document.addEventListener("click",e=>{ const t=e.target.closest(".tab"); if(t&&t!==btn&&!e.defaultPrevented) document.body.classList.remove("beison"); },true);
+  try{ const _b=build; build=function(){ const r=_b.apply(this,arguments); if(document.body.classList.contains("beison")) marcar(); return r; }; }catch(e){}
+  setInterval(()=>{ if(document.body.classList.contains("beison")&&!document.hidden) cargar(false); },60000);
+  if(location.hash==="#beisbol"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
 })();
 </script>
 <script>
