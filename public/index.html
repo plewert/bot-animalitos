@@ -1186,7 +1186,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612020730";
+const BUILD="202612020800";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -3628,15 +3628,15 @@ document.addEventListener("click",e=>{
   if(location.hash==="#futbol"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
 })();
 /* ⚾ Béisbol y 🏒 Hockey: pronósticos del día. Misma pantalla para los dos deportes (cambian textos y colores).
-   Datos: servidor /api/beisbol (LVBP, MLB) y /api/hockey (NHL). Usa el mismo diseño que fútbol */
-const DEPORTES=["beison","hockon"];
+   Datos: servidor /api/beisbol (LVBP, MLB), /api/hockey (NHL) y /api/nba. Usa el mismo diseño que fútbol */
+const DEPORTES=["beison","hockon","nbaon"];
 function deporte(C){
   const tabsEl=$("tabs"); if(!tabsEl) return;
   const BK=C.bk, ON=C.on, FZ="America/Caracas";
   const sty=document.createElement("style"); sty.textContent=`
-    @media(min-width:621px){.tabs{grid-template-columns:repeat(9,minmax(0,1fr))}}
+    @media(min-width:621px){.tabs{grid-template-columns:repeat(10,minmax(0,1fr))}}
     #${C.wrap}{display:none;margin-top:12px;max-width:820px;margin-left:auto;margin-right:auto} body.${ON} #${C.wrap}{display:block}
-    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap"].filter(x=>x!=="#"+C.wrap).map(x=>"body."+ON+" "+x).join(",")}{display:none!important}
+    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap"].filter(x=>x!=="#"+C.wrap).map(x=>"body."+ON+" "+x).join(",")}{display:none!important}
     ${C.css||""}
     .bbh{background:radial-gradient(260px 160px at 85% 0%,rgba(255,159,28,.35),transparent 70%),linear-gradient(180deg,#3b240c,#120c06)!important}
     .bbh .fstat div{border-color:rgba(255,159,28,.4)!important}.bbh .fstat b{color:#ffb14a!important}.bbh h2 span{color:#ffb14a!important}
@@ -3663,7 +3663,7 @@ function deporte(C){
   const n1=x=>String(x).replace(".",",");
   const fav=p=>p.pr.ph>=p.pr.pa?{n:p.h,pc:p.pr.ph}:{n:p.a,pc:p.pr.pa};
   const totTxt=pr=>(pr.tot.o>=50?"Más de ":"Menos de ")+n1(pr.tot.l)+" "+U+" · "+(pr.tot.o>=50?pr.tot.o:100-pr.tot.o)+"%";
-  const rlTxt=(p)=>(p.pr.rl.f==="h"?p.h:p.a)+" -1,5 · "+p.pr.rl.p+"%";
+  const rlTxt=(p)=>(p.pr.rl.f==="h"?p.h:p.a)+" -"+n1(p.pr.rl.l||1.5)+" · "+p.pr.rl.p+"%";
   const f5Txt=(p,b)=>{ const pr=p.pr, x=b?["",""]:["<b>","</b>"]; return C.f5+": "+x[0]+p.h+" "+pr.f5[0]+"%"+x[1]+" · Empate "+pr.f5[1]+"% · "+x[0]+p.a+" "+pr.f5[2]+"%"+x[1]; };
   function cab(p){ return `<div class="fcp"><span><i class="fdot" style="background:${LCOL[p.lg]||"#8a9bbd"}"></i>${LNOM[p.lg]||p.lg}</span><span>${p.res?"Final":p.st==="LIVE"?"⏳ En juego":"⏰ "+hora(p.t)}</span></div>`; }
   function equipos(p,mid){ return `<div class="fvs"><div class="ftm">${escu(p.h)}<span>${esc(p.h)}</span></div><div class="fmid">${mid}</div><div class="ftm">${escu(p.a)}<span>${esc(p.a)}</span></div></div>`; }
@@ -3769,6 +3769,10 @@ deporte({id:"hockey",on:"hockon",wrap:"hockWrap",bk:"bot-hock",api:"/api/hockey"
   u:"goles",U:"Goles",lasU:"los goles",rl:"Puck line",f5:"60 minutos",f5e:"⏱️",lcol:{nhl:"#38bdf8"},lnom:{nhl:"NHL"},
   css:".fhero.hkh{background:radial-gradient(260px 160px at 85% 0%,rgba(56,189,248,.35),transparent 70%),linear-gradient(180deg,#0b2a3b,#06111a)!important}.fhero.hkh .fstat div{border-color:rgba(56,189,248,.4)!important}.fhero.hkh .fstat b,.fhero.hkh h2 span{color:#7dd3fc!important}",
   vacio:"La NHL juega de octubre a junio.",nota:"Ganador cuenta tiempo extra y penales · Puck line = gana por 2 goles o más · 60 minutos = resultado al terminar el tiempo normal (puede quedar empate).",falta:"El bot todavía no toma en cuenta al portero titular ni lesiones."});
+deporte({id:"nba",on:"nbaon",wrap:"nbaWrap",bk:"bot-nba",api:"/api/nba",e:"🏀",tab:"NBA",col:"#f97316",hc:"bbh nbh",tit:"NBA",sub:"Baloncesto NBA",
+  u:"puntos",U:"Puntos",lasU:"los puntos",rl:"Hándicap",f5:"1.er tiempo",f5e:"🕐",lcol:{nba:"#f97316"},lnom:{nba:"NBA"},
+  css:".fhero.nbh{background:radial-gradient(260px 160px at 85% 0%,rgba(249,115,22,.4),transparent 70%),linear-gradient(180deg,#3a1606,#110703)!important}.fhero.nbh .fstat div{border-color:rgba(249,115,22,.45)!important}.fhero.nbh .fstat b,.fhero.nbh h2 span{color:#fb923c!important}",
+  vacio:"La NBA juega de octubre a junio.",nota:"Hándicap = el favorito gana por más de esos puntos · 1.er tiempo = quién va ganando al medio tiempo.",falta:"El bot todavía no toma en cuenta lesiones ni descansos de las estrellas."});
 </script>
 <script>
 /* 🎄 Decoración de Navidad: sale sola del 21 de noviembre al 7 de enero y se quita sola el 8 de enero */
