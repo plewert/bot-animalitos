@@ -1401,12 +1401,16 @@ async function bbEspn(desde, hasta, dep, lg, np) {
   return ev.map(x => bbDeEspn(x, lg, np)).filter(x => x && x.ty !== 1);   // sin pretemporada
 }
 function bbSum(f, n) { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+// 💾 2-dic-2026: los juegos de MLB/NHL/NBA ya no se guardan en Upstash (eran mucho peso y dejaban sin espacio a los códigos).
+// Se guardan en un archivo del servidor; si Render se reinicia se vuelven a bajar de ESPN (gratis, sin clave).
+const BB_DIR = require("path").join(require("os").tmpdir(), "bot-beis");
+async function bbLeer(k) { try { return JSON.parse(await require("fs").promises.readFile(require("path").join(BB_DIR, k.replace(/[^a-z0-9_-]/gi, "_") + ".json"), "utf8")); } catch (e) { return null; } }
+async function bbGuardar(k, v) { try { await require("fs").promises.mkdir(BB_DIR, { recursive: true }); await require("fs").promises.writeFile(require("path").join(BB_DIR, k.replace(/[^a-z0-9_-]/gi, "_") + ".json"), JSON.stringify(v)); } catch (e) {} }
 async function bbMlb() {
   const hoy = hoyVE(), y = +hoy.slice(0, 4);
   let todo = [], errs = [];
   for (const yy of [y - 2, y - 1, y]) {   // cada temporada se baja por pedazos una sola vez (las pasadas quedan guardadas)
-    const k = "beis:g:mlb:" + yy; let g = null;
-    try { g = JSON.parse(await redis(["GET", k]) || "null"); } catch (e) {}
+    const k = "beis:g:mlb:" + yy; let g = await bbLeer(k);
     const fin = yy + "-11-10", cerrada = hoy > fin;
     if (!g || (!cerrada && g.at && Date.now() - g.at > 20 * 3600000)) {
       if (yy === y && hoy < yy + "-03-15") { g = { at: Date.now(), g: [] }; }
@@ -1416,7 +1420,7 @@ async function bbMlb() {
           try { (await bbEspn(d, bbSum(d, 9))).filter(x => x.st === "FT").forEach(x => lista.push(x)); } catch (e) { ok = false; errs.push(yy + " " + d + ": " + e.message); break; }
         }
         g = { at: Date.now(), g: lista };
-        if (ok && lista.length) { try { await redis(["SET", k, JSON.stringify(g)]); } catch (e) {} }
+        if (ok && lista.length) await bbGuardar(k, g);
       }
     }
     todo = todo.concat(g.g || []);
@@ -1430,8 +1434,7 @@ async function bbEspnLiga(lg, dep, np, md0) {
   const hoy = hoyVE(), y = +hoy.slice(0, 4), mes = +hoy.slice(5, 7), act = mes >= 8 ? y : y - 1;
   let todo = [], errs = [];
   for (const ini of [act - 2, act - 1, act]) {
-    const k = "beis:g:" + lg + ":" + ini; let g = null;
-    try { g = JSON.parse(await redis(["GET", k]) || "null"); } catch (e) {}
+    const k = "beis:g:" + lg + ":" + ini; let g = await bbLeer(k);
     const fin = (ini + 1) + "-06-30", cerrada = hoy > fin;
     if (!g || (!cerrada && g.at && Date.now() - g.at > 20 * 3600000)) {
       const lista = []; let ok = true;
@@ -1439,7 +1442,7 @@ async function bbEspnLiga(lg, dep, np, md0) {
         try { (await bbEspn(d, bbSum(d, 9), dep, lg, np)).filter(x => x.st === "FT").forEach(x => lista.push(x)); } catch (e) { ok = false; errs.push(ini + " " + d + ": " + e.message); break; }
       }
       g = { at: Date.now(), g: lista };
-      if (ok && lista.length) { try { await redis(["SET", k, JSON.stringify(g)]); } catch (e) {} }
+      if (ok && lista.length) await bbGuardar(k, g);
       if (lista.length) { todo = todo.concat(lista); BB.g[lg] = todo.slice(); }
       continue;
     }
@@ -1548,7 +1551,7 @@ async function bbRespuesta(grupo) {
   const LG = BB_GRUPO[grupo || "beisbol"] || BB_GRUPO.beisbol;
   if (!BB.cargado) { const p = bbCargar().catch(() => {}); await Promise.race([p, new Promise(r => setTimeout(r, 25000))]);
     if (!BB.cargado) return { ok: true, preparando: true, ligas: {}, stats: {}, juegos: [] }; }
-  else if (Date.now() - BB.at > 40 * 60000) bbCargar().catch(() => {});
+  else if (Date.now() - BB.at > 80 * 60000) bbCargar().catch(() => {});
   const ck = grupo || "beisbol"; if (!BB.resp || BB.resp.ok) BB.resp = {}; if (BB.resp[ck] && BB.resp[ck].at === BB.at) return BB.resp[ck];
   const hoy = hoyVE(), desde = bbSum(hoy, -2), hasta = bbSum(hoy, 3);
   const juegos = [], stats = {}, ligas = {};
@@ -1575,6 +1578,10 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/" || u.pathname === "/salud") return enviar(res, 200, { ok: true, hoy: hoyVE(), loterias: Object.keys(FUENTES), codigos: !!(R_URL && R_TOK) });
 
     // Códigos de un solo dispositivo
+    if (u.pathname === "/api/salud") {   // revisión rápida: ¿responde Upstash (donde están los códigos)?
+      const t0 = Date.now(); try { const r = await redis(["PING"]); return enviar(res, 200, { ok: true, upstash: r, ms: Date.now() - t0 }); }
+      catch (e) { return enviar(res, 200, { ok: false, upstash: "falla", error: String(e.message || e).slice(0, 200), ms: Date.now() - t0 }); }
+    }
     if (u.pathname === "/api/codigo" && req.method === "POST") {
       const b = await leerCuerpo(req);
       try { return enviar(res, 200, await usarCodigo(b)); }
@@ -1683,7 +1690,9 @@ if (require.main === module) {
   server.listen(PORT, () => console.log("Servidor de resultados listo en el puerto " + PORT));
   setTimeout(vigilar, 20000); setInterval(vigilar, 2 * 60000);
   setTimeout(completarHistorial, 60000); setInterval(completarHistorial, 6 * 3600000);
-  setTimeout(() => bbCargar().catch(() => {}), 120000); setInterval(() => bbCargar().catch(() => {}), 45 * 60000);
+  setTimeout(() => bbCargar().catch(() => {}), 120000); setInterval(() => bbCargar().catch(() => {}), 90 * 60000);
+  // limpia de Upstash los juegos viejos de MLB/NHL/NBA (ahora van en archivo): libera espacio para los códigos
+  setTimeout(async () => { try { const y = +hoyVE().slice(0, 4); const ks = []; for (let a = y - 3; a <= y; a++) ks.push("beis:g:mlb:" + a, "beis:g:nhl:" + a, "beis:g:nba:" + a); await redis(["DEL", ...ks]); } catch (e) {} }, 30000);
   if (FD_KEY) { setTimeout(() => futTalVez().catch(() => {}), 90000); setInterval(() => futTalVez().catch(() => {}), 3 * 3600000); }
 }
 
