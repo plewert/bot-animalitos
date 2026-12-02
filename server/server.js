@@ -1304,30 +1304,45 @@ function bbDeTsdb(x) {
   return { id: "t" + x.idEvent, lg: "lvbp", t: new Date(ts).toISOString(), st, h: x.strHomeTeam, a: x.strAwayTeam,
     hr: st === "FT" ? +hs : null, ar: st === "FT" ? +as : null, h5: null, a5: null };
 }
+// TheSportsDB gratis limita las peticiones seguidas (error 429). Se va despacio, si da 429 espera 65 s
+// y reintenta; el avance se guarda cada 15 días, así nada se pierde y la próxima corrida sigue donde quedó.
 async function bbTsdbDia(d) {
-  const j = await grJson("https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=" + d + "&l=" + TSDB_LVBP);
-  await bbEspera(2200);
-  return (j.events || []).filter(x => !x.idLeague || +x.idLeague === TSDB_LVBP).map(bbDeTsdb);
+  for (let i = 0; ; i++) {
+    try {
+      const j = await grJson("https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=" + d + "&l=" + TSDB_LVBP);
+      await bbEspera(4000);
+      return (j.events || []).filter(x => !x.idLeague || +x.idLeague === TSDB_LVBP).map(bbDeTsdb);
+    } catch (e) {
+      if (!/http_429/.test(e.message) || i >= 2) throw e;
+      await bbEspera(65000);
+    }
+  }
 }
 async function bbLvbpTsdb() {
   const hoy = hoyVE(), y = +hoy.slice(0, 4), mes = +hoy.slice(5, 7), act = mes >= 9 ? y : y - 1;
-  let todo = [], errs = [];
-  for (const ini of [act - 2, act - 1, act]) {   // temporada = octubre a principios de febrero
-    const k = "beis:tsdb:" + ini; let S = null;
-    try { S = JSON.parse(await redis(["GET", k]) || "null"); } catch (e) {}
-    if (!S) S = { dias: {} };
-    let cambio = false;
+  const Ss = {}, errs = [];
+  let pedidas = 0, parar = false;
+  const junta = () => { const todo = []; for (const ini in Ss) for (const d in Ss[ini].dias) for (const r of Ss[ini].dias[d]) todo.push({ id: r[0], lg: "lvbp", t: r[1], st: r[2], h: r[3], a: r[4], hr: r[5], ar: r[6], h5: null, a5: null }); if (todo.length) BB.g.lvbp = todo; };
+  for (const ini of [act - 2, act - 1, act]) { try { Ss[ini] = JSON.parse(await redis(["GET", "beis:tsdb:" + ini]) || "null"); } catch (e) {} if (!Ss[ini]) Ss[ini] = { dias: {} }; }
+  junta();
+  for (const ini of [act, act - 1, act - 2]) {   // primero la temporada actual (octubre a principios de febrero)
+    if (parar) break;
+    const S = Ss[ini], k = "beis:tsdb:" + ini; let sinGuardar = 0;
+    const guarda = async () => { if (sinGuardar) { try { await redis(["SET", k, JSON.stringify(S)]); } catch (e) {} sinGuardar = 0; junta(); } };
     for (let d = ini + "-10-01"; d <= (ini + 1) + "-02-10" && d <= bbSum(hoy, 2); d = bbSum(d, 1)) {
       const reciente = d >= bbSum(hoy, -2);
       if (S.dias[d] && !reciente) continue;
-      try { S.dias[d] = (await bbTsdbDia(d)).map(g => [g.id, g.t, g.st, g.h, g.a, g.hr, g.ar]); cambio = true; }
-      catch (e) { errs.push(d + ": " + e.message); break; }
+      if (pedidas >= 250) { parar = true; break; }   // tope por corrida; la siguiente (en 45 min) sigue
+      try { S.dias[d] = (await bbTsdbDia(d)).map(g => [g.id, g.t, g.st, g.h, g.a, g.hr, g.ar]); pedidas++; sinGuardar++; }
+      catch (e) { errs.push(d + ": " + e.message); parar = true; break; }
+      if (sinGuardar >= 15) await guarda();
     }
-    if (cambio) { try { await redis(["SET", k, JSON.stringify(S)]); } catch (e) {} }
-    for (const d in S.dias) for (const r of S.dias[d]) todo.push({ id: r[0], lg: "lvbp", t: r[1], st: r[2], h: r[3], a: r[4], hr: r[5], ar: r[6], h5: null, a5: null });
-    if (todo.length) BB.g.lvbp = todo.slice();
+    await guarda();
   }
-  BB.fuente.lvbp = "thesportsdb"; BB.err.lvbp = errs.slice(0, 3).join(" · ");
+  let falta = 0;
+  for (const ini in Ss) for (let d = ini + "-10-01"; d <= (+ini + 1) + "-02-10" && d <= hoy; d = bbSum(d, 1)) if (!Ss[ini].dias[d]) falta++;
+  BB.fuente.lvbp = "thesportsdb";
+  BB.err.lvbp = errs.slice(0, 2).join(" · ") + (falta ? (errs.length ? " · " : "") + "faltan " + falta + " días por bajar" : "");
 }
 async function bbLvbp() {
   if (!BB_KEY) return bbLvbpTsdb();
@@ -1463,10 +1478,13 @@ function bbAcierto(pr, g) {
 async function bbCargar() {
   if (BB.ocupado) return; BB.ocupado = true;
   try {
-    try { await bbLvbp(); } catch (e) { BB.err.lvbp = String(e.message || e); }
+    const modela = (lg) => { try { bbModelo(lg); } catch (e) { BB.err[lg] = (BB.err[lg] ? BB.err[lg] + " · " : "") + "modelo: " + e.message; } BB.at = Date.now(); BB.resp = null; };
+    // La LVBP (fuente gratis, lenta) corre aparte para no frenar a la MLB.
+    const lv = bbLvbp().catch(e => { BB.err.lvbp = String(e.message || e); }).then(() => modela("lvbp"));
     try { await bbMlb(); } catch (e) { BB.err.mlb = String(e.message || e); }
-    for (const lg of Object.keys(BB_LIGAS)) { try { bbModelo(lg); } catch (e) { BB.err[lg] = (BB.err[lg] ? BB.err[lg] + " · " : "") + "modelo: " + e.message; } }
-    BB.at = Date.now(); BB.cargado = true; BB.resp = null;
+    modela("mlb"); if (BB.g.lvbp && BB.g.lvbp.length) modela("lvbp");
+    BB.cargado = true;
+    await lv;
   } finally { BB.ocupado = false; }
 }
 async function bbRespuesta() {
