@@ -926,11 +926,12 @@ document.getElementById("bus").oninput=pintar; if(C)cargar();
 // Descarga las temporadas 1 vez cada 12 horas y los partidos de -3 a +4 días cada 30 min (solo cuando alguien abre la pestaña).
 // Nada en vivo: solo pronósticos antes del partido y el resultado final después.
 const FD_KEY = process.env.FOOTBALL_DATA_KEY || "";
-const FUT_COMPS = { CL: "Champions", PL: "Premier League", PD: "LaLiga", SA: "Serie A", BL1: "Bundesliga", FL1: "Ligue 1", DED: "Eredivisie", PPL: "Portugal", BSA: "Brasil", GSL: "Grecia" };
+const FUT_COMPS = { CL: "Champions", PL: "Premier League", PD: "LaLiga", SA: "Serie A", BL1: "Bundesliga", FL1: "Ligue 1", DED: "Eredivisie", PPL: "Portugal", BSA: "Brasil", GSL: "Grecia",
+  CDR: "Copa del Rey", CIT: "Coppa Italia", FAC: "FA Cup", EFL: "Copa de la Liga inglesa", DFB: "Copa de Alemania", CDF: "Copa de Francia" };
 const FUT_FD = ["CL", "PL", "PD", "SA", "BL1", "FL1", "DED", "PPL", "BSA"];   // las que vienen de football-data.org
-const FUT_PRIOR = { PL: 0, PD: -0.08, SA: -0.08, BL1: -0.1, FL1: -0.18, PPL: -0.25, DED: -0.25, BSA: -0.2, GSL: -0.3, OTRO: -0.4 };
+const FUT_PRIOR = { PL: 0, PD: -0.08, SA: -0.08, BL1: -0.1, FL1: -0.18, PPL: -0.25, DED: -0.25, BSA: -0.2, GSL: -0.3, OTRO: -0.4, COPA: -0.5 };   // COPA = equipo de división baja que solo aparece en copa (sin datos)
 const FUT_LR = 0.05, FUT_LR_LIGA = 0.03, FUT_LRC = 0.02;   // probado: en ligas funciona mejor cambiar más despacio; Champions igual
-const FUT = { matches: new Map(), teams: {}, meta: {}, preds: {}, model: null, cargado: false, ocupado: false, winAt: 0, builtAt: 0, err: "" };
+const FUT = { matches: new Map(), teams: {}, full: {}, meta: {}, preds: {}, model: null, cargado: false, ocupado: false, winAt: 0, builtAt: 0, err: "" };
 
 let fdUlt = 0, fdCola = Promise.resolve();
 async function fdReal(path) {
@@ -950,6 +951,7 @@ function futCompacta(m, comp) {
   const ft = (s.regularTime && s.regularTime.home != null) ? s.regularTime : (s.fullTime || {});   // resultado a los 90 minutos
   const h = m.homeTeam || {}, a = m.awayTeam || {};
   if (h.id) FUT.teams[h.id] = h.shortName || h.name || FUT.teams[h.id] || "?";
+  if (h.id && h.name) FUT.full[h.id] = h.name; if (a.id && a.name) FUT.full[a.id] = a.name;
   if (a.id) FUT.teams[a.id] = a.shortName || a.name || FUT.teams[a.id] || "?";
   return { id: m.id, d: m.utcDate, c: comp || (m.competition && m.competition.code), h: h.id, a: a.id, st: m.status, hg: ft.home, ag: ft.away, stg: m.stage || "" };
 }
@@ -959,7 +961,8 @@ async function futCargar() {
   if (FUT.cargado) return;
   FUT.cargado = true;
   try {
-    const [meta, teams, preds] = await Promise.all([futRedis(["GET", "fut:meta"]), futRedis(["GET", "fut:teams"]), futRedis(["GET", "fut:preds"])]);
+    const [meta, teams, preds, full] = await Promise.all([futRedis(["GET", "fut:meta"]), futRedis(["GET", "fut:teams"]), futRedis(["GET", "fut:preds"]), futRedis(["GET", "fut:full"])]);
+    FUT.full = full ? JSON.parse(full) : {};
     FUT.meta = meta ? JSON.parse(meta) : {};
     FUT.teams = teams ? JSON.parse(teams) : {};
     FUT.preds = preds ? JSON.parse(preds) : {};
@@ -1010,6 +1013,7 @@ async function futTemporadas() {
     FUT.meta.at = Date.now(); FUT.builtAt = FUT.meta.at;
     await futRedis(["SET", "fut:meta", JSON.stringify(FUT.meta)]);
     await futRedis(["SET", "fut:teams", JSON.stringify(FUT.teams)]);
+    await futRedis(["SET", "fut:full", JSON.stringify(FUT.full)]);
     futModelo();
   } finally { FUT.ocupado = false; }
 }
@@ -1094,8 +1098,9 @@ async function grVentana(desde, hasta) {
 function futModelo() {
   const todos = [...FUT.matches.values()];
   const pais = {};
-  for (const m of todos) if (m.c !== "CL" && m.h && m.a) { pais[m.h] = pais[m.h] || m.c; pais[m.a] = pais[m.a] || m.c; }
-  const ms = todos.filter(m => m.st === "FINISHED" && m.hg != null && m.ag != null && m.h && m.a).sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : 0));
+  for (const m of todos) if (m.c !== "CL" && !COPAS[m.c] && m.h && m.a) { pais[m.h] = pais[m.h] || m.c; pais[m.a] = pais[m.a] || m.c; }
+  const ms = todos.filter(m => m.st === "FINISHED" && !COPAS[m.c] && m.hg != null && m.ag != null && m.h && m.a)   // las copas no entrenan (así las ligas quedan igual)
+   .sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : 0));
   const ca = { ...FUT_PRIOR }, cd = { ...FUT_PRIOR }, att = {}, dfn = {}, base = {}, ha = {};
   const P = t => pais[t] || "OTRO";
   const ini = t => { if (!(t in att)) { att[t] = ca[P(t)] || 0; dfn[t] = cd[P(t)] || 0; } };
@@ -1198,9 +1203,10 @@ function fxExtra(m) {
 }
 function futPred(m) {
   const M = FUT.model; if (!M) return null;
-  const P = t => M.pais[t] || (m.c !== "CL" ? m.c : "OTRO");
+  const cp = COPAS[m.c], bc = cp ? cp.liga : m.c;   // 🏆 copa: usa la fuerza de liga de cada equipo y la base de goles de su liga
+  const P = t => M.pais[t] || (cp ? (String(t).startsWith("cup:") ? "COPA" : cp.liga) : m.c !== "CL" ? m.c : "OTRO");
   const A = t => (t in M.att ? M.att[t] : (M.ca[P(t)] || 0)), D = t => (t in M.dfn ? M.dfn[t] : (M.cd[P(t)] || 0));
-  const b = m.c in M.base ? M.base[m.c] : Math.log(1.35), h = m.c in M.ha ? M.ha[m.c] : 0.25;
+  const b = bc in M.base ? M.base[bc] : Math.log(1.35), h = bc in M.ha ? M.ha[bc] : 0.25;
   const neutral = m.stg === "FINAL";
   const lh = Math.min(5, Math.exp(b + (neutral ? 0 : h) + A(m.h) - D(m.a))), la = Math.min(5, Math.exp(b + A(m.a) - D(m.h)));
   const [p1, px, p2, ov] = futProbs(lh, la);
@@ -1212,14 +1218,175 @@ function futPred(m) {
   const g = ov >= 0.55 ? "+" : ov <= 0.45 ? "-" : "=";
   const r = n => Math.round(n * 100);
   let x = null; try { x = fxExtra(m); } catch (e) {}
-  return { p: [r(p1), r(px), r(p2)], o: r(ov), k, kp: r(kp), g, x };
+  const u = cp && (String(m.h).startsWith("cup:") || String(m.a).startsWith("cup:")) ? 1 : 0;   // hay un equipo de división baja sin datos
+  return { p: [r(p1), r(px), r(p2)], o: r(ov), k, kp: r(kp), g, x, u };
 }
-function futAcierto(pr, hg, ag) {
+function futAcierto(pr, hg, ag, et) {
   if (!pr || hg == null || ag == null) return null;
+  if (et) return { r: pr.k.includes("X"), g: null };   // copa decidida en prórroga o penales: a los 90' fue empate (los goles de los 90' no se saben)
   const res = hg > ag ? "1" : hg === ag ? "X" : "2";
   return { r: pr.k.includes(res), g: pr.g === "=" ? null : ((hg + ag >= 3) === (pr.g === "+")) };
 }
 function futSumDias(f, n) { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+
+// ===================== 🏆 COPAS (ESPN, sin clave) =====================
+// Copa del Rey, Coppa Italia, FA Cup, Copa de la Liga inglesa, Copa de Alemania y Copa de Francia.
+// Cada equipo de liga usa la fuerza que el bot ya conoce de su liga; los de división baja (sin datos) usan FUT_PRIOR.COPA.
+// Las copas NO entrenan el modelo: los pronósticos de las ligas quedan exactamente igual.
+const COPAS = {
+  CDR: { s: "esp.copa_del_rey", liga: "PD" }, CIT: { s: "ita.coppa_italia", liga: "SA" },
+  FAC: { s: "eng.fa", liga: "PL" }, EFL: { s: "eng.league_cup", liga: "PL" },
+  DFB: { s: "ger.dfb_pokal", liga: "BL1" }, CDF: { s: "fra.coupe_de_france", liga: "FL1" } };
+const CP_PANEL = false;   // ⚠️ se prende después de la prueba (/api/copas)
+const COPA = { win: {}, at: {}, err: {}, map: {}, sinDatos: {}, hist: null, histOcupado: false, histProg: "", prueba: null };
+const CP_QUITA = new Set(["fc", "cf", "ac", "sc", "ss", "as", "afc", "rc", "rcd", "cd", "ud", "sd", "ca", "club", "de", "del", "la", "el", "le", "the", "1", "vfb", "vfl", "tsg", "sv", "fk", "sk", "ogc", "stade", "olympique", "ec", "calcio", "ssc", "bc", "acf", "cfc", "1907", "1909", "1910", "1846", "1901", "1913", "04", "05", "29", "y", "and", "balompie", "football", "futbol", "hotspur"]);
+const CP_ALIAS = { cologne: "koln", munich: "munchen", rennes: "rennais", brest: "brestois", milano: "milan", internazionale: "inter", wolves: "wolverhampton", spurs: "tottenham", man: "manchester", utd: "united", atleti: "atletico", nottm: "nottingham", gladbach: "monchengladbach", mgladbach: "monchengladbach", leverkusen: "leverkusen", hellas: "verona", bilbao: "athletic", betis: "betis", olympiacos: "olympiakos" };
+function cpTok(n) {
+  return String(n || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/ß/g, "ss").replace(/[^a-z0-9 ]/g, " ")
+    .split(/\s+/).filter(Boolean).map(w => CP_ALIAS[w] || w).filter(w => !CP_QUITA.has(w));
+}
+// Busca el equipo de liga que corresponde al nombre de ESPN: todas las palabras del nombre de ESPN deben estar en el nombre del equipo
+function cpMapear(nom, liga) {
+  const k = liga + "|" + nom; if (k in COPA.map) return COPA.map[k];
+  const M = FUT.model, e = [...new Set(cpTok(nom))];
+  let mejor = null, mv = -1, emp = false;
+  if (M && e.length) for (const id in M.pais) {
+    if (M.pais[id] !== liga) continue;
+    let v = -1;   // cada nombre (corto y completo) por separado: el que no tenga palabras sobrantes gana
+    for (const nm of [FUT.teams[id], FUT.full[id]]) { const t = new Set(cpTok(nm)); if (t.size && e.every(w => t.has(w))) v = Math.max(v, 100 - (t.size - e.length)); }
+    if (v < 0) continue;
+    if (v > mv) { mv = v; mejor = id; emp = false; } else if (v === mv && mejor !== id) emp = true;
+  }
+  const r = mejor && !emp ? mejor : null;
+  if (M && M.n > 50) COPA.map[k] = r;
+  return r;
+}
+async function cpEspn(slug, desde, hasta) {
+  const j = await grJson("https://site.api.espn.com/apis/site/v2/sports/soccer/" + slug + "/scoreboard?limit=500&dates=" + desde.replace(/-/g, "") + "-" + hasta.replace(/-/g, ""));
+  const out = [];
+  for (const e of (j.events || [])) {
+    const c = (e.competitions && e.competitions[0]) || {}, cs = c.competitors || [];
+    const H = cs.find(x => x.homeAway === "home"), A = cs.find(x => x.homeAway === "away"); if (!H || !A) continue;
+    const t = (e.status && e.status.type) || (c.status && c.status.type) || {};
+    const nm = String(t.name || "") + " " + String(t.description || "") + " " + String(t.detail || "") + " " + String(t.shortDetail || "");
+    const st = /postpon|cancel|suspend|abandon/i.test(nm) ? "POSTPONED" : t.completed ? "FINISHED" : t.state === "in" ? "IN_PLAY" : "TIMED";
+    const g = x => { const v = x.score && typeof x.score === "object" ? x.score.value : x.score; return v == null || v === "" ? null : +v; };
+    const nom = x => (x.team && (x.team.displayName || x.team.shortDisplayName || x.team.name)) || "?";
+    const et = st === "FINISHED" && (/aet|extra time|penalt|pens\b|final_pen|shootout/i.test(nm) || H.shootoutScore != null || A.shootoutScore != null) ? 1 : 0;
+    out.push({ id: String(e.id), d: e.date, st, hn: nom(H), an: nom(A), hg: g(H), ag: g(A), et, neu: c.neutralSite ? 1 : 0 });
+  }
+  return out;
+}
+function cpPartido(code, x) {
+  const liga = COPAS[code].liga;
+  const id = t => { const r = cpMapear(t, liga); if (r) return r; const k = "cup:" + t; FUT.teams[k] = t; return k; };
+  const fin = x.st === "FINISHED" && x.hg != null && x.ag != null;
+  const m = { id: "cp_" + code + "_" + x.id, d: x.d, c: code, h: id(x.hn), a: id(x.an), st: fin ? "FINISHED" : x.st === "FINISHED" ? "TIMED" : x.st,
+    hg: fin ? x.hg : null, ag: fin ? x.ag : null, stg: x.neu ? "FINAL" : "" };
+  if (fin && x.et) m.et = 1;
+  return m;
+}
+// Ventana de partidos de copa (cada 25 min por copa; si una falla, las demás siguen)
+async function cpVentana(desde, hasta) {
+  const lista = [];
+  for (const code in COPAS) {
+    try {
+      if (!COPA.at[code] || Date.now() - COPA.at[code] > 25 * 60000 || !COPA.win[code]) {
+        COPA.win[code] = (await cpEspn(COPAS[code].s, desde, hasta)).map(x => cpPartido(code, x));
+        COPA.at[code] = Date.now(); COPA.err[code] = "";
+      }
+    } catch (e) { COPA.err[code] = String(e.message || e); }
+    (COPA.win[code] || []).forEach(m => lista.push(m));
+  }
+  return lista;
+}
+
+// 🧪 Prueba con temporadas pasadas: /api/copas
+// Baja las copas desde agosto 2024 (lo que cubren las ligas guardadas) y pronostica cada partido solo con lo que había ANTES.
+async function cpHistorial() {
+  if (COPA.histOcupado) return; COPA.histOcupado = true;
+  try {
+    const H = (await bbLeer("copas-hist")) || { meses: {}, p: {} };
+    const hoy = hoyVE(); let n = 0;
+    const meses = []; for (let d = new Date("2024-08-01T12:00:00Z"); d.toISOString().slice(0, 7) <= hoy.slice(0, 7); d.setUTCMonth(d.getUTCMonth() + 1)) meses.push(d.toISOString().slice(0, 7));
+    for (const code in COPAS) for (const mes of meses) {
+      const k = code + ":" + mes, reciente = mes >= futSumDias(hoy, -40).slice(0, 7);
+      if (H.meses[k] && !reciente) continue;
+      const fin = new Date(mes + "-01T12:00:00Z"); fin.setUTCMonth(fin.getUTCMonth() + 1); fin.setUTCDate(0);
+      COPA.histProg = code + " " + mes;
+      try { const L = await cpEspn(COPAS[code].s, mes + "-01", fin.toISOString().slice(0, 10)); L.forEach(x => { if (x.st === "FINISHED" && x.hg != null) H.p[code + "_" + x.id] = Object.assign({ c: code }, x); }); H.meses[k] = 1; }
+      catch (e) { COPA.err[code] = String(e.message || e); }
+      if (++n % 10 === 0) await bbGuardar("copas-hist", H);
+      await new Promise(r => setTimeout(r, 400));
+    }
+    await bbGuardar("copas-hist", H);
+    COPA.hist = H; COPA.histProg = "listo";
+  } finally { COPA.histOcupado = false; }
+}
+function cpPrueba() {
+  const M = FUT.model; if (!M || !COPA.hist) return null;
+  const cups = Object.values(COPA.hist.p).map(x => cpPartido(x.c, x)).filter(m => m.st === "FINISHED");
+  const liga = [...FUT.matches.values()].filter(m => m.st === "FINISHED" && !COPAS[m.c] && m.hg != null && m.ag != null && m.h && m.a);
+  const todos = liga.map(m => [m, 0]).concat(cups.map(m => [m, 1])).sort((x, y) => (x[0].d < y[0].d ? -1 : x[0].d > y[0].d ? 1 : x[1] - y[1]));
+  const desde = "2024-10-01";   // primeros 2 meses: el modelo todavía está aprendiendo
+  const PRI = [-0.3, -0.5, -0.7, -0.9];
+  const R = {}; const nuevo = () => ({ n: 0, ok: 0, ns: 0, oks: 0, ng: 0, okg: 0 });
+  const suma = (o, pr, m) => { const a = futAcierto(pr, m.hg, m.ag, m.et); if (!a) return; o.n++; if (a.r) o.ok++; if (pr.k.length === 1) { o.ns++; if (a.r) o.oks++; } if (a.g != null) { o.ng++; if (a.g) o.okg++; } };
+  PRI.forEach(p => R[p] = { todas: nuevo(), conocidos: nuevo(), conDivBaja: nuevo(), porCopa: {} });
+  const ligaRef = nuevo();
+  const ca = { ...FUT_PRIOR }, cd = { ...FUT_PRIOR }, att = {}, dfn = {}, base = {}, ha = {};
+  const P = t => M.pais[t] || "OTRO";
+  const ini = t => { if (!(t in att)) { att[t] = ca[P(t)] || 0; dfn[t] = cd[P(t)] || 0; } };
+  const viejo = FUT.model;
+  for (const [m, esC] of todos) {
+    if (m.d.slice(0, 10) >= desde) {
+      if (esC) {
+        for (const p of PRI) {
+          FUT.model = { att, dfn, base, ha, ca: Object.assign({}, ca, { COPA: p }), cd: Object.assign({}, cd, { COPA: p }), pais: M.pais, n: 999 };
+          const pr = futPred(m); if (!pr) continue; pr.x = null;
+          const r = R[p]; suma(r.todas, pr, m); suma(pr.u ? r.conDivBaja : r.conocidos, pr, m);
+          suma(r.porCopa[m.c] = r.porCopa[m.c] || nuevo(), pr, m);
+        }
+        FUT.model = viejo;
+      } else if (m.c !== "CL") {
+        FUT.model = { att, dfn, base, ha, ca, cd, pais: M.pais, n: 999 };
+        const pr = futPred(m); FUT.model = viejo; if (pr) suma(ligaRef, pr, m);
+      }
+    }
+    if (esC) continue;
+    ini(m.h); ini(m.a);
+    if (!(m.c in base)) { base[m.c] = Math.log(1.35); ha[m.c] = 0.25; }
+    const neutral = m.stg === "FINAL";
+    const lh = Math.exp(base[m.c] + (neutral ? 0 : ha[m.c]) + att[m.h] - dfn[m.a]), la = Math.exp(base[m.c] + att[m.a] - dfn[m.h]);
+    const eh = m.hg - lh, ea = m.ag - la;
+    const lr = m.c === "CL" ? FUT_LR : FUT_LR_LIGA;
+    att[m.h] += lr * eh; dfn[m.a] -= lr * eh; att[m.a] += lr * ea; dfn[m.h] -= lr * ea;
+    const ph = P(m.h), pa = P(m.a);
+    ca[ph] += FUT_LRC * eh; cd[pa] -= FUT_LRC * eh; ca[pa] += FUT_LRC * ea; cd[ph] -= FUT_LRC * ea;
+    base[m.c] += 0.005 * (eh + ea) / 2; ha[m.c] += 0.003 * (eh - ea) / 2;
+  }
+  FUT.model = viejo;
+  const pc = o => Object.assign({}, o, { pct: o.n ? Math.round(o.ok / o.n * 1000) / 10 : null, pctSeguro: o.ns ? Math.round(o.oks / o.ns * 1000) / 10 : null, pctGoles: o.ng ? Math.round(o.okg / o.ng * 1000) / 10 : null });
+  const out = { ligasMismoPeriodo: pc(ligaRef), prior: {} };
+  for (const p of PRI) { const r = R[p]; out.prior[p] = { todas: pc(r.todas), conocidos: pc(r.conocidos), conDivBaja: pc(r.conDivBaja), porCopa: Object.fromEntries(Object.entries(r.porCopa).map(([k, v]) => [k, pc(v)])) }; }
+  // Revisión de nombres: cuáles se unieron con un equipo de liga y cuáles quedaron como "división baja"
+  const un = {}, sin = {};
+  for (const x of Object.values(COPA.hist.p)) for (const nm of [x.hn, x.an]) {
+    const r = cpMapear(nm, COPAS[x.c].liga), k = x.c + " · " + nm;
+    if (r) un[k] = FUT.full[r] || FUT.teams[r]; else sin[k] = (sin[k] || 0) + 1;
+  }
+  out.partidosCopa = cups.length; out.unidos = un;
+  out.sinDatosMasVistos = Object.entries(sin).sort((a, b) => b[1] - a[1]).slice(0, 60);
+  return out;
+}
+async function cpRespuesta() {
+  await futCargar();
+  if (!FUT.model || FUT.model.n < 50) return { ok: false, motivo: "El modelo de fútbol todavía se está preparando. Abre la pestaña ⚽ y vuelve a intentar en unos minutos." };
+  if (!COPA.hist) COPA.hist = await bbLeer("copas-hist");
+  if ((!COPA.hist || COPA.histProg !== "listo") && !COPA.histOcupado) cpHistorial().catch(e => { COPA.histProg = "error: " + (e.message || e); });
+  if (COPA.histOcupado) return { ok: true, preparando: true, progreso: COPA.histProg, errores: COPA.err, nota: "Bajando las copas de ESPN. Vuelve a abrir este link en 2 o 3 minutos." };
+  return Object.assign({ ok: true, errores: COPA.err }, cpPrueba() || {});
+}
 
 // Partidos de 3 días atrás a 4 días adelante (1 sola consulta)
 async function futVentana() {
@@ -1237,6 +1404,9 @@ async function futVentana() {
       FUT.matches.set(c.id, c); lista.push(c);
     }
   } catch (e) { GR.err = String(e.message || e); const v = (FUT.win || []).filter(m => m.c === "GSL"); v.forEach(c => lista.push(c)); }
+  if (CP_PANEL) try {   // 🏆 copas (ESPN): si fallan, las ligas siguen igual
+    for (const c of await cpVentana(futSumDias(hoy, -3), futSumDias(hoy, 4))) { FUT.matches.set(c.id, c); lista.push(c); }
+  } catch (e) {}
   for (const m of (j.matches || [])) {
     const comp = m.competition && m.competition.code;
     if (!FUT_COMPS[comp]) continue;
@@ -1250,7 +1420,7 @@ async function futVentana() {
   for (const m of lista) {
     const empezo = new Date(m.d).getTime() <= ahora || !/^(SCHEDULED|TIMED)$/.test(m.st);
     if (!empezo) { const p = futPred(m); if (p) FUT.preds[m.id] = Object.assign(p, { t: m.d }); }   // se congela al empezar el partido
-    if (m.st === "FINISHED" && FUT.preds[m.id]) FUT.preds[m.id].res = [m.hg, m.ag];
+    if (m.st === "FINISHED" && FUT.preds[m.id]) { FUT.preds[m.id].res = [m.hg, m.ag]; if (m.et) FUT.preds[m.id].et = 1; }
   }
   for (const id in FUT.preds) if (ahora - new Date(FUT.preds[id].t).getTime() > 10 * 86400000) delete FUT.preds[id];
   FUT.win = lista; FUT.winAt = ahora;
@@ -1269,14 +1439,14 @@ async function futRespuesta() {
   const T = id => FUT.teams[id] || "?";
   const partidos = FUT.win.map(m => {
     const pr = FUT.preds[m.id] || null;
-    return { id: m.id, c: m.c, t: m.d, st: m.st, h: T(m.h), a: T(m.a), pr: pr ? { p: pr.p, o: pr.o, k: pr.k, kp: pr.kp, g: pr.g, x: pr.x || null } : null,
-      res: m.st === "FINISHED" ? [m.hg, m.ag] : null, ac: m.st === "FINISHED" ? futAcierto(pr, m.hg, m.ag) : null };
+    return { id: m.id, c: m.c, t: m.d, st: m.st, h: T(m.h), a: T(m.a), pr: pr ? { p: pr.p, o: pr.o, k: pr.k, kp: pr.kp, g: pr.g, x: pr.x || null, u: pr.u || 0 } : null,
+      res: m.st === "FINISHED" ? [m.hg, m.ag] : null, et: m.et || 0, ac: m.st === "FINISHED" ? futAcierto(pr, m.hg, m.ag, m.et) : null };
   }).sort((x, y) => (x.t < y.t ? -1 : x.t > y.t ? 1 : 0));
   // Cuántas acertó el bot en los últimos 7 días (pronóstico hecho antes del partido)
   let n = 0, ok = 0, ns = 0, oks = 0, ng = 0, okg = 0;
   for (const id in FUT.preds) {
     const p = FUT.preds[id]; if (!p.res || Date.now() - new Date(p.t).getTime() > 7 * 86400000) continue;
-    const a = futAcierto(p, p.res[0], p.res[1]); n++; if (a.r) ok++;
+    const a = futAcierto(p, p.res[0], p.res[1], p.et); n++; if (a.r) ok++;
     if (p.k.length === 1) { ns++; if (a.r) oks++; }
     if (a.g != null) { ng++; if (a.g) okg++; }
   }
@@ -1637,6 +1807,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/nba") { try { return enviar(res, 200, await bbRespuesta("nba")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/hockey") { try { return enviar(res, 200, await bbRespuesta("hockey")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/beisbol") { try { return enviar(res, 200, await bbRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
+    if (u.pathname === "/api/copas") { try { return enviar(res, 200, await cpRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/futbol") { try { return enviar(res, 200, await futRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
     if (u.pathname === "/api/historial/estado") return enviar(res, 200, { ok: true, corriendo: HIST.corriendo, hechos: HIST.hechos, faltan: HIST.faltan, errores: HIST.errores, ultimo: HIST.ultimo });
     if (u.pathname === "/admin") return enviar(res, 200, ADMIN_HTML, "text/html; charset=utf-8");
@@ -1719,4 +1890,4 @@ if (require.main === module) {
   if (FD_KEY) { setTimeout(() => futTalVez().catch(() => {}), 90000); setInterval(() => futTalVez().catch(() => {}), 3 * 3600000); }
 }
 
-module.exports = { BB, bbNhl, bbNba, BB_PAR, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
+module.exports = { FUT, COPA, COPAS, cpMapear, cpPrueba, cpPartido, cpEspn, cpRespuesta, futModelo, futPred, futAcierto, BB, bbNhl, bbNba, BB_PAR, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
