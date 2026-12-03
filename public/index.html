@@ -747,6 +747,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 .sgp .pq.up{border:1px solid rgba(45,255,138,.6)} .sgp .pq.up small{color:#2dff8a;font-weight:800}
 .sgp .pq.dn{border:1px solid rgba(255,90,90,.55)} .sgp .pq.dn small{color:#ff7a7a;font-weight:800}
 .sgp .pq .e{font-size:17px}
+.sgr.sggu{border-color:rgba(255,210,63,.7);background:rgba(255,210,63,.07)}.sgtg{color:#ffd23f;font-size:.8em;font-weight:700}
 .sgg{margin:12px 0 4px;padding:10px 12px;border-radius:14px;border:1px dashed rgba(255,210,63,.65);background:rgba(255,210,63,.07)}
 .sgg .h{display:flex;justify-content:space-between;align-items:center;font:800 13px Orbitron,sans-serif;color:#ffd23f;letter-spacing:.06em}
 .sgg .h small{font:600 12px Rajdhani,sans-serif;color:#c9d6ee;letter-spacing:0}
@@ -1221,7 +1222,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612031510";
+const BUILD="202612031620";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2689,7 +2690,7 @@ function senalSelva(l,st){
    (probado 3 años: Activo +40 y Inter +87 aciertos en la Señal). Se le restan 12 puntos, solo al último que salió. */
 /* 🔀 Guácharo ⇄ Chaima (probado 1 año, las dos mitades): los que ya salieron HOY en la hermana salen ~25% menos. Se resta a todos los del día. */
 const HERMANA={activo:"inter",inter:"activo",guacharo:"chaima",chaima:"guacharo"}, HERM_DIA={guacharo:1,chaima:1};
-/* 3-dic-2026: castigo −12 de la lotería hermana quitado otra vez a pedido. Para volver: borrar el "return null;" */
+/* 3-dic-2026: castigo −12 de la lotería hermana quitado a pedido (Activo⇄Inter, Guácharo⇄Chaima). Para volver: borrar el "return null;" */
 function otroPen(l,st){ return null; try{ const o=HERMANA[l.id]; if(!o) return null; const td=today(), so=ST.lots[o], it=so&&so.dia&&so.dia.fecha===td?(so.dia.items||[]):[]; if(!it.length) return null;
   const m=h=>{ const [a,b]=String(h).split(":").map(Number); return a*60+(b||0); }, mi=st&&st.dia&&st.dia.fecha===td?(st.dia.items||[]):[];
   const lim=mi.length?m(mi[mi.length-1].hora)+60:m(it[it.length-1].hora)+1, ok=it.filter(x=>m(x.hora)<lim);
@@ -2698,7 +2699,7 @@ function otroPen(l,st){ return null; try{ const o=HERMANA[l.id]; if(!o) return n
 /* 1-dic-2026: Señal equilibrada por cantidad de animales (probado 3 años): 38 animales→8, Chaima 57→10, Guácharo 77→16, Selva 101→16 */
 /* 2-dic-2026: la Guía ya no suma puntos en la Señal de Activo, Granjita e Inter (probado 3 años: Granjita +42, Activo +13, Inter +5).
    La Guía se ve aparte en el cuadro "📖 De la Guía". Para volver a como estaba: poner 2 en esas tres. */
-/* 3-dic-2026: a pedido, la Guía suma +2 en todas (×2 en la guía = +4). Para quitarla en Activo/Granjita/Inter: T={activo:0,granjita:0,inter:0} */ function GUIA_PT(l){ const T={}; return l&&T[l.id]!=null?T[l.id]:2; }   /* dentro de la función: se puede usar desde el arranque */
+/* 3-dic-2026: como de 10 a 12: la Guía no suma en Activo, Granjita, Inter y Ruleta (se ve en su cuadro); en las demás +2 */ function GUIA_PT(l){ const T={activo:0,granjita:0,inter:0,ruleta:0}; return l&&T[l.id]!=null?T[l.id]:2; }   /* dentro de la función: se puede usar desde el arranque */
 function SG_N(l){ return l&&(l.id==="guacharo"||l.id==="monje")?16:l&&l.id==="selva"?16:l&&l.id==="chaima"?10:8; }
 /* 🔗 2-dic-2026: parejas de 8 años (tabla del servidor /api/parejas). En Activo y Granjita se resta −2 al animal que casi nunca
    sale después del último (menos del 70% de lo normal). Probado 8 años: Granjita +86, Activo +11. En Inter se quitó "✓ Salió… tras el"
@@ -2708,7 +2709,7 @@ function parTabla(l){ try{ const W=window.__PAR||(window.__PAR={}); let c=W[l.id
     if(Date.now()-(c.t||0)>20*3600000&&!c.pide&&typeof API_URL!=="undefined"&&API_URL){ c.pide=1;
       fetch(API_URL+"/api/parejas?lot="+l.id).then(r=>r.json()).then(j=>{ if(j&&j.ok&&j.n>2000){ const v={t:Date.now(),d:{N:j.N,T:j.T,n:j.n}}; W[l.id]=v; try{ localStorage.setItem("bot-par-"+l.id,JSON.stringify(v)); }catch(e){} } }).catch(()=>{}).finally(()=>{ if(W[l.id]) W[l.id].pide=0; }); }
     return c.d||null; }catch(e){ return null; } }
-function PAR_ON(l){ return !!l&&(l.id==="activo"||l.id==="granjita"); }
+function PAR_ON(l){ return !!l&&(l.id==="activo"||l.id==="granjita"||l.id==="inter"||l.id==="ruleta"); }   /* 3-dic-2026: Inter y Ruleta con las mismas herramientas que Activo */
 function senalCalc0(l,st,last,P){
   const PENS=otroPen(l,st), PEN=PENS?new Set(PENS.split(",")):null, PENL=PEN?((LOTS.find(x=>x.id===HERMANA[l.id])||{}).name||""):"";
   if(l.id==="selva") return senalSelva(l,st);
@@ -2723,7 +2724,7 @@ function senalCalc0(l,st,last,P){
     if(tb&&tb.N&&tb.N[last]){ const tt=tb.T[last]||{}, e=tb.N[last]/NA; parL=n=>({L:((tt[n]||0)+5)/(e+5),c:tt[n]||0,e,a:"8 años"}); }
     else if(acT){ parL=n=>({L:((ac[n]||0)+5)/(acEsp+5),c:ac[n]||0,e:acEsp,a:"1 año"}); } }
   /* ✓ parejas fuertes: con la tabla de 8 años del servidor si ya la tiene el teléfono (si no, el año del teléfono) */
-  let acM=ac, acE=acEsp, acTag=""; if(l.id!=="inter"&&last){ const tb8=parTabla(l); if(tb8&&tb8.N&&tb8.N[last]>=100){ acM=tb8.T[last]||{}; acE=tb8.N[last]/l.order.length; acTag="8 años · "; } }
+  let acM=ac, acE=acEsp, acTag=""; if(last){ const tb8=parTabla(l); if(tb8&&tb8.N&&tb8.N[last]>=100){ acM=tb8.T[last]||{}; acE=tb8.N[last]/l.order.length; acTag="8 años · "; } }
   const out=l.order.map(n=>{
     const f=[]; let sc=0;
     (PH.get(n)||[]).slice(0,2).forEach(([t,c,p])=>{ f.push([t.replace("🔍 Patrón:","🔍 Patrón confirmado")+p,2]); sc+=2; });
@@ -2732,21 +2733,38 @@ function senalCalc0(l,st,last,P){
     if(on("vol")&&v){ f.push(["⇄ Volteo de "+P.vadd.get(n),2]); sc+=2; }
     if(on("vf")&&vf&&vf.nums.includes(n)){ f.push([(vf.cls==="vff"?"🐾 Felino (salió veneno)":"☠ Veneno (salió felino)"),2]); sc+=2; }
     const r=top.indexOf(n);
-    if(on("sal")&&r>=0){ const p=r<3?3:2; /* 3-dic-2026 a pedido: salidor igual en todas (+3 los 3 primeros, +2 los demás) */ f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
+    if(on("sal")&&r>=0){ const p=r<3?1.5:1; /* salidor a la mitad: probado 3 años, casi no ayuda (como de 10 a 12) */ f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
     if(parL&&n!==last){ const z=parL(n); if(z.L<=0.7){ f.push(["↘ Casi no sale tras el "+last+" ("+z.a+": "+z.c+" veces, lo normal "+Math.round(z.e)+")",-2]); sc-=2; } }
-    if(on("ac")&&l.id!=="inter"&&acM[n]){ const q=acE>=2?acM[n]/acE:0, p=acE>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(acM[n],3);
+    if(on("ac")&&acM[n]){ const q=acE>=2?acM[n]/acE:0, p=acE>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(acM[n],3);
       if(p){ f.push(["✓ Salió "+acM[n]+(acM[n]===1?" vez":" veces")+" tras el "+last+(acE>=2?" ("+acTag+"lo normal: "+Math.round(acE)+")":""),p]); sc+=p; } }
     if(PEN&&PEN.has(n)){ f.push([HERM_DIA[l.id]?"🔀 Ya salió hoy en "+PENL+": casi no se repite el mismo día":"🔀 Acaba de salir en "+PENL+": casi nunca se repite enseguida",-12]); sc-=12; }
     /* 🎰 Tablero (probado 2022-2026): lo pegado al último que salió sale un poco menos, lo lejano un poco más. Solo loterías de 38 */
-    /* 3-dic-2026: tablero quitado en todas a pedido. Para volver: borrar "false&&" */ if(false&&l.roulette&&last&&last!=="0"&&last!=="00"&&n!=="0"&&n!=="00"){ const P2=k=>[Math.ceil(+k/3)-1,(+k-1)%3], p=P2(last), q=P2(n), d=Math.max(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]));
+    /* 🎰 tablero puesto otra vez (como de 10 a 12) */ if(l.roulette&&last&&last!=="0"&&last!=="00"&&n!=="0"&&n!=="00"){ const P2=k=>[Math.ceil(+k/3)-1,(+k-1)%3], p=P2(last), q=P2(n), d=Math.max(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]));
       if(d===1){ f.push(["🎰 Pegado al "+last+" en el tablero",-1]); sc-=1; } else if(d>=7){ f.push(["🎰 Lejos del "+last+" en el tablero",1]); sc+=1; } else if(d>=4){ f.push(["🎰 Medio lejos del "+last+" en el tablero",0.5]); sc+=0.5; } }
     const lv=jLevel(st,n);
     { let cy=null; try{ cy=cycInfo(l,st,n); }catch(e){} if(cy){ const cp=cy.lab.startsWith("🔒")?cy.p:cy.p*2; /* ciclo ×2 en la señal: probado 3 años, mejora las 5 loterías */ f.push([cy.lab,cp]); sc+=cp; } }
     if(on("jaula")&&lv){ f.push(["🔒 "+(lv===2?"Jaula fuerte":"Jaula")+" "+daysSince(st.last[n])+"d",-3]); sc-=3; }
     return {n,sc,f};
-  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc||l.order.indexOf(a.n)-l.order.indexOf(b.n)).slice(0,SG_N(l));
-  out.forEach(x=>x.lv=x.sc>=9?5:x.sc>=7?4:x.sc>=5?3:x.sc>=3?2:1);
-  return out;
+  });
+  const POS=out.filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc||l.order.indexOf(a.n)-l.order.indexOf(b.n));
+  const R=NUEVE(l)&&!window.__ALL?nueveArmar(l,st,last,P,out,POS,PEN):POS.slice(0,window.__ALL?999:SG_N(l));
+  R.forEach(x=>x.lv=x.sc>=9?5:x.sc>=7?4:x.sc>=5?3:x.sc>=3?2:1);
+  return R;
+}
+/* 🎯 3-dic-2026: Señal de 9 en Activo, Granjita, Inter y Ruleta: los 5 más fuertes + hasta 4 de la guía pegados (📖).
+   Los de la guía que ya están en la Señal ocupan su puesto; los que están en jaula no entran y la Señal mete otro fuerte para llegar a 9.
+   Para volver atrás: NUEVE devuelve false (y vuelve la Señal de 8 con su cuadro de la guía). */
+function NUEVE(l){ return !!l&&(l.id==="activo"||l.id==="granjita"||l.id==="inter"||l.id==="ruleta"); }
+function nueveArmar(l,st,last,P,ALL,POS,PEN){
+  const G=(P&&P.now?[...P.now.keys()]:[]).filter(n=>n!==last&&l.A[n]&&!jLevel(st,n)&&!(PEN&&PEN.has(n)));
+  const by=n=>ALL.find(o=>o.n===n)||{n,sc:0,f:[]};
+  let K=5, gui=[];
+  for(;;){ const top=POS.slice(0,K).map(o=>o.n), dentro=G.filter(n=>top.includes(n)).length;
+    gui=G.filter(n=>!top.includes(n)).map(by).sort((a,b)=>b.sc-a.sc||l.order.indexOf(a.n)-l.order.indexOf(b.n)).slice(0,Math.max(0,4-dentro));
+    if(K+gui.length>=9||K>=POS.length) break; K++; }
+  const R=POS.slice(0,K); R.forEach(o=>{ if(G.includes(o.n)) o.gd=1; });
+  gui.forEach(o=>{ const c=P.now.get(o.n)||0; o.gu=1; o.f=[["📖 De la guía del "+last+(c>1?" (×"+c+")":""),0]].concat(o.f||[]); R.push(o); });
+  return R;
 }
 function SG_TXT(){ return ["","Débil","Baja","Media","Alta","Muy alta"]; }
 /* ===== 🎯 Pronóstico del próximo sorteo: 3 animales con el porqué ===== */
@@ -2834,7 +2852,7 @@ document.addEventListener("click",e=>{
    Probado 3 años: sale más que el azar (×1,11 a ×1,23) pero menos que los 7 de la Señal, por eso va aparte. */
 function hoySalieron(st){ const td=today(), s=new Set(); try{ if(st.hoy&&st.hoy.fecha===td) (st.hist||[]).slice(st.hoy.ini).forEach(n=>s.add(n)); if(st.dia&&st.dia.fecha===td) (st.dia.items||[]).forEach(x=>s.add(x.num)); }catch(e){} return s; }
 /* 2-dic-2026: el ⭐ Extra se cambió por el cuadro "📖 De la Guía": combinaciones del que salió que no entraron en la Señal (la Señal no cambia) */
-function guiaFuera(l,last,P,R,st){ try{ const sg=new Set((R||[]).map(r=>r.n)); const out=[]; st=st||S();
+function guiaFuera(l,last,P,R,st){ try{ if(NUEVE(l)) return []; const sg=new Set((R||[]).map(r=>r.n)); const out=[]; st=st||S();
   (P&&P.now?[...P.now.entries()]:[]).forEach(([n,c])=>{ if(n!==last&&l.A[n]&&!sg.has(n)&&!jLevel(st,n)) out.push({n,c}); });   /* máximo 3 y sin los que están en jaula */
   return out.sort((a,b)=>b.c-a.c||l.order.indexOf(a.n)-l.order.indexOf(b.n)).slice(0,3); }catch(e){ return []; } }
 function extraEstrella(l,st,last,P,R){ try{ if(!l.roulette||!R||!R.length) return null; const sg=new Set(R.map(r=>r.n));
@@ -2852,8 +2870,8 @@ function senalHtml(l,st,last,P){
   const cfg=`<div class="sgcfg" hidden>${SG_DATOS().map(([k,t])=>`<label><input type="checkbox" data-k="${k}" ${off.includes(k)?"":"checked"}> ${t}</label>`).join("")}</div>`;
   if(!R.length) return `<div class="senal"><div class="sgh"><span>📡 Señal</span></div><p class="note" style="margin:6px 0 0">No hay datos suficientes para dar una señal todavía.</p></div>`;
   return `<div class="senal"><div class="sgh"><span>📡 Señal</span><small>tras ${l.A[last][1]} ${last}${horaSalio(st)}</small></div>
-    ${HW==="slow"?HSLOW:""}<div class="sgsub">${l.id==="selva"?"Los "+SG_N(l)+" que están en su punto: llevan cerca de 150 sorteos sin salir (unos 11 días). En Selva Plus casi no repiten en 2 días y estos salen más.":"Los "+SG_N(l)+" con más puntos juntando todos los datos. Toca uno para ver por qué."}</div>
-    ${R.map((x,i)=>`<div class="sgr${i===0?" top":""}"><div class="sgl"><span class="ri">${i+1}</span><span class="re">${l.A[x.n][1]}</span><div class="rn"><b>${x.n}</b> ${esc(l.A[x.n][0])}</div><div><div class="sgb">${[1,2,3,4,5].map(k=>`<i class="${k<=x.lv?"on":""}" style="height:${4+k*3}px"></i>`).join("")}</div><div class="sgt">${SG_TXT()[x.lv]}</div></div></div>
+    ${HW==="slow"?HSLOW:""}<div class="sgsub">${l.id==="selva"?"Los "+SG_N(l)+" que están en su punto: llevan cerca de 150 sorteos sin salir (unos 11 días). En Selva Plus casi no repiten en 2 días y estos salen más.":(NUEVE(l)?"Los "+R.filter(x=>!x.gu).length+" con más puntos y, pegados, los de la guía que están en su momento (📖). Siempre 9. Toca uno para ver por qué.":"Los "+SG_N(l)+" con más puntos juntando todos los datos. Toca uno para ver por qué.")}</div>
+    ${R.map((x,i)=>`<div class="sgr${i===0?" top":""}${x.gu?" sggu":""}"><div class="sgl"><span class="ri">${i+1}</span><span class="re">${l.A[x.n][1]}</span><div class="rn"><b>${x.n}</b> ${esc(l.A[x.n][0])}${x.gu||x.gd?' <span class="sgtg">📖 guía</span>':""}</div><div><div class="sgb">${[1,2,3,4,5].map(k=>`<i class="${k<=x.lv?"on":""}" style="height:${4+k*3}px"></i>`).join("")}</div><div class="sgt">${SG_TXT()[x.lv]}</div></div></div>
       <div class="sgd">${x.f.map(([t,p])=>`<div class="sgf"><span>${t}</span><span class="b"><i style="width:${Math.min(100,Math.abs(p)*25)}%${p<0?";background:#ff3b5c":""}"></i></span><span class="v">${p>0?"+"+p:p}</span></div>`).join("")}</div></div>`).join("")}
     ${(()=>{ const tb=parTabla(l); if(!tb||!tb.N||!tb.N[last]) return ""; const tt=tb.T[last]||{}, e=tb.N[last]/l.order.length;
       const L=l.order.filter(n=>n!==last).map(n=>({n,c:tt[n]||0,q:(tt[n]||0)/e})); const up=L.slice().sort((a,b)=>b.c-a.c).slice(0,5), dn=L.slice().sort((a,b)=>a.c-b.c).slice(0,5);
@@ -2872,7 +2890,7 @@ document.addEventListener("click",e=>{
   const l=L(), st=S(), g=GD(), h=st.hist, last=h[h.length-1]; if(last==null) return;
   const P0=predict(g,last,h[h.length-2]), R=senalCalc(l,st,last,P0), GF=guiaFuera(l,last,P0,R,st);
   const xt=GF.length?"\n\n📖 *De la Guía* (fuera de la Señal): "+GF.map(g=>l.A[g.n][1]+" "+g.n+" "+l.A[g.n][0]+(g.c>1?" ×"+g.c:"")).join(", "):"";
-  copyTxt("📡 *Señal · "+l.name+"*\nSalió: "+l.A[last][1]+" "+last+" "+l.A[last][0]+horaSalio(st)+"\n\n"+R.map((x,i)=>(i+1)+". "+l.A[x.n][1]+" "+x.n+" "+l.A[x.n][0]+" — "+SG_TXT()[x.lv]).join("\n")+xt+ventanaTxt(st)+FOOTER,b,"⧉ Copiar señal");
+  copyTxt("📡 *Señal · "+l.name+"*\nSalió: "+l.A[last][1]+" "+last+" "+l.A[last][0]+horaSalio(st)+"\n\n"+R.map((x,i)=>(i+1)+". "+l.A[x.n][1]+" "+x.n+" "+l.A[x.n][0]+" — "+SG_TXT()[x.lv]+(x.gu||x.gd?" 📖":"")).join("\n")+(NUEVE(l)&&R.some(x=>x.gu||x.gd)?"\n📖 = de la guía":"")+xt+ventanaTxt(st)+FOOTER,b,"⧉ Copiar señal");
 });
 document.addEventListener("change",e=>{
   const i=e.target.closest(".sgcfg input"); if(!i) return;
