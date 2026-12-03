@@ -1221,7 +1221,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612031445";
+const BUILD="202612031510";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -3570,7 +3570,7 @@ document.addEventListener("click",e=>{
   const GL={"+":"Más de 2,5 goles","-":"Menos de 2,5 goles","=":"Goles parejos"};
 
   /* 🎨 Diseño nuevo del panel de fútbol (escudos con iniciales, barras, jugada estrella) */
-  const CCOL={CL:"#3b82f6",PL:"#8b5cf6",PD:"#ef4444",SA:"#2563eb",BL1:"#dc2626",FL1:"#0ea5e9",DED:"#f97316",PPL:"#16a34a",BSA:"#eab308",GSL:"#0d5eaf"};
+  const CCOL={CL:"#3b82f6",PL:"#8b5cf6",PD:"#ef4444",SA:"#2563eb",BL1:"#dc2626",FL1:"#0ea5e9",DED:"#f97316",PPL:"#16a34a",BSA:"#eab308",GSL:"#0d5eaf",CDR:"#b91c1c",CIT:"#1d4ed8",FAC:"#7c3aed",EFL:"#0f766e",DFB:"#b45309",CDF:"#1e40af"};
   const QUITA=/^(fc|cf|ac|sc|ss|as|afc|rc|rcd|cd|ud|sd|ca|club|sporting|real|de|del|la|el|1\.|vfb|vfl|tsg|sv|fk|sk|ogc|stade|olympique|ec|se|cr|sl|sc|us|ssc|bv|psv)$/i;
   function sigla(n){ const w=String(n||"").replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(Boolean); const k=w.filter(x=>!QUITA.test(x)); const t=(k[0]||w[0]||"?");
     return (t.length>=3?t.slice(0,3):(w[0]||t).length>=3?w[0].slice(0,3):(t+(k[1]||w[1]||"")).slice(0,3)).toUpperCase(); }
@@ -3588,6 +3588,7 @@ document.addEventListener("click",e=>{
       let h=`<div class="fres${cls}">${escu(p.h,1)}<b class="fsc">${p.res[0]}-${p.res[1]}</b>${escu(p.a,1)}<div class="frn"><span>${esc(p.h)} – ${esc(p.a)}</span><small>${nomC(p.c)}</small></div>`;
       h+=p.ac?(p.ac.r?`<span class="fok">✅ ¡ACERTÓ!</span>`:medio?`<span class="fmed">⚽ ¡Acertó la ${pr.g==="+"?"alta":"baja"}!</span>`:`<span class="fno">❌ Falló</span>`):`<span class="fsin">Sin pronóstico</span>`;
       h+=`</div>`;
+      if(p.et) h+=`<div class="fdij">🏆 Se definió en prórroga o penales: a los 90' fue empate (eso es lo que cuenta).</div>`;
       if(pr&&p.ac) h+=`<div class="fdij">El bot dijo ${seguro?"⭐":"🛡️"} ${tx(pr,p)} ${pr.kp}% ${p.ac.r?"✓":"✗"}${p.ac.g==null?"":` · ⚽ ${GL[pr.g]} ${p.ac.g?"✓":"✗"}`}</div>`;
       return h;
     }
@@ -3602,6 +3603,7 @@ document.addEventListener("click",e=>{
     { const se=sinEmp(pr,p); if(se) h+=`<span class="t4">🤝 Empate no hay: ${esc(se.eq)} ${se.pc}%</span>`; }
     if(ov!=null&&pr.g!=="=") h+=`<span class="t3">⚽ ${pr.g==="+"?"Alta: más de 2,5 goles":"Baja: menos de 2,5 goles"} · ${pr.g==="+"?ov:100-ov}%</span>`;
     h+=`</div>`;
+    if(pr.u) h+=`<div class="fnt">🏆 Juega un equipo de división baja: el bot no tiene sus datos, este pronóstico es menos seguro.</div>`;
     /* 📊 Tarjetas · Córners · Faltas (solo ligas con esos datos) */
     if(pr.x&&(pr.x.tj||pr.x.co||pr.x.fa)){
       const lin=v=>(v.l[0]==="+"?"Más de ":"Menos de ")+v.l.slice(1).replace(".",",");
