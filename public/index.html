@@ -1208,7 +1208,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612021610";
+const BUILD="202612022350";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2685,6 +2685,15 @@ function otroPen(l,st){ try{ const o=HERMANA[l.id]; if(!o) return null; const td
    La Guía se ve aparte en el cuadro "📖 De la Guía". Para volver a como estaba: poner 2 en esas tres. */
 function GUIA_PT(l){ const T={activo:0,granjita:0,inter:0}; return l&&T[l.id]!=null?T[l.id]:2; }   /* dentro de la función: se puede usar desde el arranque */
 function SG_N(l){ return l&&(l.id==="guacharo"||l.id==="monje")?16:l&&l.id==="selva"?16:l&&l.id==="chaima"?10:8; }
+/* 🔗 2-dic-2026: parejas de 8 años (tabla del servidor /api/parejas). En Activo y Granjita se resta −2 al animal que casi nunca
+   sale después del último (menos del 70% de lo normal). Probado 8 años: Granjita +86, Activo +11. En Inter se quitó "✓ Salió… tras el"
+   (probado: +93). Todo dentro de funciones para poder usarse desde el arranque. Para volver atrás: PAR_LOTS vacío y quitar l.id!=="inter". */
+function parTabla(l){ try{ const W=window.__PAR||(window.__PAR={}); let c=W[l.id];
+    if(!c){ try{ c=JSON.parse(localStorage.getItem("bot-par-"+l.id)||"null"); }catch(e){ c=null; } W[l.id]=c||{t:0,d:null}; c=W[l.id]; }
+    if(Date.now()-(c.t||0)>20*3600000&&!c.pide&&typeof API_URL!=="undefined"&&API_URL){ c.pide=1;
+      fetch(API_URL+"/api/parejas?lot="+l.id).then(r=>r.json()).then(j=>{ if(j&&j.ok&&j.n>2000){ const v={t:Date.now(),d:{N:j.N,T:j.T,n:j.n}}; W[l.id]=v; try{ localStorage.setItem("bot-par-"+l.id,JSON.stringify(v)); }catch(e){} } }).catch(()=>{}).finally(()=>{ if(W[l.id]) W[l.id].pide=0; }); }
+    return c.d||null; }catch(e){ return null; } }
+function PAR_ON(l){ return !!l&&(l.id==="activo"||l.id==="granjita"); }
 function senalCalc0(l,st,last,P){
   const PENS=otroPen(l,st), PEN=PENS?new Set(PENS.split(",")):null, PENL=PEN?((LOTS.find(x=>x.id===HERMANA[l.id])||{}).name||""):"";
   if(l.id==="selva") return senalSelva(l,st);
@@ -2695,6 +2704,9 @@ function senalCalc0(l,st,last,P){
   for(let i=0;i<H.length-1;i++) if(H[i]===last){ ac[H[i+1]]=(ac[H[i+1]]||0)+1; acT++; }
   const acEsp=acT/l.order.length;
   const vf=vfInfo(last); let PH=new Map(); try{ PH=patHits(l,st,last); }catch(e){}
+  let parL=null; if(PAR_ON(l)&&last){ const tb=parTabla(l), NA=l.order.length;
+    if(tb&&tb.N&&tb.N[last]){ const tt=tb.T[last]||{}, e=tb.N[last]/NA; parL=n=>({L:((tt[n]||0)+5)/(e+5),c:tt[n]||0,e,a:"8 años"}); }
+    else if(acT){ parL=n=>({L:((ac[n]||0)+5)/(acEsp+5),c:ac[n]||0,e:acEsp,a:"1 año"}); } }
   const out=l.order.map(n=>{
     const f=[]; let sc=0;
     (PH.get(n)||[]).slice(0,2).forEach(([t,c,p])=>{ f.push([t.replace("🔍 Patrón:","🔍 Patrón confirmado")+p,2]); sc+=2; });
@@ -2704,7 +2716,8 @@ function senalCalc0(l,st,last,P){
     if(on("vf")&&vf&&vf.nums.includes(n)){ f.push([(vf.cls==="vff"?"🐾 Felino (salió veneno)":"☠ Veneno (salió felino)"),2]); sc+=2; }
     const r=top.indexOf(n);
     if(on("sal")&&r>=0){ const p=r<3?1.5:1; /* salidor a la mitad: probado 3 años, casi no ayuda */ f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
-    if(on("ac")&&ac[n]){ const q=acEsp>=2?ac[n]/acEsp:0, p=acEsp>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(ac[n],3);
+    if(parL&&n!==last){ const z=parL(n); if(z.L<=0.7){ f.push(["↘ Casi no sale tras el "+last+" ("+z.a+": "+z.c+" veces, lo normal "+Math.round(z.e)+")",-2]); sc-=2; } }
+    if(on("ac")&&l.id!=="inter"&&ac[n]){ const q=acEsp>=2?ac[n]/acEsp:0, p=acEsp>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(ac[n],3);
       if(p){ f.push(["✓ Salió "+ac[n]+(ac[n]===1?" vez":" veces")+" tras el "+last+(acEsp>=2?" (lo normal: "+Math.round(acEsp)+")":""),p]); sc+=p; } }
     if(PEN&&PEN.has(n)){ f.push([HERM_DIA[l.id]?"🔀 Ya salió hoy en "+PENL+": casi no se repite el mismo día":"🔀 Acaba de salir en "+PENL+": casi nunca se repite enseguida",-12]); sc-=12; }
     /* 🎰 Tablero (probado 2022-2026): lo pegado al último que salió sale un poco menos, lo lejano un poco más. Solo loterías de 38 */
