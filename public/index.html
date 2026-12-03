@@ -737,6 +737,16 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 .rec-n.rec-solo{margin:12px 0 14px;font-size:17px}
 .gqr{margin:14px auto 4px;padding:12px;border-radius:16px;border:2px solid #25d366;background:rgba(37,211,102,.1);text-align:center;max-width:320px}.gqrt{font:800 16px Rajdhani,sans-serif;color:#7dffb0;letter-spacing:.05em}.gqrs{font-size:13px;color:#bfe9cf;margin:3px 0}
 .gqr img,#avGrupo .qr{display:block;margin:8px auto;width:180px;height:180px;border-radius:12px;background:#fff;padding:6px;image-rendering:pixelated}.gqrb{display:inline-flex;gap:6px;align-items:center;background:#25d366;color:#05210f!important;font:800 15px Rajdhani,sans-serif;padding:7px 16px;border-radius:99px;text-decoration:none;margin-top:4px}
+.sgp{margin:12px 0 4px;padding:10px 12px;border-radius:14px;border:1px solid rgba(46,242,255,.45);background:rgba(46,242,255,.06)}
+.sgp .h{display:flex;justify-content:space-between;align-items:center;font:800 13px Orbitron,sans-serif;color:#2ef2ff;letter-spacing:.06em}
+.sgp .h small{font:600 12px Rajdhani,sans-serif;color:#c9d6ee;letter-spacing:0}
+.sgp .t{font:600 13px Rajdhani,sans-serif;color:#c9d6ee;margin:3px 0 8px}
+.sgp .r{margin:6px 0} .sgp .r i{display:block;font-style:normal;font:700 13px Rajdhani,sans-serif;color:#93a4c3;margin-bottom:4px}
+.sgp .c{display:flex;gap:6px;flex-wrap:wrap}
+.sgp .pq{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:10px;font:700 14px Rajdhani,sans-serif;background:rgba(0,0,0,.25)}
+.sgp .pq.up{border:1px solid rgba(45,255,138,.6)} .sgp .pq.up small{color:#2dff8a;font-weight:800}
+.sgp .pq.dn{border:1px solid rgba(255,90,90,.55)} .sgp .pq.dn small{color:#ff7a7a;font-weight:800}
+.sgp .pq .e{font-size:17px}
 .sgg{margin:12px 0 4px;padding:10px 12px;border-radius:14px;border:1px dashed rgba(255,210,63,.65);background:rgba(255,210,63,.07)}
 .sgg .h{display:flex;justify-content:space-between;align-items:center;font:800 13px Orbitron,sans-serif;color:#ffd23f;letter-spacing:.06em}
 .sgg .h small{font:600 12px Rajdhani,sans-serif;color:#c9d6ee;letter-spacing:0}
@@ -1208,7 +1218,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612022350";
+const BUILD="202612030040";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2838,6 +2848,13 @@ function senalHtml(l,st,last,P){
     ${HW==="slow"?HSLOW:""}<div class="sgsub">${l.id==="selva"?"Los "+SG_N(l)+" que están en su punto: llevan cerca de 150 sorteos sin salir (unos 11 días). En Selva Plus casi no repiten en 2 días y estos salen más.":"Los "+SG_N(l)+" con más puntos juntando todos los datos. Toca uno para ver por qué."}</div>
     ${R.map((x,i)=>`<div class="sgr${i===0?" top":""}"><div class="sgl"><span class="ri">${i+1}</span><span class="re">${l.A[x.n][1]}</span><div class="rn"><b>${x.n}</b> ${esc(l.A[x.n][0])}</div><div><div class="sgb">${[1,2,3,4,5].map(k=>`<i class="${k<=x.lv?"on":""}" style="height:${4+k*3}px"></i>`).join("")}</div><div class="sgt">${SG_TXT()[x.lv]}</div></div></div>
       <div class="sgd">${x.f.map(([t,p])=>`<div class="sgf"><span>${t}</span><span class="b"><i style="width:${Math.min(100,Math.abs(p)*25)}%${p<0?";background:#ff3b5c":""}"></i></span><span class="v">${p>0?"+"+p:p}</span></div>`).join("")}</div></div>`).join("")}
+    ${(()=>{ const tb=parTabla(l); if(!tb||!tb.N||!tb.N[last]) return ""; const tt=tb.T[last]||{}, e=tb.N[last]/l.order.length;
+      const L=l.order.filter(n=>n!==last).map(n=>({n,c:tt[n]||0,q:(tt[n]||0)/e})); const up=L.slice().sort((a,b)=>b.c-a.c).slice(0,5), dn=L.slice().sort((a,b)=>a.c-b.c).slice(0,5);
+      const ch=(x,cl)=>`<span class="pq ${cl}"><span class="e">${l.A[x.n][1]}</span><b>${x.n}</b> ${esc(l.A[x.n][0])} <small>${x.c}</small></span>`;
+      return `<div class="sgp"><div class="h"><span>🔗 PAREJAS DEL ${l.A[last][1]} ${last}</span><small>8 años · ${tb.N[last]} veces</small></div>
+        <div class="t">Lo que más y menos ha salido <b>justo después</b> del ${esc(l.A[last][0])}. Lo normal: <b>${Math.round(e)}</b> veces.</div>
+        <div class="r"><i>⬆ Salen más</i><div class="c">${up.map(x=>ch(x,"up")).join("")}</div></div>
+        <div class="r"><i>⬇ Casi nunca</i><div class="c">${dn.map(x=>ch(x,"dn")).join("")}</div></div></div>`; })()}
     ${(()=>{ const G=guiaFuera(l,last,P,R,st); return G.length?`<div class="sgg"><div class="h"><span>📖 DE LA GUÍA</span><small>fuera de la Señal</small></div><div class="t">Combinaciones del ${l.A[last][1]} ${last} que no entraron en la Señal (sin jaulas). Juégalos aparte si quieres (próximos 2 sorteos).</div><div class="c">${G.map(g=>`<span class="gx"><span class="e">${l.A[g.n][1]}</span><b>${g.n}</b> ${esc(l.A[g.n][0])}${g.c>1?' <small>×'+g.c+'</small>':""}</span>`).join("")}</div></div>`:""; })()}
     <div class="sgbtns"><button class="sgcp" type="button">⧉ Copiar señal</button></div><div class="sghue">v${BUILD.slice(-4)} · ${huella(l,st)}</div></div>`;
 }
