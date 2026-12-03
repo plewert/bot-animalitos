@@ -1218,7 +1218,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612030040";
+const BUILD="202612031130";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2717,6 +2717,8 @@ function senalCalc0(l,st,last,P){
   let parL=null; if(PAR_ON(l)&&last){ const tb=parTabla(l), NA=l.order.length;
     if(tb&&tb.N&&tb.N[last]){ const tt=tb.T[last]||{}, e=tb.N[last]/NA; parL=n=>({L:((tt[n]||0)+5)/(e+5),c:tt[n]||0,e,a:"8 años"}); }
     else if(acT){ parL=n=>({L:((ac[n]||0)+5)/(acEsp+5),c:ac[n]||0,e:acEsp,a:"1 año"}); } }
+  /* ✓ parejas fuertes: con la tabla de 8 años del servidor si ya la tiene el teléfono (si no, el año del teléfono) */
+  let acM=ac, acE=acEsp, acTag=""; if(l.id!=="inter"&&last){ const tb8=parTabla(l); if(tb8&&tb8.N&&tb8.N[last]>=100){ acM=tb8.T[last]||{}; acE=tb8.N[last]/l.order.length; acTag="8 años · "; } }
   const out=l.order.map(n=>{
     const f=[]; let sc=0;
     (PH.get(n)||[]).slice(0,2).forEach(([t,c,p])=>{ f.push([t.replace("🔍 Patrón:","🔍 Patrón confirmado")+p,2]); sc+=2; });
@@ -2727,8 +2729,8 @@ function senalCalc0(l,st,last,P){
     const r=top.indexOf(n);
     if(on("sal")&&r>=0){ const p=r<3?1.5:1; /* salidor a la mitad: probado 3 años, casi no ayuda */ f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
     if(parL&&n!==last){ const z=parL(n); if(z.L<=0.7){ f.push(["↘ Casi no sale tras el "+last+" ("+z.a+": "+z.c+" veces, lo normal "+Math.round(z.e)+")",-2]); sc-=2; } }
-    if(on("ac")&&l.id!=="inter"&&ac[n]){ const q=acEsp>=2?ac[n]/acEsp:0, p=acEsp>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(ac[n],3);
-      if(p){ f.push(["✓ Salió "+ac[n]+(ac[n]===1?" vez":" veces")+" tras el "+last+(acEsp>=2?" (lo normal: "+Math.round(acEsp)+")":""),p]); sc+=p; } }
+    if(on("ac")&&l.id!=="inter"&&acM[n]){ const q=acE>=2?acM[n]/acE:0, p=acE>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(acM[n],3);
+      if(p){ f.push(["✓ Salió "+acM[n]+(acM[n]===1?" vez":" veces")+" tras el "+last+(acE>=2?" ("+acTag+"lo normal: "+Math.round(acE)+")":""),p]); sc+=p; } }
     if(PEN&&PEN.has(n)){ f.push([HERM_DIA[l.id]?"🔀 Ya salió hoy en "+PENL+": casi no se repite el mismo día":"🔀 Acaba de salir en "+PENL+": casi nunca se repite enseguida",-12]); sc-=12; }
     /* 🎰 Tablero (probado 2022-2026): lo pegado al último que salió sale un poco menos, lo lejano un poco más. Solo loterías de 38 */
     if(l.roulette&&last&&last!=="0"&&last!=="00"&&n!=="0"&&n!=="00"){ const P2=k=>[Math.ceil(+k/3)-1,(+k-1)%3], p=P2(last), q=P2(n), d=Math.max(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]));
