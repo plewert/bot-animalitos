@@ -800,6 +800,18 @@ async function historial(lot, nd = HIST_DIAS) {
   return d;
 }
 
+// 🔗 Parejas de 8 años: para cada animal, cuántas veces salió cada uno justo después (tabla chica para la Señal del teléfono)
+const PAR = new Map();
+async function parejas(lot) {
+  const c = PAR.get(lot); if (c && Date.now() - c.t < 12 * 3600000) return c.d;
+  const h = await historial(lot, HIST_MAX);
+  const seq = []; h.dias.forEach(([f, it]) => it.slice().sort((a, b) => (a[0] < b[0] ? -1 : 1)).forEach((x) => seq.push(String(x[1]))));
+  const T = {}, N = {};
+  for (let i = 0; i < seq.length - 1; i++) { const a = seq[i], b = seq[i + 1]; (T[a] = T[a] || {})[b] = (T[a][b] || 0) + 1; N[a] = (N[a] || 0) + 1; }
+  const d = { ok: true, lot, desde: h.desde, hasta: h.hasta, n: seq.length, N, T };
+  if (seq.length > 500) PAR.set(lot, { t: Date.now(), d });
+  return d;
+}
 async function listaCodigos() {
   const keys = (await redis(["KEYS", "cod:*"])) || [];
   const vals = keys.length ? await redis(["MGET", ...keys]) : [];
@@ -1602,6 +1614,10 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/avisos/sub" && req.method === "POST") {
       const b = await leerCuerpo(req);
       try { return enviar(res, 200, await suscribir(b)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); }
+    }
+    if (u.pathname === "/api/parejas") {
+      const lot = u.searchParams.get("lot"); if (!FUENTES[lot]) return enviar(res, 400, { ok: false, motivo: "loteria" });
+      try { return enviar(res, 200, await parejas(lot)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); }
     }
     if (u.pathname === "/api/historial") {
       const lot = u.searchParams.get("lot");
