@@ -1222,7 +1222,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612031620";
+const BUILD="202612031720";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2751,19 +2751,19 @@ function senalCalc0(l,st,last,P){
   R.forEach(x=>x.lv=x.sc>=9?5:x.sc>=7?4:x.sc>=5?3:x.sc>=3?2:1);
   return R;
 }
-/* 🎯 3-dic-2026: Señal de 9 en Activo, Granjita, Inter y Ruleta: los 5 más fuertes + hasta 4 de la guía pegados (📖).
+/* 🎯 3-dic-2026: Señal de 8 (antes 9) en Activo, Granjita, Inter y Ruleta: los 5 más fuertes + hasta 4 de la guía pegados (📖).
    Los de la guía que ya están en la Señal ocupan su puesto; los que están en jaula no entran y la Señal mete otro fuerte para llegar a 9.
    Para volver atrás: NUEVE devuelve false (y vuelve la Señal de 8 con su cuadro de la guía). */
 function NUEVE(l){ return !!l&&(l.id==="activo"||l.id==="granjita"||l.id==="inter"||l.id==="ruleta"); }
 function nueveArmar(l,st,last,P,ALL,POS,PEN){
-  const G=(P&&P.now?[...P.now.keys()]:[]).filter(n=>n!==last&&l.A[n]&&!jLevel(st,n)&&!(PEN&&PEN.has(n)));
+  /* 3-dic-2026: total 8. Entran TODOS los de la guía (hasta 6) que no estén en jaula ni hayan salido hoy; la Señal completa con los más fuertes */
+  let hoy=new Set(); try{ hoy=window.__HOYSET||hoySalieron(st); }catch(e){}
   const by=n=>ALL.find(o=>o.n===n)||{n,sc:0,f:[]};
-  let K=5, gui=[];
-  for(;;){ const top=POS.slice(0,K).map(o=>o.n), dentro=G.filter(n=>top.includes(n)).length;
-    gui=G.filter(n=>!top.includes(n)).map(by).sort((a,b)=>b.sc-a.sc||l.order.indexOf(a.n)-l.order.indexOf(b.n)).slice(0,Math.max(0,4-dentro));
-    if(K+gui.length>=9||K>=POS.length) break; K++; }
-  const R=POS.slice(0,K); R.forEach(o=>{ if(G.includes(o.n)) o.gd=1; });
-  gui.forEach(o=>{ const c=P.now.get(o.n)||0; o.gu=1; o.f=[["📖 De la guía del "+last+(c>1?" (×"+c+")":""),0]].concat(o.f||[]); R.push(o); });
+  const gui=(P&&P.now?[...P.now.keys()]:[]).filter(n=>n!==last&&l.A[n]&&!jLevel(st,n)&&!hoy.has(n)&&!(PEN&&PEN.has(n)))
+    .map(by).sort((a,b)=>b.sc-a.sc||l.order.indexOf(a.n)-l.order.indexOf(b.n)).slice(0,6);
+  const gs=new Set(gui.map(o=>o.n));
+  const R=POS.filter(o=>!gs.has(o.n)).slice(0,Math.max(0,8-gui.length));
+  gui.forEach(o=>{ const c=P.now.get(o.n)||0; o.gu=1; if(!(o.f||[]).some(z=>String(z[0]).startsWith("📖 De la guía"))) o.f=[["📖 De la guía del "+last+(c>1?" (×"+c+")":""),0]].concat(o.f||[]); R.push(o); });
   return R;
 }
 function SG_TXT(){ return ["","Débil","Baja","Media","Alta","Muy alta"]; }
@@ -2870,7 +2870,7 @@ function senalHtml(l,st,last,P){
   const cfg=`<div class="sgcfg" hidden>${SG_DATOS().map(([k,t])=>`<label><input type="checkbox" data-k="${k}" ${off.includes(k)?"":"checked"}> ${t}</label>`).join("")}</div>`;
   if(!R.length) return `<div class="senal"><div class="sgh"><span>📡 Señal</span></div><p class="note" style="margin:6px 0 0">No hay datos suficientes para dar una señal todavía.</p></div>`;
   return `<div class="senal"><div class="sgh"><span>📡 Señal</span><small>tras ${l.A[last][1]} ${last}${horaSalio(st)}</small></div>
-    ${HW==="slow"?HSLOW:""}<div class="sgsub">${l.id==="selva"?"Los "+SG_N(l)+" que están en su punto: llevan cerca de 150 sorteos sin salir (unos 11 días). En Selva Plus casi no repiten en 2 días y estos salen más.":(NUEVE(l)?"Los "+R.filter(x=>!x.gu).length+" con más puntos y, pegados, los de la guía que están en su momento (📖). Siempre 9. Toca uno para ver por qué.":"Los "+SG_N(l)+" con más puntos juntando todos los datos. Toca uno para ver por qué.")}</div>
+    ${HW==="slow"?HSLOW:""}<div class="sgsub">${l.id==="selva"?"Los "+SG_N(l)+" que están en su punto: llevan cerca de 150 sorteos sin salir (unos 11 días). En Selva Plus casi no repiten en 2 días y estos salen más.":(NUEVE(l)?"Los "+R.filter(x=>!x.gu).length+" con más puntos y, pegados, los "+R.filter(x=>x.gu).length+" de la guía (📖) que no están en jaula ni salieron hoy. Siempre 8. Toca uno para ver por qué.":"Los "+SG_N(l)+" con más puntos juntando todos los datos. Toca uno para ver por qué.")}</div>
     ${R.map((x,i)=>`<div class="sgr${i===0?" top":""}${x.gu?" sggu":""}"><div class="sgl"><span class="ri">${i+1}</span><span class="re">${l.A[x.n][1]}</span><div class="rn"><b>${x.n}</b> ${esc(l.A[x.n][0])}${x.gu||x.gd?' <span class="sgtg">📖 guía</span>':""}</div><div><div class="sgb">${[1,2,3,4,5].map(k=>`<i class="${k<=x.lv?"on":""}" style="height:${4+k*3}px"></i>`).join("")}</div><div class="sgt">${SG_TXT()[x.lv]}</div></div></div>
       <div class="sgd">${x.f.map(([t,p])=>`<div class="sgf"><span>${t}</span><span class="b"><i style="width:${Math.min(100,Math.abs(p)*25)}%${p<0?";background:#ff3b5c":""}"></i></span><span class="v">${p>0?"+"+p:p}</span></div>`).join("")}</div></div>`).join("")}
     ${(()=>{ const tb=parTabla(l); if(!tb||!tb.N||!tb.N[last]) return ""; const tt=tb.T[last]||{}, e=tb.N[last]/l.order.length;
