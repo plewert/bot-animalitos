@@ -1083,6 +1083,130 @@ async function grVentana(desde, hasta) {
   return lista;
 }
 
+// ===================== 🎟️ TRIPLES (Zulia y Táchira) — PRUEBA =====================
+// Baja el historial de lotoven.com (semana por semana), lo guarda en Redis por mes ("tp:<lot>:<AAAA-MM>")
+// y mide si una "Señal" de terminales o de signos le gana al azar. Todavía NO sale en el panel.
+const TP_FUENTE = { zulia: "https://lotoven.com/loteria/triplezulia/", tachira: "https://lotoven.com/loteria/tripletachira/" };
+const TP = { corriendo: false, prog: "", err: "", semanas: 0, dias: 0, formato: "", res: {} };
+const TP_SIG = { ari: "Aries", tau: "Tauro", gem: "Géminis", can: "Cáncer", leo: "Leo", vir: "Virgo", lib: "Libra", esc: "Escorpio", sag: "Sagitario", cap: "Capricornio", acu: "Acuario", pis: "Piscis" };
+function tpTexto(h) { return String(h).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(); }
+// Tabla: fila de arriba con las fechas; cada fila de abajo empieza con la hora y en cada celda "AAA BBB CCC Sig"
+function tpParse(html, fechaSola) {
+  const out = {};
+  const filas = String(html).match(/<tr[\s\S]*?<\/tr>/gi) || [];
+  let fechas = null;
+  for (const tr of filas) {
+    const cel = (tr.match(/<t[hd][^>]*>[\s\S]*?<\/t[hd]>/gi) || []).map(tpTexto);
+    if (!cel.length) continue;
+    const fs = cel.map(c => (/(\d{4}-\d{2}-\d{2})/.exec(c) || [])[1] || null);
+    if (fs.filter(Boolean).length) { fechas = fs; continue; }
+    const hm = /^(\d{1,2}):(\d{2})/.exec(cel[0]); if (!hm) continue;
+    const hora = hm[1].padStart(2, "0") + ":" + hm[2];
+    for (let i = 1; i < cel.length; i++) {
+      const f = fechas ? fechas[i] : fechaSola; if (!f) continue;
+      const m = /(\d{3})\D+(\d{3})\D+(\d{3})\s*([A-Za-zÁÉÍÓÚáéíóú]{3})?/.exec(cel[i]); if (!m) continue;
+      (out[f] = out[f] || []).push([hora, m[1], m[2], m[3], m[4] ? m[4].slice(0, 3).toLowerCase() : ""]);
+    }
+  }
+  return out;
+}
+async function tpBajar(url) {
+  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (BotAnimalitos)", "Accept": "text/html" }, signal: AbortSignal.timeout(25000) });
+  if (r.status === 404) return "";
+  if (!r.ok) throw new Error("http_" + r.status);
+  return r.text();
+}
+async function tpMes(lot, mes) { try { const x = await redis(["GET", "tp:" + lot + ":" + mes]); return x ? JSON.parse(x) : {}; } catch (e) { return {}; } }
+async function tpHistorial(anios) {
+  if (TP.corriendo) return; TP.corriendo = true; TP.err = "";
+  try {
+    const hoy = hoyVE();
+    for (const lot in TP_FUENTE) {
+      const meses = {};
+      // de hoy hacia atrás, semana por semana (lunes a domingo)
+      let d = new Date(hoy + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+      const fin = new Date(hoy + "T12:00:00Z"); fin.setUTCFullYear(fin.getUTCFullYear() - anios);
+      let vacias = 0;
+      for (; d > fin; d.setUTCDate(d.getUTCDate() - 7)) {
+        const ini = d.toISOString().slice(0, 10), f2 = new Date(d); f2.setUTCDate(f2.getUTCDate() + 6); const fi = f2.toISOString().slice(0, 10);
+        const mes = ini.slice(0, 7);
+        if (!meses[mes]) meses[mes] = await tpMes(lot, mes);
+        const mes2 = fi.slice(0, 7); if (!meses[mes2]) meses[mes2] = await tpMes(lot, mes2);
+        const yaTodo = [0, 1, 2, 3, 4, 5].every(k => { const x = new Date(d); x.setUTCDate(x.getUTCDate() + k); const s = x.toISOString().slice(0, 10); return (meses[s.slice(0, 7)] || {})[s]; });
+        if (yaTodo && fi < futSumDias(hoy, -8)) continue;
+        TP.prog = lot + " " + ini;
+        let dias = {};
+        try { dias = tpParse(await tpBajar(TP_FUENTE[lot] + "historial/" + ini + "/" + fi + "/")); TP.formato = "historial por semana"; }
+        catch (e) { TP.err = lot + " " + ini + ": " + e.message; }
+        const n = Object.keys(dias).length;
+        if (!n) { if (++vacias >= 6) break; } else vacias = 0;   // 6 semanas seguidas sin nada: ya no hay más historial
+        for (const f in dias) { const m = f.slice(0, 7); meses[m] = meses[m] || await tpMes(lot, m); meses[m][f] = dias[f]; }
+        TP.semanas++; TP.dias += n;
+        for (const m of [mes, mes2]) if (meses[m] && Object.keys(meses[m]).length) await redis(["SET", "tp:" + lot + ":" + m, JSON.stringify(meses[m])]);
+        await new Promise(r => setTimeout(r, 2500));
+      }
+    }
+    TP.prog = "listo";
+  } catch (e) { TP.err = String(e.message || e); TP.prog = "error"; }
+  finally { TP.corriendo = false; TP.res = {}; }
+}
+async function tpSorteos(lot, anios) {
+  const hoy = hoyVE(), out = [];
+  const d = new Date(hoy + "T12:00:00Z"); d.setUTCDate(1); d.setUTCFullYear(d.getUTCFullYear() - anios);
+  const meses = []; for (; d.toISOString().slice(0, 7) <= hoy.slice(0, 7); d.setUTCMonth(d.getUTCMonth() + 1)) meses.push(d.toISOString().slice(0, 7));
+  for (let i = 0; i < meses.length; i += 50) {
+    const vals = await redis(["MGET", ...meses.slice(i, i + 50).map(m => "tp:" + lot + ":" + m)]) || [];
+    vals.forEach(v => { if (!v) return; const o = JSON.parse(v); for (const f in o) o[f].forEach(x => out.push([f].concat(x))); });
+  }
+  return out.sort((a, b) => (a[0] + a[1] < b[0] + b[1] ? -1 : 1));   // [fecha, hora, A, B, C, signo]
+}
+// Prueba: antes de cada sorteo, con lo que había hasta ese momento, se eligen 10 terminales y 3 signos; ¿cuántas veces salió uno?
+function tpPrueba(S) {
+  const T = x => x.slice(1), cuenta = () => ({ n: 0, ok: 0 });
+  const R = { terminales: { azar: 10, frecuentes30: cuenta(), atrasados: cuenta(), mixto: cuenta(), frecuentesTodo: cuenta() },
+              signos: { azar: 25, frecuentes60: cuenta(), atrasados: cuenta() } };
+  const ultT = {}, ultS = {}, totT = {}, totS = {};
+  const vent = [];   // últimos sorteos para frecuencias recientes
+  const top = (obj, k, inv) => Object.keys(obj).sort((a, b) => inv ? obj[a] - obj[b] : obj[b] - obj[a]).slice(0, k);
+  const TER = Array.from({ length: 100 }, (_, i) => String(i).padStart(2, "0")), SIG = Object.keys(TP_SIG);
+  S.forEach((x, i) => {
+    const [f, h, A, B, C, sg] = x, ter = [T(A), T(B), T(C)];
+    if (i >= 300) {
+      const f30 = {}, f60 = {};
+      vent.slice(-90).forEach(v => [T(v[2]), T(v[3]), T(v[4])].forEach(t => f30[t] = (f30[t] || 0) + 1));
+      vent.slice(-180).forEach(v => { if (v[5]) f60[v[5]] = (f60[v[5]] || 0) + 1; });
+      TER.forEach(t => { f30[t] = f30[t] || 0; }); SIG.forEach(s => { f60[s] = f60[s] || 0; });
+      const at = {}; TER.forEach(t => at[t] = ultT[t] == null ? -1 : ultT[t]);
+      const as = {}; SIG.forEach(s => as[s] = ultS[s] == null ? -1 : ultS[s]);
+      const tt = {}; TER.forEach(t => tt[t] = totT[t] || 0);
+      const L = { frecuentes30: top(f30, 10), atrasados: top(at, 10, true), frecuentesTodo: top(tt, 10) };
+      L.mixto = top(f30, 5).concat(top(at, 10, true).filter(t => !top(f30, 5).includes(t)).slice(0, 5));
+      for (const k in L) { R.terminales[k].n++; if (ter.some(t => L[k].includes(t))) R.terminales[k].ok++; }
+      if (sg) {
+        const LS = { frecuentes60: top(f60, 3), atrasados: top(as, 3, true) };
+        for (const k in LS) { R.signos[k].n++; if (LS[k].includes(sg)) R.signos[k].ok++; }
+      }
+    }
+    ter.forEach(t => { ultT[t] = i; totT[t] = (totT[t] || 0) + 1; }); if (sg) { ultS[sg] = i; totS[sg] = (totS[sg] || 0) + 1; }
+    vent.push(x); if (vent.length > 400) vent.shift();
+  });
+  // azar real de "uno de 10 terminales" cuando salen 3 terminales (A, B, C): 1 − 0,9³ ≈ 27%
+  R.terminales.azar = 27.1;
+  for (const g in R) for (const k in R[g]) if (typeof R[g][k] === "object") R[g][k].pct = R[g][k].n ? Math.round(R[g][k].ok / R[g][k].n * 1000) / 10 : null;
+  return R;
+}
+async function tpRespuesta(q) {
+  const anios = Math.min(8, Math.max(1, +q.get("anios") || 8));
+  if (!TP.corriendo && (TP.prog !== "listo" || q.get("rehacer") === "1")) tpHistorial(anios).catch(e => { TP.err = String(e.message || e); });
+  if (TP.corriendo) return { ok: true, preparando: true, progreso: TP.prog, semanas: TP.semanas, diasLeidos: TP.dias, error: TP.err, nota: "Bajando el historial de los triples. Vuelve a abrir este link en unos minutos (son varios años, puede tardar 30-60 min)." };
+  const out = { ok: true, estado: TP.prog, error: TP.err, formato: TP.formato };
+  for (const lot in TP_FUENTE) {
+    const S = await tpSorteos(lot, anios);
+    out[lot] = { sorteos: S.length, desde: S.length ? S[0][0] : null, hasta: S.length ? S[S.length - 1][0] : null, ultimos: S.slice(-3), prueba: S.length > 400 ? tpPrueba(S) : "pocos datos" };
+  }
+  return out;
+}
+
 // ===================== 🇹🇷 TURQUÍA (Süper Lig) =====================
 // Historial: temporadas 2023-2026 de football-data.co.uk (archivos del dueño). Partidos de ahora: ESPN (tur.1, sin clave).
 // Lo que se va jugando se guarda en Redis "fut:tr". Los nombres se dejan como en football-data.co.uk.
@@ -1883,6 +2007,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/nba") { try { return enviar(res, 200, await bbRespuesta("nba")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/hockey") { try { return enviar(res, 200, await bbRespuesta("hockey")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/beisbol") { try { return enviar(res, 200, await bbRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
+    if (u.pathname === "/api/triples") { try { return enviar(res, 200, await tpRespuesta(u.searchParams)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/copas") { try { return enviar(res, 200, await cpRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/futbol") { try { return enviar(res, 200, await futRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
     if (u.pathname === "/api/historial/estado") return enviar(res, 200, { ok: true, corriendo: HIST.corriendo, hechos: HIST.hechos, faltan: HIST.faltan, errores: HIST.errores, ultimo: HIST.ultimo });
@@ -1966,4 +2091,4 @@ if (require.main === module) {
   if (FD_KEY) { setTimeout(() => futTalVez().catch(() => {}), 90000); setInterval(() => futTalVez().catch(() => {}), 3 * 3600000); }
 }
 
-module.exports = { trCargar, trNom, TR, FUT, COPA, COPAS, cpMapear, cpPrueba, cpPartido, cpEspn, cpRespuesta, futModelo, futPred, futAcierto, BB, bbNhl, bbNba, BB_PAR, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
+module.exports = { tpParse, tpPrueba, trCargar, trNom, TR, FUT, COPA, COPAS, cpMapear, cpPrueba, cpPartido, cpEspn, cpRespuesta, futModelo, futPred, futAcierto, BB, bbNhl, bbNba, BB_PAR, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
