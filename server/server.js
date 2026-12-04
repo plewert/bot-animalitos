@@ -1238,7 +1238,7 @@ const COPAS = {
   FAC: { s: "eng.fa", liga: "PL" }, EFL: { s: "eng.league_cup", liga: "PL" },
   DFB: { s: "ger.dfb_pokal", liga: "BL1" }, CDF: { s: "fra.coupe_de_france", liga: "FL1" } };
 const CP_PANEL = false;   // ⚠️ se prende después de la prueba (/api/copas)
-const COPA = { win: {}, at: {}, err: {}, map: {}, sinDatos: {}, hist: null, histOcupado: false, histProg: "", prueba: null };
+const COPA = { e400: {}, win: {}, at: {}, err: {}, map: {}, sinDatos: {}, hist: null, histOcupado: false, histProg: "", prueba: null };
 const CP_QUITA = new Set(["fc", "cf", "ac", "sc", "ss", "as", "afc", "rc", "rcd", "cd", "ud", "sd", "ca", "club", "de", "del", "la", "el", "le", "the", "1", "vfb", "vfl", "tsg", "sv", "fk", "sk", "ogc", "stade", "olympique", "ec", "calcio", "ssc", "bc", "acf", "cfc", "1907", "1909", "1910", "1846", "1901", "1913", "04", "05", "29", "y", "and", "balompie", "football", "futbol", "hotspur"]);
 const CP_ALIAS = { cologne: "koln", munich: "munchen", rennes: "rennais", brest: "brestois", milano: "milan", internazionale: "inter", wolves: "wolverhampton", spurs: "tottenham", man: "manchester", utd: "united", atleti: "atletico", nottm: "nottingham", gladbach: "monchengladbach", mgladbach: "monchengladbach", leverkusen: "leverkusen", hellas: "verona", bilbao: "athletic", betis: "betis", olympiacos: "olympiakos" };
 function cpTok(n) {
@@ -1261,10 +1261,28 @@ function cpMapear(nom, liga) {
   if (M && M.n > 50) COPA.map[k] = r;
   return r;
 }
+// ESPN a veces responde 400 con rangos largos: se prueba el mes, luego por semanas y al final día por día
+async function cpEspnRaw(slug, desde, hasta) {
+  const base = "https://site.api.espn.com/apis/site/v2/sports/soccer/" + slug + "/scoreboard";
+  const f = d => d.replace(/-/g, "");
+  try { return (await grJson(base + "?limit=300&dates=" + f(desde) + (hasta !== desde ? "-" + f(hasta) : ""))).events || []; }
+  catch (e) {
+    if (!/http_400/.test(String(e.message))) throw e;
+    const dias = Math.round((new Date(hasta + "T12:00:00Z") - new Date(desde + "T12:00:00Z")) / 864e5);
+    if (dias <= 0) { try { return (await grJson(base + "?dates=" + f(desde))).events || []; } catch (e2) { if (/http_400/.test(String(e2.message))) { COPA.e400[slug] = (COPA.e400[slug] || 0) + 1; return []; } throw e2; } }
+    const paso = dias > 7 ? 6 : 0, ev = [];
+    for (let d = desde; d <= hasta; d = futSumDias(d, paso + 1)) {
+      const h = paso ? (futSumDias(d, paso) < hasta ? futSumDias(d, paso) : hasta) : d;
+      (await cpEspnRaw(slug, d, h)).forEach(x => ev.push(x));
+      await new Promise(r => setTimeout(r, 250));
+    }
+    return ev;
+  }
+}
 async function cpEspn(slug, desde, hasta) {
-  const j = await grJson("https://site.api.espn.com/apis/site/v2/sports/soccer/" + slug + "/scoreboard?limit=500&dates=" + desde.replace(/-/g, "") + "-" + hasta.replace(/-/g, ""));
+  const evs = await cpEspnRaw(slug, desde, hasta), vistos = new Set();
   const out = [];
-  for (const e of (j.events || [])) {
+  for (const e of evs) { if (vistos.has(e.id)) continue; vistos.add(e.id);
     const c = (e.competitions && e.competitions[0]) || {}, cs = c.competitors || [];
     const H = cs.find(x => x.homeAway === "home"), A = cs.find(x => x.homeAway === "away"); if (!H || !A) continue;
     const t = (e.status && e.status.type) || (c.status && c.status.type) || {};
@@ -1306,6 +1324,7 @@ async function cpVentana(desde, hasta) {
 async function cpHistorial() {
   if (COPA.histOcupado) return; COPA.histOcupado = true;
   try {
+    for (const k in COPAS) COPA.err[k] = "";
     const H = (await bbLeer("copas-hist")) || { meses: {}, p: {} };
     const hoy = hoyVE(); let n = 0;
     const meses = []; for (let d = new Date("2024-08-01T12:00:00Z"); d.toISOString().slice(0, 7) <= hoy.slice(0, 7); d.setUTCMonth(d.getUTCMonth() + 1)) meses.push(d.toISOString().slice(0, 7));
@@ -1320,7 +1339,7 @@ async function cpHistorial() {
       await new Promise(r => setTimeout(r, 400));
     }
     await bbGuardar("copas-hist", H);
-    COPA.hist = H; COPA.histProg = "listo";
+    COPA.histFin = Date.now(); COPA.hist = H; COPA.histProg = Object.values(COPA.err).some(Boolean) ? "con errores" : "listo";
   } finally { COPA.histOcupado = false; }
 }
 function cpPrueba() {
@@ -1383,9 +1402,9 @@ async function cpRespuesta() {
   await futCargar();
   if (!FUT.model || FUT.model.n < 50) return { ok: false, motivo: "El modelo de fútbol todavía se está preparando. Abre la pestaña ⚽ y vuelve a intentar en unos minutos." };
   if (!COPA.hist) COPA.hist = await bbLeer("copas-hist");
-  if ((!COPA.hist || COPA.histProg !== "listo") && !COPA.histOcupado) cpHistorial().catch(e => { COPA.histProg = "error: " + (e.message || e); });
+  if ((!COPA.hist || (COPA.histProg !== "listo" && !(COPA.histProg === "con errores" && Date.now() - (COPA.histFin || 0) < 10 * 60000))) && !COPA.histOcupado) cpHistorial().catch(e => { COPA.histProg = "error: " + (e.message || e); });
   if (COPA.histOcupado) return { ok: true, preparando: true, progreso: COPA.histProg, errores: COPA.err, nota: "Bajando las copas de ESPN. Vuelve a abrir este link en 2 o 3 minutos." };
-  return Object.assign({ ok: true, errores: COPA.err }, cpPrueba() || {});
+  return Object.assign({ ok: true, errores: COPA.err, diasConError400: COPA.e400, estado: COPA.histProg }, cpPrueba() || {});
 }
 
 // Partidos de 3 días atrás a 4 días adelante (1 sola consulta)
