@@ -905,7 +905,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
     <div style="font-size:44px">⏰</div>
     <h2 id="deT">TU PRUEBA TERMINÓ</h2>
     <p>¿Te gustó? Pide tu código y úsalo <b>7 días</b> con las <b>4 loterías</b>, tripletas y copiar a WhatsApp.</p>
-    <a class="btn main" href="https://wa.me/584247467906?text=Hola%2C%20quiero%20un%20c%C3%B3digo%20para%20el%20Bot%20de%20Animalitos" target="_blank" rel="noopener">💬 Pedir código por WhatsApp</a>
+    <a class="btn main" href="https://wa.me/584126212622?text=Hola%2C%20quiero%20un%20c%C3%B3digo%20para%20el%20Bot%20de%20Animalitos" target="_blank" rel="noopener">💬 Pedir código por WhatsApp</a>
     <button class="btn" type="button" id="deYa">Ya tengo código</button>
   </div>
 </div>
@@ -948,8 +948,6 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
       <div class="gt">Suscripciones y Recargas</div>
       <div class="gw">💬 WhatsApp de Soporte</div>
       <div class="gl">
-        <a href="https://wa.me/584247467906" target="_blank" rel="noopener">+58 424-7467906</a>
-        <a href="https://wa.me/584247616909" target="_blank" rel="noopener">+58 424-7616909</a>
         <a href="https://wa.me/584126212622" target="_blank" rel="noopener">+58 412-6212622</a>
       </div>
       <div class="gqr"><div class="gqrt">👥 ENTRA A MI GRUPO</div><div class="gqrs">Animalitos · Ciclo de IA</div><img id="gqrImg" alt="Código QR del grupo de WhatsApp" width="180" height="180"><div class="gqrs">Escanéalo con la cámara de WhatsApp o toca el botón</div><a class="gqrb" href="https://chat.whatsapp.com/HqIlZdsWJoRCp71BmlKZkt" target="_blank" rel="noopener">💬 Entrar al grupo</a></div>
@@ -965,7 +963,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
     <div class="logo"><div class="mark">🎰</div><div><h1>ANIMALITOS·BOT</h1><div class="tagline" id="tagline">Lotto Activo</div></div></div>
     <div class="topbar"><span class="pill"><span class="dot"></span><span id="vence"></span></span><button class="linkbtn bell" id="avisosBtn" aria-label="Avisos al teléfono">🔔</button><button class="linkbtn" id="salir">Salir</button></div>
   </div>
-  <div class="demobar" id="demobar"><span id="demoTxt">PRUEBA GRATIS</span><div class="bar"><i id="demoFill"></i></div><a href="https://wa.me/584247467906?text=Hola%2C%20quiero%20un%20c%C3%B3digo%20para%20el%20Bot%20de%20Animalitos" target="_blank" rel="noopener">Comprar código</a></div>
+  <div class="demobar" id="demobar"><span id="demoTxt">PRUEBA GRATIS</span><div class="bar"><i id="demoFill"></i></div><a href="https://wa.me/584126212622?text=Hola%2C%20quiero%20un%20c%C3%B3digo%20para%20el%20Bot%20de%20Animalitos" target="_blank" rel="noopener">Comprar código</a></div>
   <div class="cdown" id="cdown" aria-label="Próximo sorteo de cada lotería"></div>
   <nav class="tabs" id="tabs"></nav>
   <div class="mbar" id="mbar"></div>
@@ -1222,7 +1220,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612031720";
+const BUILD="202612041225";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -1681,7 +1679,7 @@ build();
 
 
 /* ---- pie de los mensajes copiados ---- */
-const FOOTER="\n\n━━━━━━━━━━━━\n💎 *Suscripciones y Recargas*\n💬 WhatsApp de Soporte:\n+58 424-7467906\n+58 424-7616909\n+58 412-6212622"
+const FOOTER="\n\n━━━━━━━━━━━━\n💎 *Suscripciones y Recargas*\n💬 WhatsApp de Soporte:\n+58 412-6212622"
 ;
 function copyTxt(txt,btn,label){
   const done=ok=>{btn.classList.toggle("ok",ok);btn.textContent=ok?"✓ ¡Copiado!":"No se pudo copiar";clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.classList.remove("ok");btn.textContent=label;},2000);};
@@ -2973,7 +2971,7 @@ function unlock(code,fin){
 }
 /* 🤝 Precios del bot: cambiar aquí y se actualiza en todas partes */
 const PRECIOS=[{d:7,p:3.5},{d:14,p:6.5},{d:30,p:12.5}];
-const WA_VENTAS="584247467906";
+const WA_VENTAS="584126212622";
 function preciosHtml(){
   const best=PRECIOS.reduce((a,b)=>b.p/b.d<a.p/a.d?b:a);
   const fmt=x=>String(x).replace(".",",");
@@ -2998,7 +2996,7 @@ function renovarAviso(){ try{
   let x=""; try{ x=localStorage.getItem("bot-ren-x")||""; }catch(e){}
   if(rest>3*3600000&&x===today()){ if(b) b.remove(); return; }
   const tit=rest<=3*3600000?"Tu acceso se vence en "+falta:(esHoy?"Tu acceso se vence hoy":"Tu acceso se vence mañana");
-  const wa="https://wa.me/584247467906?text="+encodeURIComponent("Hola, quiero renovar mi código del Bot de Animalitos ("+CUR+")");
+  const wa="https://wa.me/584126212622?text="+encodeURIComponent("Hola, quiero renovar mi código del Bot de Animalitos ("+CUR+")");
   const html=`<span class="ri">⏳</span><span class="rt2"><b>${tit}</b><br>Vence el <b>${dia} a las ${hora}</b> (faltan ${falta}). Renueva para no quedarte sin tus jugadas.<br><a class="rw" href="${wa}" target="_blank" rel="noopener">💬 Renovar por WhatsApp</a></span><button class="rx" type="button" aria-label="Cerrar">✕</button>`;
   if(!b){ const t=document.getElementById("tabs"); if(!t) return; t.insertAdjacentHTML("beforebegin",'<div id="renBan"></div>'); b=document.getElementById("renBan"); }
   b.innerHTML=html;
@@ -3902,7 +3900,7 @@ body.nav .tab:not(.on){border-color:color-mix(in srgb,var(--tc) 70%,transparent)
     let cerrado=false; try{ cerrado=sessionStorage.getItem("nvx")===String(m)+"-"+dia; }catch(e){}
     const tabs=document.getElementById("tabs");
     if(tabs&&!cerrado){
-      const wa="https://wa.me/584247467906?text="+encodeURIComponent("Hola, quiero un código de Navidad del Bot de Animalitos 🎁");
+      const wa="https://wa.me/584126212622?text="+encodeURIComponent("Hola, quiero un código de Navidad del Bot de Animalitos 🎁");
       const B=(m===12&&dia===24)?["linear-gradient(90deg,#5a0b14,#8a1a24)","🎅","¡FELIZ NOCHEBUENA! ✨","Animalitos Bot les desea una noche llena de paz, unión y alegría en familia.","","🌟"]
         :(m===12&&dia===31)?["linear-gradient(90deg,#1a1240,#3a2a00)","🎆","¡FELIZ AÑO NUEVO "+anio+"! 🥂","Gracias por jugar con nosotros este año. ¡Que el "+anio+" venga lleno de aciertos!","","🎇"]
         :["linear-gradient(90deg,#7a0f1c,#0d4d2a)","🎄","¡FELIZ NAVIDAD! 🎁","Regala un código de Navidad a un amigo y empiecen juntos el "+anio+" con aciertos.",`<a class="bt" href="${wa}" target="_blank" rel="noopener">💬 Pedir por WhatsApp</a>`,"🎁"];
@@ -4192,12 +4190,12 @@ body.inapp .chtop{display:none}
 })();
 
 /* 📢 Aviso único: número nuevo de WhatsApp (sale una sola vez a cada cliente, ya dentro del bot) */
-(function(){ const K="bot-aviso-num-412b";
+(function(){ const K="bot-aviso-num-412-solo";
   try{ if(localStorage.getItem(K)) return; }catch(e){ return; }
   const tick=setInterval(()=>{ const app=document.getElementById("app"); if(!app||app.style.display==="none"||document.body.classList.contains("locked")) return;
     clearInterval(tick); try{ localStorage.setItem(K,"1"); }catch(e){}
     const d=document.createElement("div"); d.id="avNum";
-    d.innerHTML='<div class="avb"><div class="avt">📢 NUEVO NÚMERO DE SOPORTE</div><div class="avx">Ahora también puedes escribirnos al:</div><div class="avn">+58 412-6212622</div><div class="avx">Los números de siempre siguen activos:<br><b>+58 424-7467906</b> · <b>+58 424-7616909</b></div><a class="avw" href="https://wa.me/584126212622" target="_blank" rel="noopener">💬 Escribir al nuevo número</a><button type="button" class="avok">Entendido</button></div>';
+    d.innerHTML='<div class="avb"><div class="avt">📢 NÚMERO DE SOPORTE</div><div class="avx">Para códigos, recargas y ayuda, escríbenos solo al:</div><div class="avn">+58 412-6212622</div><a class="avw" href="https://wa.me/584126212622" target="_blank" rel="noopener">💬 Escribir por WhatsApp</a><button type="button" class="avok">Entendido</button></div>';
     document.body.appendChild(d); d.querySelector(".avok").onclick=()=>d.remove(); d.onclick=e=>{ if(e.target===d) d.remove(); };
   },1500);
 })();
