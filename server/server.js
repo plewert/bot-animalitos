@@ -1164,7 +1164,8 @@ async function tpSorteos(lot, anios) {
 function tpPrueba(S) {
   const T = x => x.slice(1), cuenta = () => ({ n: 0, ok: 0 });
   const R = { terminales: { azar: 10, frecuentes30: cuenta(), atrasados: cuenta(), mixto: cuenta(), frecuentesTodo: cuenta() },
-              signos: { azar: 25, frecuentes60: cuenta(), atrasados: cuenta() } };
+              signos: { azar: 25, frecuentes60: cuenta(), atrasados: cuenta() }, porAnio: {} };
+  const dig = [0, 1, 2].map(() => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), cuantos = {};
   const ultT = {}, ultS = {}, totT = {}, totS = {};
   const vent = [];   // últimos sorteos para frecuencias recientes
   const top = (obj, k, inv) => Object.keys(obj).sort((a, b) => inv ? obj[a] - obj[b] : obj[b] - obj[a]).slice(0, k);
@@ -1181,18 +1182,27 @@ function tpPrueba(S) {
       const tt = {}; TER.forEach(t => tt[t] = totT[t] || 0);
       const L = { frecuentes30: top(f30, 10), atrasados: top(at, 10, true), frecuentesTodo: top(tt, 10) };
       L.mixto = top(f30, 5).concat(top(at, 10, true).filter(t => !top(f30, 5).includes(t)).slice(0, 5));
-      for (const k in L) { R.terminales[k].n++; if (ter.some(t => L[k].includes(t))) R.terminales[k].ok++; }
+      const an = f.slice(0, 4);
+      for (const k in L) { const hit = ter.some(t => L[k].includes(t)); R.terminales[k].n++; if (hit) R.terminales[k].ok++;
+        const y = (R.porAnio[an] = R.porAnio[an] || {}); y[k] = y[k] || { n: 0, ok: 0 }; y[k].n++; if (hit) y[k].ok++; }
       if (sg) {
         const LS = { frecuentes60: top(f60, 3), atrasados: top(as, 3, true) };
         for (const k in LS) { R.signos[k].n++; if (LS[k].includes(sg)) R.signos[k].ok++; }
       }
     }
+    [A, B, C].forEach(n => { if (/^\d{3}$/.test(n)) for (let k = 0; k < 3; k++) dig[k][+n[k]]++; });
+    [A, B, C].forEach(n => { cuantos[n] = (cuantos[n] || 0) + 1; });
     ter.forEach(t => { ultT[t] = i; totT[t] = (totT[t] || 0) + 1; }); if (sg) { ultS[sg] = i; totS[sg] = (totS[sg] || 0) + 1; }
     vent.push(x); if (vent.length > 400) vent.shift();
   });
   // azar real de "uno de 10 terminales" cuando salen 3 terminales (A, B, C): 1 − 0,9³ ≈ 27%
   R.terminales.azar = 27.1;
-  for (const g in R) for (const k in R[g]) if (typeof R[g][k] === "object") R[g][k].pct = R[g][k].n ? Math.round(R[g][k].ok / R[g][k].n * 1000) / 10 : null;
+  for (const an in R.porAnio) for (const k in R.porAnio[an]) { const o = R.porAnio[an][k]; R.porAnio[an][k] = Math.round(o.ok / o.n * 1000) / 10 + "% de " + o.n; }
+  const tot = Object.entries(totT).sort((a, b) => b[1] - a[1]);
+  R.diagnostico = { terminalesMas: tot.slice(0, 12), terminalesMenos: tot.slice(-12), terminalesNuncaVistos: 100 - tot.length,
+    digitosCentena: dig[0], digitosDecena: dig[1], digitosUnidad: dig[2], triplesDistintos: Object.keys(cuantos).length,
+    triplesMasRepetidos: Object.entries(cuantos).sort((a, b) => b[1] - a[1]).slice(0, 10) };
+  for (const g of ["terminales", "signos"]) for (const k in R[g]) if (typeof R[g][k] === "object") R[g][k].pct = R[g][k].n ? Math.round(R[g][k].ok / R[g][k].n * 1000) / 10 : null;
   return R;
 }
 async function tpRespuesta(q) {
