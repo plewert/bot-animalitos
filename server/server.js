@@ -1164,7 +1164,7 @@ async function tpSorteos(lot, anios) {
 function tpPrueba(S) {
   const T = x => x.slice(1), cuenta = () => ({ n: 0, ok: 0 });
   const R = { terminales: { azar: 10, frecuentes30: cuenta(), atrasados: cuenta(), mixto: cuenta(), frecuentesTodo: cuenta() },
-              signos: { azar: 25, frecuentes60: cuenta(), atrasados: cuenta() }, porAnio: {} };
+              signos: { azar: 25, frecuentes60: cuenta(), atrasados: cuenta() }, porAnio: {}, jaulaTerminal: {} };
   const dig = [0, 1, 2].map(() => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), cuantos = {};
   // 🎯 triples completos: listas de 10 y de 30 triples; acierta si sale en A, B o C. Azar: 10 → 3,0% · 30 → 8,7%
   R.triples = { azar10: 3.0, azar30: 8.7 };
@@ -1187,6 +1187,13 @@ function tpPrueba(S) {
       const tt = {}; TER.forEach(t => tt[t] = totT[t] || 0);
       const L = { frecuentes30: top(f30, 10), atrasados: top(at, 10, true), frecuentesTodo: top(tt, 10) };
       L.mixto = top(f30, 5).concat(top(at, 10, true).filter(t => !top(f30, 5).includes(t)).slice(0, 5));
+      // 🔒 ¿conviene sacar un rato el terminal que acaba de salir? (sorteos atrás: 1 = el último, 3 = un día, 9 = 3 días, 18 = una semana)
+      const ordT = Object.keys(tt).sort((a, b) => tt[b] - tt[a]);
+      for (const q of [0, 1, 3, 9, 18]) {
+        const LQ = ordT.filter(t => q === 0 || ultT[t] == null || i - 1 - ultT[t] >= q).slice(0, 10);
+        const o = R.jaulaTerminal["quita" + q] = R.jaulaTerminal["quita" + q] || { n: 0, ok: 0 };
+        o.n++; if (ter.some(t => LQ.includes(t))) o.ok++;
+      }
       const an = f.slice(0, 4);
       for (const k in L) { const hit = ter.some(t => L[k].includes(t)); R.terminales[k].n++; if (hit) R.terminales[k].ok++;
         const y = (R.porAnio[an] = R.porAnio[an] || {}); y[k] = y[k] || { n: 0, ok: 0 }; y[k].n++; if (hit) y[k].ok++; }
@@ -1230,7 +1237,7 @@ function tpPrueba(S) {
     triplesMasRepetidos: Object.entries(cuantos).sort((a, b) => b[1] - a[1]).slice(0, 10) };
   for (const an in porAnioT) for (const k in porAnioT[an]) { const o = porAnioT[an][k]; porAnioT[an][k] = Math.round(o.ok / o.n * 1000) / 10 + "% de " + o.n; }
   R.triplesPorAnio30 = porAnioT;
-  for (const g of ["terminales", "signos", "triples"]) for (const k in R[g]) if (typeof R[g][k] === "object") R[g][k].pct = R[g][k].n ? Math.round(R[g][k].ok / R[g][k].n * 1000) / 10 : null;
+  for (const g of ["terminales", "signos", "triples", "jaulaTerminal"]) for (const k in R[g]) if (typeof R[g][k] === "object") R[g][k].pct = R[g][k].n ? Math.round(R[g][k].ok / R[g][k].n * 1000) / 10 : null;
   return R;
 }
 async function tpRespuesta(q) {
