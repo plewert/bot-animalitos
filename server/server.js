@@ -1758,13 +1758,14 @@ async function futTalVez() { await futCargar(); if (FD_KEY && Date.now() - FUT.b
 // MLB: ESPN (sin clave). Modelo: carreras de cada equipo (ataque y pitcheo/defensa) que aprende juego a juego.
 // La prueba se hace con el mismo modelo: cada juego se predice solo con lo que había ANTES de jugarse.
 const BB_KEY = process.env.BASEBALL_KEY || process.env.API_FOOTBALL_KEY || "";
-const BB_LIGAS = { lvbp: "LVBP · Venezuela", mlb: "MLB", nhl: "NHL", nba: "NBA" };
+const BB_LIGAS = { lvbp: "LVBP · Venezuela", mlb: "MLB", nhl: "NHL", nba: "NBA", nfl: "NFL" };
 // Ajustes por liga: f5 = parte de las carreras/goles en el tramo corto (béisbol: 5 entradas; hockey: 60 minutos),
 // rs = qué tan dispersos son los marcadores (hockey casi Poisson), np = cuántos periodos cuenta el tramo corto.
 const BB_PAR = { lvbp: { f5: 0.55, rs: [4, 7] }, mlb: { f5: 0.55, rs: [4, 7] }, nhl: { f5: 0.96, rs: [12, 40], ot: 0.5, hfm: 0.5 },
-  nba: { f5: 0.5, rs: [12, 14, 16], hfm: 0.5, tipo: "norm", lrs: [0.04, 0.08, 0.15] } };   // NBA: puntos con curva normal; rs = desviación del margen   // hockey: el tiempo extra/penales es casi moneda al aire
-const BB_GRUPO = { beisbol: ["lvbp", "mlb"], hockey: ["nhl"], nba: ["nba"] };
-const BB = { g: { lvbp: [], mlb: [], nhl: [], nba: [] }, espnDia: {}, liga: null, err: {}, fuente: {}, at: 0, ocupado: false, cargado: false, req: { dia: "", n: 0 }, mod: {}, resp: null, respAt: 0 };
+  nba: { f5: 0.5, rs: [12, 14, 16], hfm: 0.5, tipo: "norm", lrs: [0.04, 0.08, 0.15] },
+  nfl: { f5: 0.5, rs: [11, 13, 15], hfm: 0.5, tipo: "norm", lrs: [0.05, 0.1, 0.2] } };   // 🏈 NFL: margen con curva normal (~13 puntos de desviación)   // NBA: puntos con curva normal; rs = desviación del margen   // hockey: el tiempo extra/penales es casi moneda al aire
+const BB_GRUPO = { beisbol: ["lvbp", "mlb"], hockey: ["nhl"], nba: ["nba"], nfl: ["nfl"] };
+const BB = { g: { lvbp: [], mlb: [], nhl: [], nba: [], nfl: [] }, espnDia: {}, liga: null, err: {}, fuente: {}, at: 0, ocupado: false, cargado: false, req: { dia: "", n: 0 }, mod: {}, resp: null, respAt: 0 };
 const bbDia = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
 async function bbApi(path) {
   const d = hoyVE(); if (BB.req.dia !== d) BB.req = { dia: d, n: 0 };
@@ -1940,6 +1941,7 @@ async function bbEspnLiga(lg, dep, np, md0) {
 }
 const bbNhl = () => bbEspnLiga("nhl", "hockey/nhl", 3, "09-25");
 const bbNba = () => bbEspnLiga("nba", "basketball/nba", 2, "10-01");
+const bbNfl = () => bbEspnLiga("nfl", "football/nfl", 2, "09-01");   // 🏈 temporada de septiembre a febrero; tramo corto = 1.er tiempo (2 cuartos)
 // --- Modelo: carreras con distribución binomial negativa (en béisbol las carreras varían más que los goles)
 function bbNB(l, r) { const p = r / (r + l), out = []; let pr = Math.pow(p, r); for (let k = 0; k <= 30; k++) { out.push(pr); pr = pr * (k + r) / (k + 1) * (1 - p); } return out; }
 // NBA: margen y total con curva normal (r = desviación del margen; el total varía ~1,45 veces más).
@@ -2029,7 +2031,9 @@ async function bbCargar() {
     try { await bbNhl(); } catch (e) { BB.err.nhl = String(e.message || e); }
     modela("nhl");
     try { await bbNba(); } catch (e) { BB.err.nba = String(e.message || e); }
-    modela("nba"); if (BB.g.lvbp && BB.g.lvbp.length) modela("lvbp");
+    modela("nba");
+    try { await bbNfl(); } catch (e) { BB.err.nfl = String(e.message || e); }
+    modela("nfl"); if (BB.g.lvbp && BB.g.lvbp.length) modela("lvbp");
     BB.cargado = true;
     await lv;
   } finally { BB.ocupado = false; }
@@ -2102,6 +2106,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === "/api/chat") { try { const r = await chatLeer(Object.fromEntries(u.searchParams)); r.borrados = (CHAT.borrados || []).filter((x) => x.sala === r.sala).map((x) => x.id); return enviar(res, 200, r); } catch (e) { return enviar(res, 503, { ok: false }); } }
     if (u.pathname === "/api/chat/enviar" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await chatEnviar(b)); } catch (e) { return enviar(res, 503, { ok: false, error: "No se pudo enviar, intenta otra vez" }); } }
+    if (u.pathname === "/api/nfl") { try { return enviar(res, 200, await bbRespuesta("nfl")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/nba") { try { return enviar(res, 200, await bbRespuesta("nba")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/hockey") { try { return enviar(res, 200, await bbRespuesta("hockey")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/beisbol") { try { return enviar(res, 200, await bbRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
