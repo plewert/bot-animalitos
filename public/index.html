@@ -1220,7 +1220,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612050035";
+const BUILD="202612051320";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2708,6 +2708,7 @@ function parTabla(l){ try{ const W=window.__PAR||(window.__PAR={}); let c=W[l.id
       fetch(API_URL+"/api/parejas?lot="+l.id).then(r=>r.json()).then(j=>{ if(j&&j.ok&&j.n>2000){ const v={t:Date.now(),d:{N:j.N,T:j.T,n:j.n}}; W[l.id]=v; try{ localStorage.setItem("bot-par-"+l.id,JSON.stringify(v)); }catch(e){} } }).catch(()=>{}).finally(()=>{ if(W[l.id]) W[l.id].pide=0; }); }
     return c.d||null; }catch(e){ return null; } }
 function PAR_ON(l){ return !!l&&(l.id==="activo"||l.id==="granjita"||l.id==="inter"||l.id==="ruleta"); }   /* 3-dic-2026: Inter y Ruleta con las mismas herramientas que Activo */
+function SEN_N(l){ return l&&(l.id==="activo"||l.id==="inter"||l.id==="granjita")?7:8; }
 function senalCalc0(l,st,last,P){
   if(l.id==="selva") return senalSelva(l,st);
   const off=sgOff(), on=k=>!off.includes(k);
@@ -2732,7 +2733,7 @@ function senalCalc0(l,st,last,P){
     { let cy=null; try{ cy=cycInfo(l,st,n); }catch(e){} if(cy){ f.push([cy.lab,cy.p]); sc+=cy.p; } }
     if(on("jaula")&&lv){ f.push(["🔒 "+(lv===2?"Jaula fuerte":"Jaula")+" "+daysSince(st.last[n])+"d",-3]); sc-=3; }
     return {n,sc,f};
-  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc||l.order.indexOf(a.n)-l.order.indexOf(b.n)).slice(0,8);   /* 4-dic: 8 en vez de 5 */
+  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc||l.order.indexOf(a.n)-l.order.indexOf(b.n)).slice(0,SEN_N(l));   /* 5-dic: 7 en Activo, Inter y Granjita; 8 en las demás */
   out.forEach(x=>x.lv=x.sc>=9?5:x.sc>=7?4:x.sc>=5?3:x.sc>=3?2:1);
   return out;
 }
@@ -2854,7 +2855,7 @@ function senalHtml(l,st,last,P){
   const cfg=`<div class="sgcfg" hidden>${SG_DATOS().map(([k,t])=>`<label><input type="checkbox" data-k="${k}" ${off.includes(k)?"":"checked"}> ${t}</label>`).join("")}</div>`;
   if(!R.length) return `<div class="senal"><div class="sgh"><span>📡 Señal</span><button class="sgset" type="button">⚙ Qué datos usar</button></div>${cfg}<p class="note" style="margin:6px 0 0">No hay datos suficientes para dar una señal todavía.</p></div>`;
   return `<div class="senal"><div class="sgh"><span>📡 Señal</span><small>tras ${l.A[last][1]} ${last}${horaSalio(st)}</small></div>
-    <div class="sgsub">Los 8 con más puntos juntando todos los datos. Toca uno para ver por qué.</div>
+    <div class="sgsub">Los ${SEN_N(l)} con más puntos juntando todos los datos. Toca uno para ver por qué.</div>
     ${R.map((x,i)=>`<div class="sgr${i===0?" top":""}"><div class="sgl"><span class="ri">${i+1}</span><span class="re">${l.A[x.n][1]}</span><div class="rn"><b>${x.n}</b> ${esc(l.A[x.n][0])}</div><div><div class="sgb">${[1,2,3,4,5].map(k=>`<i class="${k<=x.lv?"on":""}" style="height:${4+k*3}px"></i>`).join("")}</div><div class="sgt">${SG_TXT()[x.lv]}</div></div></div>
       <div class="sgd">${x.f.map(([t,p])=>`<div class="sgf"><span>${t}</span><span class="b"><i style="width:${Math.min(100,Math.abs(p)*25)}%${p<0?";background:#ff3b5c":""}"></i></span><span class="v">${p>0?"+"+p:p}</span></div>`).join("")}</div></div>`).join("")}
     <div class="sgbtns"><button class="sgcp" type="button">⧉ Copiar señal</button><button class="sgset" type="button">⚙ Qué datos usar</button></div>${cfg}</div>`;
@@ -4358,6 +4359,47 @@ body.inapp .chtop{display:none}
   try{ const _b=build; build=function(){ const r=_b.apply(this,arguments); if(document.body.classList.contains(ON)) marcar(); return r; }; }catch(e){}
   setInterval(()=>{ if(document.body.classList.contains(ON)&&!document.hidden) cargar(false); },60000);
   if(location.hash==="#seguro"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
+})();
+/* 🎯 TRIPLETAS DEL DÍA (Lotto Activo y Granjita): las 10 tripletas que más se han dado desde 2018. Datos: /api/tripletas */
+(function(){
+  const LOTS={activo:1,granjita:1}, CK="bot-trip-", TR={}, CARG={};
+  const sty=document.createElement("style"); sty.textContent=`
+    .tpc{margin-top:14px;background:#0a1124;border:1.5px solid #3a2a6e;border-radius:18px;padding:14px;box-shadow:0 0 20px rgba(168,85,247,.15)}
+    .tpc .ti{font:900 15px Orbitron,sans-serif;letter-spacing:1px;color:#c084fc}.tpc .sb{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.45}.tpc .sb b{color:var(--ink)}
+    .tpr{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-top:8px;border-radius:14px;background:#0c1430;border:1.5px solid var(--line)}.tpr.top{border-color:#c084fc}.tpr.hit{border-color:#2dff8a;background:rgba(45,255,138,.07)}
+    .tpr .i{color:var(--muted);width:16px;font-size:13px}.tpr .ans{display:flex;gap:6px;flex:1}
+    .tpr .an{flex:1;text-align:center;background:#111a3a;border-radius:10px;padding:4px 2px}.tpr .an span{font-size:19px;display:block}.tpr .an b{color:#ffd23f;font-size:14px}.tpr .an small{display:block;font-size:10.5px;color:var(--muted)}
+    .tpr .v{width:66px;text-align:right;font-size:11.5px;color:var(--muted)}.tpr .v b{color:#fff;font-size:16px}
+    .tpst{display:flex;gap:8px;margin-top:10px}.tpst div{flex:1;text-align:center;background:#0c1430;border-radius:12px;padding:8px;font-size:12px;color:var(--muted)}.tpst b{display:block;font-size:17px;color:#fff}
+    .tpbtn{margin-top:12px;width:100%;padding:11px;border-radius:14px;border:1.5px solid #22d3ee;background:transparent;color:#67e8f9;font-weight:800;font-size:15px;cursor:pointer}
+    .tpnt{color:var(--muted);font-size:11.5px;text-align:center;margin-top:8px;line-height:1.5}`;
+  document.head.appendChild(sty);
+  const fd=f=>f?f.slice(8,10)+"/"+f.slice(5,7):"—", pc=x=>String(x).replace(".",",");
+  function caja(l){
+    const d=TR[l.id];
+    if(!d||!d.top) return `<div class="tpc" id="tpBox"><div class="ti">🎯 TRIPLETAS DEL DÍA</div><div class="sb">⏳ Cargando las tripletas…</div></div>`;
+    const hit=new Set(((d.ayer&&d.ayer.hit)||[]).map(t=>t.join(",")));
+    const rows=d.top.map((x,i)=>{ const [t,c,u]=x; return `<div class="tpr${i===0?" top":""}${hit.has(t.join(","))?" hit":""}"><span class="i">${i+1}</span><div class="ans">${t.map(n=>`<div class="an"><span>${l.A[n]?l.A[n][1]:""}</span><b>${n}</b><small>${l.A[n]?esc(l.A[n][0]):""}</small></div>`).join("")}</div><div class="v"><b>${c}</b> veces<br><small>última ${fd(u)}</small></div></div>`; }).join("");
+    const ay=d.ayer?((d.ayer.hit||[]).length?`✅ ${d.ayer.hit.length}`:"0"):"—";
+    return `<div class="tpc" id="tpBox"><div class="ti">🎯 TRIPLETAS DEL DÍA</div>
+      <div class="sb">Las 10 que más se han dado desde ${d.desde?d.desde.slice(0,4):"2018"}. Juégalas en la mañana: <b>pegan si los 3 animales salen en cualquiera de los sorteos del día</b>.</div>${rows}
+      <div class="tpst"><div>Ayer (${fd(d.ayer&&d.ayer.f)})<b>${ay}</b></div><div>Cada una<b>${pc(d.pct)}%</b></div><div>Azar<b>${pc(d.azar)}%</b></div></div>
+      <button class="tpbtn" type="button" data-tp="cp">⧉ Copiar tripletas</button>
+      <div class="tpnt">Una tripleta pega más o menos 1 de cada 50 días. Jugando las 10, alguna pega cerca de 1 de cada 5 días · Estadística, no garantía · +18</div></div>`; }
+  function txt(l){ const d=TR[l.id]; if(!d||!d.top) return "";
+    return "🎯 *Tripletas del día · "+l.name+"*\n\n"+d.top.map((x,i)=>(i+1)+". "+x[0].map(n=>(l.A[n]?l.A[n][1]+" ":"")+n+" "+(l.A[n]?l.A[n][0]:"")).join(" · ")+" ("+x[1]+" veces)").join("\n")+"\n\nPegan si los 3 salen en el día"+FOOTER; }
+  async function cargar(l){
+    if(CARG[l.id]) return; let api=""; try{ api=API_URL; }catch(e){} if(!api) return;
+    CARG[l.id]=true;
+    try{ const r=await fetch(api+"/api/tripletas?lot="+l.id,{cache:"no-store"}); const j=await r.json(); if(j.ok&&j.top){ j._t=Date.now(); TR[l.id]=j; try{ localStorage.setItem(CK+l.id,JSON.stringify(j)); }catch(e){} } }catch(e){}
+    CARG[l.id]=false; const b=document.getElementById("tpBox"); try{ if(b&&L().id===l.id) b.outerHTML=caja(l); }catch(e){} }
+  const _sh=senalHtml;
+  senalHtml=function(l,st,last,P){ const h=_sh.apply(this,arguments); if(!l||!LOTS[l.id]) return h;
+    if(!TR[l.id]){ try{ const c=JSON.parse(localStorage.getItem(CK+l.id)||"null"); if(c&&c.top) TR[l.id]=c; }catch(e){} }
+    const d=TR[l.id], hoy=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Caracas"}).format(new Date());
+    if(!d||Date.now()-(d._t||0)>3*3600000||(d.ayer&&d.ayer.f&&d.ayer.f<new Intl.DateTimeFormat("en-CA",{timeZone:"America/Caracas"}).format(new Date(Date.now()-86400000)))) setTimeout(()=>cargar(l),0);
+    return h+caja(l); };
+  document.addEventListener("click",e=>{ const b=e.target.closest('[data-tp="cp"]'); if(!b) return; try{ copyTxt(txt(L()),b,"⧉ Copiar tripletas"); }catch(er){} });
 })();
 </script>
 </body>
