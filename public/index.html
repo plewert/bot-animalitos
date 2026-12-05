@@ -1220,7 +1220,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612051615";
+const BUILD="202612051835";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -4267,11 +4267,20 @@ body.inapp .chtop{display:none}
       <div class="tzsb" style="text-align:center">Al azar se acierta el ${String(d.total.azar).replace(".",",")}% de los sorteos con 10 terminales.</div>
       <button class="tzbtn" type="button" data-tz="cp">⧉ Copiar señal</button></div>`;
     h+=`<div class="tzc"><div class="tzti">🎯 TRIPLES FUERTES</div><div class="tzsb">La centena que más sale con los mejores terminales. Desde ${d.desde.slice(0,4)}: <b>${String(d.totalTriples.pct).replace(".",",")}%</b> de los sorteos sale uno de estos (azar ${d.totalTriples.azar}%).</div><div class="tzch">${d.triples.map(t=>`<span>${t}</span>`).join("")}</div></div>`;
+    if(d.signos&&d.signos.prox){ const sg=d.signos, gp=g=>g>=9999?"nunca visto":"lleva "+g+(g===1?" sorteo":" sorteos")+" sin salir";
+      h+=`<div class="tzc"><div class="tzhd"><div class="tzti">♈ SIGNOS DEL SORTEO</div><span class="tzsb" style="margin:0">${P?P.txt:""}</span></div>
+      <div class="tzsb">Los 3 signos más atrasados para el próximo sorteo. Juégalos con tu triple.</div>`+
+      sg.prox.map((x,i)=>`<div class="tzr${i===0?" top":""}"><span class="i">${i+1}</span><span class="t" style="width:auto;min-width:110px">${x[1]}</span><span class="v">${gp(x[2])}</span></div>`).join("")+
+      ((sg.hoy&&sg.hoy.length)?`<div class="tzsb" style="margin-top:10px">Hoy: `+sg.hoy.map(x=>`${H12(x.h)} → ${x.sel.map(k=>SIG[k]||k).join(", ")} · salió <b>${SIG[x.s]||x.s||"—"}</b> ${x.ok?"✅":"❌"}`).join("<br>")+`</div>`:"")+
+      `<div class="tzsb" style="text-align:center">Desde 2022 sale uno de los 3 el <b>${sg.prueba.split(" ")[0]}</b> de los sorteos (al azar 25%).</div>
+      <button class="tzbtn" type="button" data-tz="cps">⧉ Copiar signos</button></div>`; }
     if(d.dobles&&d.dobles.length) h+=`<div class="tzc"><div class="tzti" style="color:#fda4af">🚫 CASI NUNCA SALEN</div><div class="tzsb">En el Zulia los terminales dobles casi no salen (lo normal serían ~${mn} veces cada uno).</div><div class="tzch no">${d.dobles.map(x=>`<span>${x[0]} · ${x[1]}</span>`).join("")}</div></div>`;
     h+=`<div class="tznt">Estadística de ${d.sorteos} sorteos reales. Ayuda a elegir, pero no es garantía · +18 · Juega con responsabilidad</div>`;
     wrap.innerHTML=h;
   }
   function clk(e){ const b=e.target.closest('[data-tz="cp"]'); if(b&&DATA) copyTxt(copiaTxt(),b,"⧉ Copiar señal"); }
+  function copiaSig(){ const d=DATA, P=prox(); return "♈ *Triple Zulia · Signos del sorteo*\n"+(P?"⏰ "+P.txt+"\n":"")+"\n"+d.signos.prox.map((x,i)=>(i+1)+". "+x[1]+(x[2]>=9999?"":" ("+x[2]+" sorteos sin salir)")).join("\n")+"\n\n✅ Desde 2022 sale uno de los 3 el "+d.signos.prueba.split(" ")[0]+" de los sorteos (azar 25%)"+FOOTER; }
+  document.addEventListener("click",e=>{ const b=e.target.closest('[data-tz="cps"]'); if(b&&DATA&&DATA.signos) copyTxt(copiaSig(),b,"⧉ Copiar signos"); });
   $("tzWrap").addEventListener("click",clk);
   async function cargar(forzar){
     let api=""; try{ api=API_URL; }catch(e){} if(!api){ ERR="Sin conexión con el servidor."; pintar(); return; }
