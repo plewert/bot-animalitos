@@ -1220,7 +1220,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612041305";
+const BUILD="202612042215";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -3713,7 +3713,7 @@ document.addEventListener("click",e=>{
 })();
 /* ⚾ Béisbol y 🏒 Hockey: pronósticos del día. Misma pantalla para los dos deportes (cambian textos y colores).
    Datos: servidor /api/beisbol (LVBP, MLB), /api/hockey (NHL) y /api/nba. Usa el mismo diseño que fútbol */
-const DEPORTES=["beison","hockon","nbaon"];
+const DEPORTES=["beison","hockon","nbaon","tzon"];
 function deporte(C){
   const tabsEl=$("tabs"); if(!tabsEl) return;
   const BK=C.bk, ON=C.on, FZ="America/Caracas";
@@ -4198,6 +4198,89 @@ body.inapp .chtop{display:none}
     d.innerHTML='<div class="avb"><div class="avt">📢 NÚMERO DE SOPORTE</div><div class="avx">Para códigos, recargas y ayuda, escríbenos solo al:</div><div class="avn">+58 412-6212622</div><a class="avw" href="https://wa.me/584126212622" target="_blank" rel="noopener">💬 Escribir por WhatsApp</a><button type="button" class="avok">Entendido</button></div>';
     document.body.appendChild(d); d.querySelector(".avok").onclick=()=>d.remove(); d.onclick=e=>{ if(e.target===d) d.remove(); };
   },1500);
+})();
+/* 🎟️ TRIPLE ZULIA: Señal de 10 terminales + 10 triples fuertes. Datos: servidor /api/zulia (historial de lotoven desde 2022).
+   Probado: los 10 terminales más salidos aciertan ~35% de los sorteos (azar 27%); los 10 triples fuertes ~4% (azar 3%). */
+(function(){
+  const tabsEl=$("tabs"); if(!tabsEl) return;
+  const ON="tzon", BK="bot-tz";
+  const sty=document.createElement("style"); sty.textContent=`
+    #tzWrap{display:none;margin-top:12px;max-width:820px;margin-left:auto;margin-right:auto} body.tzon #tzWrap{display:block}
+    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap"].map(x=>"body.tzon "+x).join(",")}{display:none!important}
+    .tzc{background:#0a1124;border:1.5px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+    .tzhd{display:flex;justify-content:space-between;align-items:center;gap:8px}.tzti{font:900 16px Orbitron,sans-serif;letter-spacing:1px;color:#ffd23f}
+    .tzsb{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.45}.tzsb b{color:var(--ink)}
+    .tzcd{font:900 22px Orbitron,sans-serif;color:#2ef2ff}
+    .tzt{width:100%;border-collapse:collapse;margin-top:8px}.tzt th{color:var(--muted);font-size:11px;padding:4px;text-align:center}
+    .tzt td{text-align:center;padding:7px 2px;border-top:1px solid rgba(255,255,255,.07);font:700 16px ui-monospace,monospace;color:#c9d3f5}
+    .tzt td.h,.tzt td.s{font:600 12.5px Inter,sans-serif;color:var(--muted)}.tzt b{color:#fff}.tzt b.g{background:#16a34a;border-radius:6px;padding:1px 4px}.tzt b.y{background:#ca8a04;border-radius:6px;padding:1px 4px}
+    .tzr{display:flex;align-items:center;gap:10px;padding:9px 12px;margin-top:7px;border-radius:14px;background:#0c1430;border:1.5px solid var(--line)}
+    .tzr.top{border-color:#ffd23f}.tzr .i{color:var(--muted);width:18px;font-size:13px}.tzr .t{font:900 24px ui-monospace,monospace;color:#ffd23f;width:38px}
+    .tzr .v{flex:1;font-size:12.5px;color:var(--muted)}.tzr .v b{color:#2dff8a}
+    .tzb{display:flex;gap:3px;align-items:flex-end}.tzb i{width:6px;border-radius:2px;background:#26335f}.tzb i.on{background:#2dff8a}
+    .tzch{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.tzch span{font:900 18px ui-monospace,monospace;padding:6px 10px;border-radius:10px;background:rgba(255,210,63,.1);border:1px solid rgba(255,210,63,.45);color:#ffd23f}
+    .tzch.no span{font-size:15px;background:rgba(244,63,94,.12);border-color:rgba(244,63,94,.5);color:#fda4af}
+    .tzst{display:flex;gap:8px;margin-top:10px}.tzst div{flex:1;text-align:center;background:#0c1430;border-radius:12px;padding:8px;font-size:12px;color:var(--muted)}.tzst b{display:block;font-size:19px;color:#fff}
+    .tzbtn{margin-top:12px;width:100%;padding:12px;border-radius:14px;border:1.5px solid #22d3ee;background:transparent;color:#67e8f9;font-weight:800;font-size:15px;cursor:pointer}
+    .tznt{color:var(--muted);font-size:12px;text-align:center;line-height:1.5;margin:6px 4px 10px}`;
+  document.head.appendChild(sty);
+  const btn=document.createElement("button"); btn.className="tab"; btn.dataset.id="zulia"; btn.style.setProperty("--tc","#f59e0b");
+  btn.innerHTML="🎟️ Zulia<small>Triples</small>"; tabsEl.appendChild(btn);
+  const anc=$("mbar")||tabsEl; anc.insertAdjacentHTML("afterend",'<div id="tzWrap"></div>');
+  const wrap=$("tzWrap"); let DATA=null, CARGANDO=false, ERR="";
+  try{ const c=JSON.parse(localStorage.getItem(BK)||"null"); if(c&&c.d){ DATA=c.d; DATA._t=c.t; } }catch(e){}
+  const FZ="America/Caracas", fK=new Intl.DateTimeFormat("en-CA",{timeZone:FZ,year:"numeric",month:"2-digit",day:"2-digit"});
+  const SIG={ari:"Aries",tau:"Tauro",gem:"Géminis",can:"Cáncer",leo:"Leo",vir:"Virgo",lib:"Libra",esc:"Escorpio",sag:"Sagitario",cap:"Capricornio",acu:"Acuario",pis:"Piscis"};
+  const H12=h=>{ const [a,b]=h.split(":").map(Number); return ((a+11)%12+1)+":"+String(b).padStart(2,"0")+(a<12?" am":" pm"); };
+  function prox(){ // lunes a sábado 12:45, 4:45 y 7:05 pm · domingo 7:05 pm (hora de Venezuela)
+    const now=new Date(Date.now()-4*3600000); // reloj de Venezuela (UTC-4)
+    for(let k=0;k<8;k++){ const d=new Date(now); d.setUTCDate(d.getUTCDate()+k); const dow=d.getUTCDay();
+      const hs=dow===0?["19:05"]:["12:45","16:45","19:05"];
+      for(const h of hs){ const [a,b]=h.split(":").map(Number); const t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),a,b);
+        if(t>now.getTime()) return {ms:t-now.getTime(),txt:(k===0?"hoy ":k===1?"mañana ":"")+H12(h)}; } }
+    return null; }
+  const cdTxt=ms=>{ const s=Math.floor(ms/1000); return String(Math.floor(s/3600)).padStart(2,"0")+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); };
+  function copiaTxt(){ const d=DATA; return "🎟️ *Triple Zulia · Señal de terminales*\n"+(prox()?"⏰ Próximo sorteo: "+prox().txt+"\n":"")+"\n📡 Terminales: "+d.terminales.map(x=>x[0]).join(" · ")+
+      "\n🎯 Triples fuertes: "+d.triples.join(" · ")+"\n🚫 Casi nunca salen: "+d.dobles.map(x=>x[0]).join(" ")+"\n\n✅ Desde "+d.desde.slice(0,4)+": "+d.total.pct+"% de los sorteos (azar "+d.total.azar+"%)"+FOOTER; }
+  function pintar(){
+    if(!document.body.classList.contains(ON)) return;
+    const P=prox();
+    let h=`<div class="tzc"><div class="tzhd"><div><div class="tzti">🎟️ TRIPLE ZULIA</div><div class="tzsb">Próximo sorteo: <b>${P?P.txt:"—"}</b></div></div><div class="tzcd" id="tzCd">${P?cdTxt(P.ms):""}</div></div>`;
+    if(!DATA||!DATA.terminales){ wrap.innerHTML=h+`<div class="tzsb">${CARGANDO?"⏳ Cargando…":DATA&&DATA.preparando?"⏳ El bot está preparando el historial del Zulia. Vuelve en unos minutos.":ERR||"Toca para actualizar."}</div></div>`; return; }
+    const d=DATA, hoyK=fK.format(new Date()), U=d.ultimos||[];
+    const dias=[...new Set(U.map(x=>x.f))]; const dia=dias.includes(hoyK)?hoyK:dias[dias.length-1];
+    const R=U.filter(x=>x.f===dia);
+    const cel=(n,x)=>{ const t=n.slice(1); return `<td>${x.okTr.includes(n)?`<b class="y">${n}</b>`:n[0]+(x.okT.includes(t)?`<b class="g">${t}</b>`:`<b>${t}</b>`)}</td>`; };
+    if(R.length) h+=`<div class="tzsb">${dia===hoyK?"Resultados de hoy":"Último día: "+dia.split("-").reverse().join("/")}</div><table class="tzt"><tr><th>Hora</th><th>A</th><th>B</th><th>C</th><th>Signo</th></tr>${R.map(x=>`<tr><td class="h">${H12(x.h)}</td>${cel(x.n[0],x)}${cel(x.n[1],x)}${cel(x.n[2],x)}<td class="s">${SIG[x.s]||x.s||""}</td></tr>`).join("")}</table><div class="tzsb">En verde: el terminal estaba en la Señal · en amarillo: el triple completo.</div>`;
+    h+=`</div><div class="tzc"><div class="tzhd"><div class="tzti">📡 SEÑAL DE TERMINALES</div><span class="tzsb" style="margin:0">desde ${d.desde.slice(0,4)}</span></div>
+      <div class="tzsb">Los 10 terminales que más salen en el Zulia. Juégalos en el Triple A, B o C.</div>`;
+    const mx=d.terminales[0][1], mn=d.normal||1;
+    d.terminales.forEach((x,i)=>{ const lv=Math.max(1,Math.min(5,Math.round((x[1]/mn-1)*8)));
+      h+=`<div class="tzr${i===0?" top":""}"><span class="i">${i+1}</span><span class="t">${x[0]}</span><span class="v">salió ${x[1]} veces <small>(normal ${mn})</small></span><span class="tzb">${[1,2,3,4,5].map(k=>`<i class="${k<=lv?"on":""}" style="height:${6+k*5}px"></i>`).join("")}</span></div>`; });
+    h+=`<div class="tzst"><div>Hoy<b>${d.hoy.n?d.hoy.ok+" de "+d.hoy.n:"—"}</b></div><div>Últimos 7 días<b>${d.semana.ok} de ${d.semana.n}</b></div><div>Desde ${d.desde.slice(0,4)}<b>${String(d.total.pct).replace(".",",")}%</b></div></div>
+      <div class="tzsb" style="text-align:center">Al azar se acierta el ${String(d.total.azar).replace(".",",")}% de los sorteos con 10 terminales.</div>
+      <button class="tzbtn" type="button" data-tz="cp">⧉ Copiar señal</button></div>`;
+    h+=`<div class="tzc"><div class="tzti">🎯 TRIPLES FUERTES</div><div class="tzsb">La centena que más sale con los mejores terminales. Desde ${d.desde.slice(0,4)}: <b>${String(d.totalTriples.pct).replace(".",",")}%</b> de los sorteos sale uno de estos (azar ${d.totalTriples.azar}%).</div><div class="tzch">${d.triples.map(t=>`<span>${t}</span>`).join("")}</div></div>`;
+    if(d.dobles&&d.dobles.length) h+=`<div class="tzc"><div class="tzti" style="color:#fda4af">🚫 CASI NUNCA SALEN</div><div class="tzsb">En el Zulia los terminales dobles casi no salen (lo normal serían ~${mn} veces cada uno).</div><div class="tzch no">${d.dobles.map(x=>`<span>${x[0]} · ${x[1]}</span>`).join("")}</div></div>`;
+    h+=`<div class="tznt">Estadística de ${d.sorteos} sorteos reales. Ayuda a elegir, pero no es garantía · +18 · Juega con responsabilidad</div>`;
+    wrap.innerHTML=h;
+  }
+  wrap.addEventListener("click",e=>{ const b=e.target.closest('[data-tz="cp"]'); if(b&&DATA) copyTxt(copiaTxt(),b,"⧉ Copiar señal"); });
+  async function cargar(forzar){
+    let api=""; try{ api=API_URL; }catch(e){} if(!api){ ERR="Sin conexión con el servidor."; pintar(); return; }
+    if(CARGANDO) return; if(!forzar&&DATA&&DATA._t&&Date.now()-DATA._t<5*60000) return;
+    CARGANDO=true; pintar();
+    try{ const r=await fetch(api+"/api/zulia",{cache:"no-store"}); const j=await r.json(); if(j.ok){ j._t=Date.now(); DATA=j; try{ localStorage.setItem(BK,JSON.stringify({t:j._t,d:j})); }catch(e){} } }
+    catch(e){ if(!DATA) ERR="No se pudo conectar. Revisa tu internet."; }
+    CARGANDO=false; pintar(); }
+  function marcar(){ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b===btn)); try{ $("tagline").textContent="Triple Zulia · Terminales"; }catch(e){} }
+  function abrir(){ document.body.classList.remove("futon",...DEPORTES); document.body.classList.add(ON); marcar(); try{ history.replaceState(null,"","#zulia"); }catch(e){} pintar(); cargar(false); }
+  btn.addEventListener("click",abrir);
+  document.addEventListener("click",e=>{ const t=e.target.closest(".tab"); if(t&&t!==btn&&!e.defaultPrevented) document.body.classList.remove(ON); },true);
+  try{ const _b=build; build=function(){ const r=_b.apply(this,arguments); if(document.body.classList.contains(ON)) marcar(); return r; }; }catch(e){}
+  setInterval(()=>{ if(!document.body.classList.contains(ON)||document.hidden) return; const P=prox(), el=$("tzCd"); if(el&&P) el.textContent=cdTxt(P.ms); },1000);
+  setInterval(()=>{ if(document.body.classList.contains(ON)&&!document.hidden) cargar(false); },60000);
+  if(location.hash==="#zulia"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
 })();
 </script>
 </body>
