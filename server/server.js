@@ -1166,6 +1166,11 @@ function tpPrueba(S) {
   const R = { terminales: { azar: 10, frecuentes30: cuenta(), atrasados: cuenta(), mixto: cuenta(), frecuentesTodo: cuenta() },
               signos: { azar: 25, frecuentes60: cuenta(), atrasados: cuenta() }, porAnio: {} };
   const dig = [0, 1, 2].map(() => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), cuantos = {};
+  // 🎯 triples completos: listas de 10 y de 30 triples; acierta si sale en A, B o C. Azar: 10 → 3,0% · 30 → 8,7%
+  R.triples = { azar10: 3.0, azar30: 8.7 };
+  const MT = ["repetidos", "centenaTerminal", "porPosicion"];
+  MT.forEach(k => { R.triples[k + "10"] = cuenta(); R.triples[k + "30"] = cuenta(); });
+  const porAnioT = {};
   const ultT = {}, ultS = {}, totT = {}, totS = {};
   const vent = [];   // últimos sorteos para frecuencias recientes
   const top = (obj, k, inv) => Object.keys(obj).sort((a, b) => inv ? obj[a] - obj[b] : obj[b] - obj[a]).slice(0, k);
@@ -1185,6 +1190,27 @@ function tpPrueba(S) {
       const an = f.slice(0, 4);
       for (const k in L) { const hit = ter.some(t => L[k].includes(t)); R.terminales[k].n++; if (hit) R.terminales[k].ok++;
         const y = (R.porAnio[an] = R.porAnio[an] || {}); y[k] = y[k] || { n: 0, ok: 0 }; y[k].n++; if (hit) y[k].ok++; }
+      {
+        const cen = dig[0].map((v, d) => [d, v]).sort((a, b) => b[1] - a[1]);
+        const tops = Object.keys(totT).sort((a, b) => totT[b] - totT[a]);
+        const rep = Object.keys(cuantos).sort((a, b) => cuantos[b] - cuantos[a]);
+        // centena × terminal: probabilidad = (veces centena) × (veces terminal)
+        const ct = []; cen.slice(0, 4).forEach(([d, v]) => tops.slice(0, 15).forEach(t => ct.push([d + t, v * totT[t]])));
+        ct.sort((a, b) => b[1] - a[1]);
+        // por posición: (centena) × (decena) × (unidad)
+        const pp = [];
+        const o0 = dig[0].map((v, d) => [d, v]).sort((a, b) => b[1] - a[1]).slice(0, 5), o1 = dig[1].map((v, d) => [d, v]).sort((a, b) => b[1] - a[1]).slice(0, 5), o2 = dig[2].map((v, d) => [d, v]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        o0.forEach(a => o1.forEach(b => o2.forEach(c => pp.push(["" + a[0] + b[0] + c[0], a[1] * b[1] * c[1]])))); pp.sort((a, b) => b[1] - a[1]);
+        const LT = { repetidos: rep, centenaTerminal: ct.map(x => x[0]), porPosicion: pp.map(x => x[0]) };
+        const an2 = f.slice(0, 4);
+        for (const k in LT) for (const N of [10, 30]) {
+          const L = new Set(LT[k].slice(0, N)), hit = [A, B, C].some(n => L.has(n));
+          R.triples[k + N].n++; if (hit) R.triples[k + N].ok++;
+          if (N === 30) { const y = (porAnioT[an2] = porAnioT[an2] || {}); y[k] = y[k] || { n: 0, ok: 0 }; y[k].n++; if (hit) y[k].ok++; }
+        }
+        if (i === S.length - 1 || i === S.length - 2) {}
+        R.triplesHoy = { repetidos: rep.slice(0, 10), centenaTerminal: ct.slice(0, 10).map(x => x[0]), porPosicion: pp.slice(0, 10).map(x => x[0]) };
+      }
       if (sg) {
         const LS = { frecuentes60: top(f60, 3), atrasados: top(as, 3, true) };
         for (const k in LS) { R.signos[k].n++; if (LS[k].includes(sg)) R.signos[k].ok++; }
@@ -1202,7 +1228,9 @@ function tpPrueba(S) {
   R.diagnostico = { terminalesMas: tot.slice(0, 12), terminalesMenos: tot.slice(-12), terminalesNuncaVistos: 100 - tot.length,
     digitosCentena: dig[0], digitosDecena: dig[1], digitosUnidad: dig[2], triplesDistintos: Object.keys(cuantos).length,
     triplesMasRepetidos: Object.entries(cuantos).sort((a, b) => b[1] - a[1]).slice(0, 10) };
-  for (const g of ["terminales", "signos"]) for (const k in R[g]) if (typeof R[g][k] === "object") R[g][k].pct = R[g][k].n ? Math.round(R[g][k].ok / R[g][k].n * 1000) / 10 : null;
+  for (const an in porAnioT) for (const k in porAnioT[an]) { const o = porAnioT[an][k]; porAnioT[an][k] = Math.round(o.ok / o.n * 1000) / 10 + "% de " + o.n; }
+  R.triplesPorAnio30 = porAnioT;
+  for (const g of ["terminales", "signos", "triples"]) for (const k in R[g]) if (typeof R[g][k] === "object") R[g][k].pct = R[g][k].n ? Math.round(R[g][k].ok / R[g][k].n * 1000) / 10 : null;
   return R;
 }
 async function tpRespuesta(q) {
