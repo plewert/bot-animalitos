@@ -1220,7 +1220,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612042215";
+const BUILD="202612042220";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -4226,8 +4226,9 @@ body.inapp .chtop{display:none}
   document.head.appendChild(sty);
   const btn=document.createElement("button"); btn.className="tab"; btn.dataset.id="zulia"; btn.style.setProperty("--tc","#f59e0b");
   btn.innerHTML="🎟️ Zulia<small>Triples</small>"; tabsEl.appendChild(btn);
-  const anc=$("mbar")||tabsEl; anc.insertAdjacentHTML("afterend",'<div id="tzWrap"></div>');
-  const wrap=$("tzWrap"); let DATA=null, CARGANDO=false, ERR="";
+  const anc=$("nbaWrap")||$("hockWrap")||$("mbar")||tabsEl; anc.insertAdjacentHTML("afterend",'<div id="tzWrap"></div>');
+  let DATA=null, CARGANDO=false, ERR="";
+  const W=()=>{ let w=$("tzWrap"); if(!w){ const a=$("nbaWrap")||$("mbar")||tabsEl; a.insertAdjacentHTML("afterend",'<div id="tzWrap"></div>'); w=$("tzWrap"); w.addEventListener("click",clk); } return w; };
   try{ const c=JSON.parse(localStorage.getItem(BK)||"null"); if(c&&c.d){ DATA=c.d; DATA._t=c.t; } }catch(e){}
   const FZ="America/Caracas", fK=new Intl.DateTimeFormat("en-CA",{timeZone:FZ,year:"numeric",month:"2-digit",day:"2-digit"});
   const SIG={ari:"Aries",tau:"Tauro",gem:"Géminis",can:"Cáncer",leo:"Leo",vir:"Virgo",lib:"Libra",esc:"Escorpio",sag:"Sagitario",cap:"Capricornio",acu:"Acuario",pis:"Piscis"};
@@ -4246,6 +4247,7 @@ body.inapp .chtop{display:none}
     if(!document.body.classList.contains(ON)) return;
     const P=prox();
     let h=`<div class="tzc"><div class="tzhd"><div><div class="tzti">🎟️ TRIPLE ZULIA</div><div class="tzsb">Próximo sorteo: <b>${P?P.txt:"—"}</b></div></div><div class="tzcd" id="tzCd">${P?cdTxt(P.ms):""}</div></div>`;
+    const wrap=W();
     if(!DATA||!DATA.terminales){ wrap.innerHTML=h+`<div class="tzsb">${CARGANDO?"⏳ Cargando…":DATA&&DATA.preparando?"⏳ El bot está preparando el historial del Zulia. Vuelve en unos minutos.":ERR||"Toca para actualizar."}</div></div>`; return; }
     const d=DATA, hoyK=fK.format(new Date()), U=d.ultimos||[];
     const dias=[...new Set(U.map(x=>x.f))]; const dia=dias.includes(hoyK)?hoyK:dias[dias.length-1];
@@ -4265,7 +4267,8 @@ body.inapp .chtop{display:none}
     h+=`<div class="tznt">Estadística de ${d.sorteos} sorteos reales. Ayuda a elegir, pero no es garantía · +18 · Juega con responsabilidad</div>`;
     wrap.innerHTML=h;
   }
-  wrap.addEventListener("click",e=>{ const b=e.target.closest('[data-tz="cp"]'); if(b&&DATA) copyTxt(copiaTxt(),b,"⧉ Copiar señal"); });
+  function clk(e){ const b=e.target.closest('[data-tz="cp"]'); if(b&&DATA) copyTxt(copiaTxt(),b,"⧉ Copiar señal"); }
+  $("tzWrap").addEventListener("click",clk);
   async function cargar(forzar){
     let api=""; try{ api=API_URL; }catch(e){} if(!api){ ERR="Sin conexión con el servidor."; pintar(); return; }
     if(CARGANDO) return; if(!forzar&&DATA&&DATA._t&&Date.now()-DATA._t<5*60000) return;
