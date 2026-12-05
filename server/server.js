@@ -819,6 +819,35 @@ async function parejas(lot) {
   if (seq.length > 500) PAR.set(lot, { t: Date.now(), d });
   return d;
 }
+
+// 🎯 TRIPLETAS DEL DÍA (Activo y Granjita): las 10 tripletas que más se han dado (los 3 animales el mismo día).
+// Probado 8 años: cada una pega ~2,0% de los días (azar 1,7% en Activo, 1,9% en Granjita).
+const TRIP = new Map();
+async function tripletas(lot) {
+  const hoy = hoyVE(), c = TRIP.get(lot); if (c && c.dia === hoy && Date.now() - c.t < 3 * 3600000) return c.d;
+  const h = await historial(lot, HIST_MAX);
+  const dias = h.dias.map(([f, it]) => [f, [...new Set(it.map(x => String(x[1])))].sort()]).filter(([f, a]) => a.length >= 8 && f < hoy).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const C = new Map(), last = new Map();
+  const top10 = () => { const t = []; for (const [k, v] of C) { if (t.length < 10) { t.push([k, v]); t.sort((a, b) => b[1] - a[1]); } else if (v > t[9][1]) { t[9] = [k, v]; t.sort((a, b) => b[1] - a[1]); } } return t; };
+  const mes = hoy.slice(0, 7); let mn = 0, mok = 0, ayer = null, n = 0, ok = 0, sumK = 0;
+  const ini = Math.max(365, dias.length - 120);   // aciertos de los últimos ~4 meses (lista de cada mañana)
+  dias.forEach(([f, a], i) => {
+    if (i >= ini) {
+      const T = top10(), S = new Set(a), hit = T.filter(([k]) => k.split(",").every(x => S.has(x))).map(([k]) => k.split(","));
+      n += T.length; ok += hit.length;
+      if (f.slice(0, 7) === mes) { mn++; mok += hit.length; }
+      if (i === dias.length - 1) ayer = { f, hit };
+    }
+    const L = a.length; sumK += L * (L - 1) * (L - 2) / 6;
+    for (let x = 0; x < L; x++) for (let y = x + 1; y < L; y++) for (let z = y + 1; z < L; z++) { const k = a[x] + "," + a[y] + "," + a[z]; C.set(k, (C.get(k) || 0) + 1); last.set(k, f); }
+  });
+  const NA = 38, azar = dias.length ? sumK / dias.length / (NA * (NA - 1) * (NA - 2) / 6) : 0;
+  const d = { ok: true, lot, desde: dias.length ? dias[0][0] : null, dias: dias.length,
+    top: top10().map(([k, v]) => [k.split(","), v, last.get(k)]), mes: { dias: mn, pegadas: mok }, ayer,
+    pct: n ? Math.round(ok / n * 1000) / 10 : null, azar: Math.round(azar * 1000) / 10 };
+  if (dias.length > 400) TRIP.set(lot, { t: Date.now(), dia: hoy, d });
+  return d;
+}
 async function listaCodigos() {
   const keys = (await redis(["KEYS", "cod:*"])) || [];
   const vals = keys.length ? await redis(["MGET", ...keys]) : [];
@@ -2094,6 +2123,8 @@ const server = http.createServer(async (req, res) => {
       const b = await leerCuerpo(req);
       try { return enviar(res, 200, await suscribir(b)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); }
     }
+    if (u.pathname === "/api/tripletas") { const lot = u.searchParams.get("lot"); if (!["activo", "granjita"].includes(lot)) return enviar(res, 400, { ok: false, motivo: "loteria" });
+      try { return enviar(res, 200, await tripletas(lot)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/parejas") {
       const lot = u.searchParams.get("lot"); if (!FUENTES[lot]) return enviar(res, 400, { ok: false, motivo: "loteria" });
       try { return enviar(res, 200, await parejas(lot)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); }
@@ -2196,4 +2227,4 @@ if (require.main === module) {
   if (FD_KEY) { setTimeout(() => futTalVez().catch(() => {}), 90000); setInterval(() => futTalVez().catch(() => {}), 3 * 3600000); }
 }
 
-module.exports = { tzRespuesta, tzListas, tpParse, tpPrueba, trCargar, trNom, TR, FUT, COPA, COPAS, cpMapear, cpPrueba, cpPartido, cpEspn, cpRespuesta, futModelo, futPred, futAcierto, BB, bbNhl, bbNba, BB_PAR, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
+module.exports = { tripletas, tzRespuesta, tzListas, tpParse, tpPrueba, trCargar, trNom, TR, FUT, COPA, COPAS, cpMapear, cpPrueba, cpPartido, cpEspn, cpRespuesta, futModelo, futPred, futAcierto, BB, bbNhl, bbNba, BB_PAR, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
