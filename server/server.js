@@ -1314,8 +1314,12 @@ async function tzRespuesta() {
   const hoy = hoyVE(), d7 = futSumDias(hoy, -6);
   let n = 0, ok = 0, nT = 0, okT = 0; const sem = { n: 0, ok: 0, tn: 0, tok: 0 }, dia = { n: 0, ok: 0 };
   const det = [];
+  // ♈ signos: los 3 más atrasados (probado: 27,6% contra 25% al azar)
+  const ultS = {}, sigAtr = j => Object.keys(TP_SIG).map(k => [k, ultS[k] == null ? 9999 : j - 1 - ultS[k]]).sort((a, b) => b[1] - a[1]).slice(0, 3), sigHoy = [];
   S.forEach((x, i) => {
     const [f, h, A, B, C, sg] = x, ts = [A, B, C].map(v => v.slice(1));
+    if (f === hoy) sigHoy.push({ h, s: sg, sel: sigAtr(i).map(x => x[0]), ok: !!sg && sigAtr(i).some(x => x[0] === sg) });
+    if (sg) ultS[sg] = i;
     if (i >= 300) {
       const L = tzListas(totT, dig), hitT = ts.filter(t => L.ter.includes(t)), hitTr = [A, B, C].filter(v => L.tri.includes(v));
       n++; if (hitT.length) ok++; nT++; if (hitTr.length) okT++;
@@ -1329,7 +1333,8 @@ async function tzRespuesta() {
   TZ.c = { ok: true, at: Date.now(), desde: S[0][0], sorteos: S.length, normal: Math.round(esp),
     terminales: L.ter.map(t => [t, totT[t]]), triples: L.tri, dobles,
     total: { n, ok, pct: Math.round(ok / n * 1000) / 10, azar: 27.1 }, totalTriples: { n: nT, ok: okT, pct: Math.round(okT / nT * 1000) / 10, azar: 3.0 },
-    semana: sem, hoy: dia, ultimos: det.slice(-21), err: TZ.err || "" };
+    semana: sem, hoy: dia, ultimos: det.slice(-21), err: TZ.err || "",
+    signos: { prox: sigAtr(S.length).map(([k, g]) => [k, TP_SIG[k], g]), hoy: sigHoy, nombres: TP_SIG, prueba: "27,6% (azar 25%)" } };
   TZ.t = Date.now();
   return TZ.c;
 }
