@@ -1220,7 +1220,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612042335";
+const BUILD="202612042350";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -3713,14 +3713,14 @@ document.addEventListener("click",e=>{
 })();
 /* ⚾ Béisbol y 🏒 Hockey: pronósticos del día. Misma pantalla para los dos deportes (cambian textos y colores).
    Datos: servidor /api/beisbol (LVBP, MLB), /api/hockey (NHL) y /api/nba. Usa el mismo diseño que fútbol */
-const DEPORTES=["beison","hockon","nbaon","tzon","seon"];
+const DEPORTES=["beison","hockon","nbaon","nflon","tzon","seon"];
 function deporte(C){
   const tabsEl=$("tabs"); if(!tabsEl) return;
   const BK=C.bk, ON=C.on, FZ="America/Caracas";
   const sty=document.createElement("style"); sty.textContent=`
     @media(min-width:621px){.tabs{grid-template-columns:repeat(10,minmax(0,1fr))}}
     #${C.wrap}{display:none;margin-top:12px;max-width:820px;margin-left:auto;margin-right:auto} body.${ON} #${C.wrap}{display:block}
-    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap","#tzWrap","#seWrap"].filter(x=>x!=="#"+C.wrap).map(x=>"body."+ON+" "+x).join(",")}{display:none!important}
+    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap","#nflWrap","#tzWrap","#seWrap"].filter(x=>x!=="#"+C.wrap).map(x=>"body."+ON+" "+x).join(",")}{display:none!important}
     ${C.css||""}
     .bbh{background:radial-gradient(260px 160px at 85% 0%,rgba(255,159,28,.35),transparent 70%),linear-gradient(180deg,#3b240c,#120c06)!important}
     .bbh .fstat div{border-color:rgba(255,159,28,.4)!important}.bbh .fstat b{color:#ffb14a!important}.bbh h2 span{color:#ffb14a!important}
@@ -3857,6 +3857,10 @@ deporte({id:"nba",on:"nbaon",wrap:"nbaWrap",bk:"bot-nba",api:"/api/nba",e:"🏀"
   u:"puntos",U:"Puntos",lasU:"los puntos",rl:"Hándicap",f5:"1.er tiempo",f5e:"🕐",lcol:{nba:"#f97316"},lnom:{nba:"NBA"},
   css:".fhero.nbh{background:radial-gradient(260px 160px at 85% 0%,rgba(249,115,22,.4),transparent 70%),linear-gradient(180deg,#3a1606,#110703)!important}.fhero.nbh .fstat div{border-color:rgba(249,115,22,.45)!important}.fhero.nbh .fstat b,.fhero.nbh h2 span{color:#fb923c!important}",
   vacio:"La NBA juega de octubre a junio.",nota:"Hándicap = el favorito gana por más de esos puntos · 1.er tiempo = quién va ganando al medio tiempo.",falta:"El bot todavía no toma en cuenta lesiones ni descansos de las estrellas."});
+deporte({id:"nfl",on:"nflon",wrap:"nflWrap",bk:"bot-nfl",api:"/api/nfl",e:"🏈",tab:"NFL",col:"#22c55e",hc:"bbh nfh",tit:"NFL",sub:"Fútbol americano NFL",
+  u:"puntos",U:"Puntos",lasU:"los puntos",rl:"Spread",f5:"1.er tiempo",f5e:"🕐",lcol:{nfl:"#22c55e"},lnom:{nfl:"NFL"},
+  css:".fhero.nfh{background:radial-gradient(260px 160px at 85% 0%,rgba(34,197,94,.38),transparent 70%),linear-gradient(180deg,#0b2a14,#04110a)!important}.fhero.nfh .fstat div{border-color:rgba(34,197,94,.45)!important}.fhero.nfh .fstat b,.fhero.nfh h2 span{color:#4ade80!important}",
+  vacio:"La NFL juega de septiembre a febrero, casi siempre los domingos (y algunos jueves y lunes).",nota:"Spread = el favorito gana por más de esos puntos · 1.er tiempo = quién va ganando al medio tiempo.",falta:"El bot todavía no toma en cuenta lesiones (sobre todo del quarterback) ni el clima."});
 </script>
 <script>
 /* 🎄 Decoración de Navidad: sale sola del 21 de noviembre al 7 de enero y se quita sola el 8 de enero */
@@ -4206,7 +4210,7 @@ body.inapp .chtop{display:none}
   const ON="tzon", BK="bot-tz";
   const sty=document.createElement("style"); sty.textContent=`
     #tzWrap{display:none;margin-top:12px;max-width:820px;margin-left:auto;margin-right:auto} body.tzon #tzWrap{display:block}
-    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap"].map(x=>"body.tzon "+x).join(",")}{display:none!important}
+    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap","#nflWrap"].map(x=>"body.tzon "+x).join(",")}{display:none!important}
     .tzc{background:#0a1124;border:1.5px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
     .tzhd{display:flex;justify-content:space-between;align-items:center;gap:8px}.tzti{font:900 16px Orbitron,sans-serif;letter-spacing:1px;color:#ffd23f}
     .tzsb{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.45}.tzsb b{color:var(--ink)}
@@ -4292,7 +4296,7 @@ body.inapp .chtop{display:none}
   const ON="seon", MIN=60;
   const sty=document.createElement("style"); sty.textContent=`
     #seWrap{display:none;margin-top:12px;max-width:820px;margin-left:auto;margin-right:auto} body.seon #seWrap{display:block}
-    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap","#tzWrap"].map(x=>"body.seon "+x).join(",")}{display:none!important}
+    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap","#nflWrap","#tzWrap"].map(x=>"body.seon "+x).join(",")}{display:none!important}
     .seh{border-radius:20px;padding:16px;background:radial-gradient(260px 160px at 85% 0%,rgba(255,210,63,.35),transparent 70%),linear-gradient(180deg,#2b1f05,#0d0a03);border:1.5px solid rgba(255,210,63,.45);position:relative}
     .seh h2{margin:0;font:900 20px Orbitron,sans-serif}.seh h2 span{color:#ffd23f}.seh p{margin:6px 0 0;color:#cbbf95;font-size:13px}
     .seh .rf{position:absolute;top:12px;right:12px;border:1px solid rgba(255,210,63,.5);background:transparent;color:#ffd23f;border-radius:10px;padding:4px 9px;cursor:pointer}
@@ -4317,9 +4321,9 @@ body.inapp .chtop{display:none}
   const fH=new Intl.DateTimeFormat("es-VE",{timeZone:FZ,hour:"numeric",minute:"2-digit",hour12:true});
   const fD=new Intl.DateTimeFormat("es-VE",{timeZone:FZ,weekday:"long",day:"numeric",month:"short"});
   const hora=t=>fH.format(new Date(t)).replace(/\s*a\.?\s*m\.?/i," am").replace(/\s*p\.?\s*m\.?/i," pm");
-  const DEPS={futbol:["⚽","Fútbol"],beisbol:["⚾","Béisbol"],hockey:["🏒","Hockey"],nba:["🏀","NBA"]};
-  const LCOL={lvbp:"#ffd23f",mlb:"#3b82f6",nhl:"#38bdf8",nba:"#f97316",CL:"#1e3a8a",PL:"#a855f7",PD:"#ef4444",SA:"#22c55e",BL1:"#e11d48",FL1:"#38bdf8",DED:"#f97316",PPL:"#16a34a",BSA:"#facc15",GSL:"#0d5eaf",TSL:"#e30a17"};
-  const LNOM={lvbp:"LVBP",mlb:"MLB",nhl:"NHL",nba:"NBA"};
+  const DEPS={futbol:["⚽","Fútbol"],beisbol:["⚾","Béisbol"],hockey:["🏒","Hockey"],nba:["🏀","NBA"],nfl:["🏈","NFL"]};
+  const LCOL={lvbp:"#ffd23f",mlb:"#3b82f6",nhl:"#38bdf8",nba:"#f97316",nfl:"#22c55e",CL:"#1e3a8a",PL:"#a855f7",PD:"#ef4444",SA:"#22c55e",BL1:"#e11d48",FL1:"#38bdf8",DED:"#f97316",PPL:"#16a34a",BSA:"#facc15",GSL:"#0d5eaf",TSL:"#e30a17"};
+  const LNOM={lvbp:"LVBP",mlb:"MLB",nhl:"NHL",nba:"NBA",nfl:"NFL"};
   function juntar(){ const out=[];
     const f=DATA.futbol; if(f&&f.partidos) f.partidos.forEach(p=>{ if(p.st==="FINISHED"||p.res||!p.pr||p.st==="IN_PLAY"||p.st==="PAUSED") return; const pr=p.pr, k=pr.k;
       let pick=null, pc=0;
@@ -4327,7 +4331,7 @@ body.inapp .chtop{display:none}
       else if(k==="1X"){ pick=p.h+" o empate (1X)"; pc=pr.kp; } else if(k==="X2"){ pick=p.a+" o empate (X2)"; pc=pr.kp; }
       else { const i=pr.p[0]>=pr.p[2]?0:2; pick="Gana "+(i?p.a:p.h); pc=pr.p[i]; }
       out.push({d:"futbol",lg:(f.comps&&f.comps[p.c])||p.c,col:LCOL[p.c]||"#8a9bbd",t:p.t,par:p.h+" vs "+p.a,pick,pc}); });
-    ["beisbol","hockey","nba"].forEach(dk=>{ const j=DATA[dk]; if(!j||!j.juegos) return; j.juegos.forEach(p=>{ if(p.res||!p.pr||p.st==="LIVE"||p.st==="FT") return;
+    ["beisbol","hockey","nba","nfl"].forEach(dk=>{ const j=DATA[dk]; if(!j||!j.juegos) return; j.juegos.forEach(p=>{ if(p.res||!p.pr||p.st==="LIVE"||p.st==="FT") return;
       const hw=p.pr.ph>=p.pr.pa; out.push({d:dk,lg:LNOM[p.lg]||p.lg,col:LCOL[p.lg]||"#8a9bbd",t:p.t,par:p.h+" vs "+p.a,pick:"Gana "+(hw?p.h:p.a),pc:hw?p.pr.ph:p.pr.pa}); }); });
     return out.filter(x=>x.pc>=MIN&&new Date(x.t).getTime()>Date.now()-15*60000).sort((a,b)=>b.pc-a.pc||(a.t<b.t?-1:1)); }
   function txtCopia(){ const L=LISTA.slice(0,8); if(!L.length) return "";
@@ -4338,7 +4342,7 @@ body.inapp .chtop{display:none}
   function pintar(){
     if(!document.body.classList.contains(ON)) return;
     const w=W(), hoyK=fK.format(new Date()), manK=fK.format(new Date(Date.now()+86400000));
-    let h=`<div class="seh"><button class="rf" type="button" data-se="ref">↻</button><h2>⭐ LO MÁS SEGURO <span>${DIA===manK?"DE MAÑANA":"DE HOY"}</span></h2><p>Todos los deportes juntos · ordenados por la probabilidad del bot (${MIN}% o más)</p></div>`;
+    let h=`<div class="seh"><button class="rf" type="button" data-se="ref">↻</button><h2>⭐ LO MÁS SEGURO <span>${DIA===manK?"DE MAÑANA":"DE HOY"}</span></h2><p>Fútbol, béisbol, hockey, NBA y NFL juntos · ordenados por la probabilidad del bot (${MIN}% o más)</p></div>`;
     if(!DATA){ w.innerHTML=h+`<div class="semsg">${CARG?"⏳ Juntando los pronósticos de todos los deportes…":"Toca ↻ para actualizar."}</div>`; return; }
     const todos=juntar(), nH=todos.filter(x=>fK.format(new Date(x.t))===hoyK).length, nM=todos.filter(x=>fK.format(new Date(x.t))===manK).length;
     if(!DIA) DIA=nH>=3||!nM?hoyK:manK;
@@ -4367,7 +4371,7 @@ body.inapp .chtop{display:none}
     if(!forzar&&DATA&&Date.now()-DATA._t<5*60000) return;
     CARG=true; pintar();
     const R={_t:Date.now()};
-    await Promise.all([["futbol","/api/futbol"],["beisbol","/api/beisbol"],["hockey","/api/hockey"],["nba","/api/nba"]].map(async([k,u])=>{
+    await Promise.all([["futbol","/api/futbol"],["beisbol","/api/beisbol"],["hockey","/api/hockey"],["nba","/api/nba"],["nfl","/api/nfl"]].map(async([k,u])=>{
       try{ const r=await fetch(api+u,{cache:"no-store"}); R[k]=await r.json(); }catch(e){ R[k]=null; } }));
     DATA=R; CARG=false; pintar(); }
   function marcar(){ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b===btn)); try{ $("tagline").textContent="Lo más seguro · Todos los deportes"; }catch(e){} }
