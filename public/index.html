@@ -1220,7 +1220,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612042220";
+const BUILD="202612042335";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -3713,14 +3713,14 @@ document.addEventListener("click",e=>{
 })();
 /* ⚾ Béisbol y 🏒 Hockey: pronósticos del día. Misma pantalla para los dos deportes (cambian textos y colores).
    Datos: servidor /api/beisbol (LVBP, MLB), /api/hockey (NHL) y /api/nba. Usa el mismo diseño que fútbol */
-const DEPORTES=["beison","hockon","nbaon","tzon"];
+const DEPORTES=["beison","hockon","nbaon","tzon","seon"];
 function deporte(C){
   const tabsEl=$("tabs"); if(!tabsEl) return;
   const BK=C.bk, ON=C.on, FZ="America/Caracas";
   const sty=document.createElement("style"); sty.textContent=`
     @media(min-width:621px){.tabs{grid-template-columns:repeat(10,minmax(0,1fr))}}
     #${C.wrap}{display:none;margin-top:12px;max-width:820px;margin-left:auto;margin-right:auto} body.${ON} #${C.wrap}{display:block}
-    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap"].filter(x=>x!=="#"+C.wrap).map(x=>"body."+ON+" "+x).join(",")}{display:none!important}
+    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap","#tzWrap","#seWrap"].filter(x=>x!=="#"+C.wrap).map(x=>"body."+ON+" "+x).join(",")}{display:none!important}
     ${C.css||""}
     .bbh{background:radial-gradient(260px 160px at 85% 0%,rgba(255,159,28,.35),transparent 70%),linear-gradient(180deg,#3b240c,#120c06)!important}
     .bbh .fstat div{border-color:rgba(255,159,28,.4)!important}.bbh .fstat b{color:#ffb14a!important}.bbh h2 span{color:#ffb14a!important}
@@ -4284,6 +4284,99 @@ body.inapp .chtop{display:none}
   setInterval(()=>{ if(!document.body.classList.contains(ON)||document.hidden) return; const P=prox(), el=$("tzCd"); if(el&&P) el.textContent=cdTxt(P.ms); },1000);
   setInterval(()=>{ if(document.body.classList.contains(ON)&&!document.hidden) cargar(false); },60000);
   if(location.hash==="#zulia"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
+})();
+/* ⭐ LO MÁS SEGURO: todos los deportes juntos (fútbol, béisbol, hockey y NBA), ordenados por la probabilidad del bot.
+   Usa los mismos datos del servidor que cada pestaña: /api/futbol, /api/beisbol, /api/hockey, /api/nba */
+(function(){
+  const tabsEl=$("tabs"); if(!tabsEl) return;
+  const ON="seon", MIN=60;
+  const sty=document.createElement("style"); sty.textContent=`
+    #seWrap{display:none;margin-top:12px;max-width:820px;margin-left:auto;margin-right:auto} body.seon #seWrap{display:block}
+    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap","#tzWrap"].map(x=>"body.seon "+x).join(",")}{display:none!important}
+    .seh{border-radius:20px;padding:16px;background:radial-gradient(260px 160px at 85% 0%,rgba(255,210,63,.35),transparent 70%),linear-gradient(180deg,#2b1f05,#0d0a03);border:1.5px solid rgba(255,210,63,.45);position:relative}
+    .seh h2{margin:0;font:900 20px Orbitron,sans-serif}.seh h2 span{color:#ffd23f}.seh p{margin:6px 0 0;color:#cbbf95;font-size:13px}
+    .seh .rf{position:absolute;top:12px;right:12px;border:1px solid rgba(255,210,63,.5);background:transparent;color:#ffd23f;border-radius:10px;padding:4px 9px;cursor:pointer}
+    .sech{display:flex;gap:6px;margin:12px 0 4px;flex-wrap:wrap}.sech button{padding:7px 11px;border-radius:99px;background:#0d1530;border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}.sech button.on{background:#ffd23f;color:#1a1300;border-color:#ffd23f}
+    .seg{display:flex;align-items:center;gap:10px;background:#0a1124;border:1.5px solid var(--line);border-radius:16px;padding:11px 12px;margin-top:8px}.seg.top{border-color:#ffd23f;box-shadow:0 0 18px rgba(255,210,63,.18)}
+    .seg .n{color:var(--muted);font-size:13px;width:16px}.seg .e{font-size:24px}.seg .m{flex:1;min-width:0}
+    .seg .l{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px}.seg .l i{width:8px;height:8px;border-radius:50%;display:inline-block}
+    .seg .t{font-weight:800;font-size:14.5px;margin-top:2px}.seg .k{font-size:13px;color:#2dff8a;font-weight:700;margin-top:2px}
+    .seg .br{height:5px;border-radius:9px;background:#1b2550;margin-top:6px;overflow:hidden}.seg .br i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#2dff8a)}
+    .seg .p{font:900 22px Inter,sans-serif;color:#ffd23f;width:56px;text-align:right}
+    .secb{margin-top:14px;border-radius:18px;padding:14px;background:linear-gradient(180deg,#0b2a1a,#06140d);border:1.5px solid rgba(45,255,138,.45)}
+    .secb .ti{font:900 14px Orbitron,sans-serif;color:#2dff8a}.secb ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.7}
+    .secb .tot{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:#9fd8b5}.secb .tot b{color:#fff;font-size:16px}
+    .sebtn{margin-top:12px;width:100%;padding:12px;border-radius:14px;border:1.5px solid #22d3ee;background:transparent;color:#67e8f9;font-weight:800;font-size:15px;cursor:pointer}
+    .semsg{text-align:center;color:var(--muted);padding:22px 8px;font-size:14px}.sent{color:var(--muted);font-size:11.5px;text-align:center;margin:10px 4px;line-height:1.5}`;
+  document.head.appendChild(sty);
+  const btn=document.createElement("button"); btn.className="tab"; btn.dataset.id="seguro"; btn.style.setProperty("--tc","#ffd23f");
+  btn.innerHTML="⭐ Lo más seguro<small>Todos los deportes</small>"; tabsEl.insertBefore(btn,tabsEl.querySelector('.tab[data-id="futbol"]')||null);
+  let DATA=null, CARG=false, DEP="todos", DIA=null, LISTA=[];
+  const W=()=>{ let w=$("seWrap"); if(!w){ const a=$("tzWrap")||$("nbaWrap")||$("mbar")||tabsEl; a.insertAdjacentHTML("afterend",'<div id="seWrap"></div>'); w=$("seWrap"); w.addEventListener("click",clk); } return w; };
+  const FZ="America/Caracas", fK=new Intl.DateTimeFormat("en-CA",{timeZone:FZ,year:"numeric",month:"2-digit",day:"2-digit"});
+  const fH=new Intl.DateTimeFormat("es-VE",{timeZone:FZ,hour:"numeric",minute:"2-digit",hour12:true});
+  const fD=new Intl.DateTimeFormat("es-VE",{timeZone:FZ,weekday:"long",day:"numeric",month:"short"});
+  const hora=t=>fH.format(new Date(t)).replace(/\s*a\.?\s*m\.?/i," am").replace(/\s*p\.?\s*m\.?/i," pm");
+  const DEPS={futbol:["⚽","Fútbol"],beisbol:["⚾","Béisbol"],hockey:["🏒","Hockey"],nba:["🏀","NBA"]};
+  const LCOL={lvbp:"#ffd23f",mlb:"#3b82f6",nhl:"#38bdf8",nba:"#f97316",CL:"#1e3a8a",PL:"#a855f7",PD:"#ef4444",SA:"#22c55e",BL1:"#e11d48",FL1:"#38bdf8",DED:"#f97316",PPL:"#16a34a",BSA:"#facc15",GSL:"#0d5eaf",TSL:"#e30a17"};
+  const LNOM={lvbp:"LVBP",mlb:"MLB",nhl:"NHL",nba:"NBA"};
+  function juntar(){ const out=[];
+    const f=DATA.futbol; if(f&&f.partidos) f.partidos.forEach(p=>{ if(p.st==="FINISHED"||p.res||!p.pr||p.st==="IN_PLAY"||p.st==="PAUSED") return; const pr=p.pr, k=pr.k;
+      let pick=null, pc=0;
+      if(k==="1"){ pick="Gana "+p.h; pc=pr.p[0]; } else if(k==="2"){ pick="Gana "+p.a; pc=pr.p[2]; }
+      else if(k==="1X"){ pick=p.h+" o empate (1X)"; pc=pr.kp; } else if(k==="X2"){ pick=p.a+" o empate (X2)"; pc=pr.kp; }
+      else { const i=pr.p[0]>=pr.p[2]?0:2; pick="Gana "+(i?p.a:p.h); pc=pr.p[i]; }
+      out.push({d:"futbol",lg:(f.comps&&f.comps[p.c])||p.c,col:LCOL[p.c]||"#8a9bbd",t:p.t,par:p.h+" vs "+p.a,pick,pc}); });
+    ["beisbol","hockey","nba"].forEach(dk=>{ const j=DATA[dk]; if(!j||!j.juegos) return; j.juegos.forEach(p=>{ if(p.res||!p.pr||p.st==="LIVE"||p.st==="FT") return;
+      const hw=p.pr.ph>=p.pr.pa; out.push({d:dk,lg:LNOM[p.lg]||p.lg,col:LCOL[p.lg]||"#8a9bbd",t:p.t,par:p.h+" vs "+p.a,pick:"Gana "+(hw?p.h:p.a),pc:hw?p.pr.ph:p.pr.pa}); }); });
+    return out.filter(x=>x.pc>=MIN&&new Date(x.t).getTime()>Date.now()-15*60000).sort((a,b)=>b.pc-a.pc||(a.t<b.t?-1:1)); }
+  function txtCopia(){ const L=LISTA.slice(0,8); if(!L.length) return "";
+    let t="⭐ *Lo más seguro · "+(DIA===fK.format(new Date())?"Hoy":"Mañana")+"*\n\n";
+    L.forEach((x,i)=>t+=(i+1)+". "+DEPS[x.d][0]+" "+x.par+" ("+x.lg+" · "+hora(x.t)+")\n   ✅ "+x.pick+" · "+x.pc+"%\n");
+    if(L.length>=3){ const c=L.slice(0,3); t+="\n🎯 Combinada sugerida: "+c.map(x=>x.pick).join(" + ")+" · "+Math.round(c.reduce((a,x)=>a*x.pc/100,1)*100)+"%"; }
+    return t+FOOTER; }
+  function pintar(){
+    if(!document.body.classList.contains(ON)) return;
+    const w=W(), hoyK=fK.format(new Date()), manK=fK.format(new Date(Date.now()+86400000));
+    let h=`<div class="seh"><button class="rf" type="button" data-se="ref">↻</button><h2>⭐ LO MÁS SEGURO <span>${DIA===manK?"DE MAÑANA":"DE HOY"}</span></h2><p>Todos los deportes juntos · ordenados por la probabilidad del bot (${MIN}% o más)</p></div>`;
+    if(!DATA){ w.innerHTML=h+`<div class="semsg">${CARG?"⏳ Juntando los pronósticos de todos los deportes…":"Toca ↻ para actualizar."}</div>`; return; }
+    const todos=juntar(), nH=todos.filter(x=>fK.format(new Date(x.t))===hoyK).length, nM=todos.filter(x=>fK.format(new Date(x.t))===manK).length;
+    if(!DIA) DIA=nH>=3||!nM?hoyK:manK;
+    h+=`<div class="sech"><button data-sd="${hoyK}" class="${DIA===hoyK?"on":""}">Hoy · ${nH}</button><button data-sd="${manK}" class="${DIA===manK?"on":""}">Mañana · ${nM}</button></div>`;
+    const delDia=todos.filter(x=>fK.format(new Date(x.t))===DIA), hay=[...new Set(delDia.map(x=>x.d))];
+    h+=`<div class="sech"><button data-sp="todos" class="${DEP==="todos"?"on":""}">Todos</button>${Object.keys(DEPS).filter(k=>hay.includes(k)).map(k=>`<button data-sp="${k}" class="${DEP===k?"on":""}">${DEPS[k][0]} ${DEPS[k][1]}</button>`).join("")}</div>`;
+    LISTA=delDia.filter(x=>DEP==="todos"||x.d===DEP);
+    if(DEP==="todos"&&LISTA.length>10){ // que no sea todo fútbol: los 10 más seguros + los 2 mejores de cada otro deporte
+      const top=LISTA.slice(0,10); Object.keys(DEPS).forEach(k=>{ LISTA.filter(x=>x.d===k&&!top.includes(x)).slice(0,Math.max(0,2-top.filter(x=>x.d===k).length)).forEach(x=>top.push(x)); });
+      LISTA=top.sort((a,b)=>b.pc-a.pc||(a.t<b.t?-1:1)); }
+    if(!LISTA.length) h+=`<div class="semsg">No hay juegos con ${MIN}% o más ${DIA===hoyK?"hoy":"mañana"}${DEP!=="todos"?" en este deporte":""}.</div>`;
+    LISTA.slice(0,16).forEach((x,i)=>{ h+=`<div class="seg${i===0?" top":""}"><div class="n">${i+1}</div><div class="e">${DEPS[x.d][0]}</div><div class="m"><div class="l"><i style="background:${x.col}"></i>${esc(x.lg)} · ${hora(x.t)}</div><div class="t">${esc(x.par)}</div><div class="k">${x.pc>=70?"⭐ ":""}${esc(x.pick)}</div><div class="br"><i style="width:${x.pc}%"></i></div></div><div class="p">${x.pc}%</div></div>`; });
+    if(LISTA.length>=3){ const c=LISTA.slice(0,3), pr=Math.round(c.reduce((a,x)=>a*x.pc/100,1)*100);
+      h+=`<div class="secb"><div class="ti">🎯 COMBINADA SUGERIDA · 3 más seguros</div><ul>${c.map(x=>`<li>${DEPS[x.d][0]} ${esc(x.pick)} · ${x.pc}%</li>`).join("")}</ul><div class="tot"><span>Probabilidad de acertar las 3</span><b>${pr}%</b></div></div>`; }
+    if(LISTA.length) h+=`<button class="sebtn" type="button" data-se="cp">⧉ Copiar lo más seguro</button>`;
+    h+=`<div class="sent">⭐ = el bot le da 70% o más · Pronósticos con estadística: ayudan, pero no son garantía · +18</div>`;
+    w.innerHTML=h; }
+  function clk(e){ const b=e.target.closest("[data-se],[data-sd],[data-sp]"); if(!b) return;
+    if(b.dataset.se==="cp"){ copyTxt(txtCopia(),b,"⧉ Copiar lo más seguro"); return; }
+    if(b.dataset.se==="ref"){ cargar(true); return; }
+    if(b.dataset.sd){ DIA=b.dataset.sd; DEP="todos"; pintar(); return; }
+    if(b.dataset.sp){ DEP=b.dataset.sp; pintar(); } }
+  W();
+  async function cargar(forzar){
+    let api=""; try{ api=API_URL; }catch(e){} if(!api||CARG) return;
+    if(!forzar&&DATA&&Date.now()-DATA._t<5*60000) return;
+    CARG=true; pintar();
+    const R={_t:Date.now()};
+    await Promise.all([["futbol","/api/futbol"],["beisbol","/api/beisbol"],["hockey","/api/hockey"],["nba","/api/nba"]].map(async([k,u])=>{
+      try{ const r=await fetch(api+u,{cache:"no-store"}); R[k]=await r.json(); }catch(e){ R[k]=null; } }));
+    DATA=R; CARG=false; pintar(); }
+  function marcar(){ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b===btn)); try{ $("tagline").textContent="Lo más seguro · Todos los deportes"; }catch(e){} }
+  function abrir(){ document.body.classList.remove("futon",...DEPORTES); document.body.classList.add(ON); marcar(); try{ history.replaceState(null,"","#seguro"); }catch(e){} pintar(); cargar(false); }
+  btn.addEventListener("click",abrir);
+  document.addEventListener("click",e=>{ const t=e.target.closest(".tab"); if(t&&t!==btn&&!e.defaultPrevented) document.body.classList.remove(ON); },true);
+  try{ const _b=build; build=function(){ const r=_b.apply(this,arguments); if(document.body.classList.contains(ON)) marcar(); return r; }; }catch(e){}
+  setInterval(()=>{ if(document.body.classList.contains(ON)&&!document.hidden) cargar(false); },60000);
+  if(location.hash==="#seguro"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
 })();
 </script>
 </body>
