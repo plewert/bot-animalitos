@@ -1245,6 +1245,59 @@ async function tpRespuesta(q) {
   return out;
 }
 
+// 🎟️ TRIPLE ZULIA en el bot: Señal de 10 terminales + 10 triples fuertes (centena × terminal), con lo probado en /api/triples
+const TZ = { c: null, t: 0, act: 0, actOcupado: false };
+async function tzActualizar() {   // baja la semana actual (y la anterior los lunes) y la guarda
+  if (TZ.actOcupado) return; TZ.actOcupado = true;
+  try {
+    const hoy = hoyVE(), d = new Date(hoy + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    const sem = [d.toISOString().slice(0, 10)]; if (hoy === sem[0]) { const p = new Date(d); p.setUTCDate(p.getUTCDate() - 7); sem.push(p.toISOString().slice(0, 10)); }
+    for (const ini of sem) {
+      const f2 = new Date(ini + "T12:00:00Z"); f2.setUTCDate(f2.getUTCDate() + 6); const fi = f2.toISOString().slice(0, 10);
+      const dias = tpParse(await tpBajar(TP_FUENTE.zulia + "historial/" + ini + "/" + fi + "/"));
+      const meses = {};
+      for (const f in dias) { const m = f.slice(0, 7); meses[m] = meses[m] || await tpMes("zulia", m); meses[m][f] = dias[f]; }
+      for (const m in meses) await redis(["SET", "tp:zulia:" + m, JSON.stringify(meses[m])]);
+    }
+    TZ.act = Date.now(); TZ.c = null;
+  } finally { TZ.actOcupado = false; }
+}
+function tzListas(totT, dig) {
+  const ter = Object.keys(totT).sort((a, b) => totT[b] - totT[a]);
+  const cen = dig.map((v, d) => [d, v]).sort((a, b) => b[1] - a[1]);
+  const ct = []; cen.slice(0, 4).forEach(([d, v]) => ter.slice(0, 15).forEach(t => ct.push([d + t, v * totT[t]])));
+  ct.sort((a, b) => b[1] - a[1]);
+  return { ter: ter.slice(0, 10), tri: ct.slice(0, 10).map(x => x[0]) };
+}
+async function tzRespuesta() {
+  if (!TZ.actOcupado && Date.now() - TZ.act > 15 * 60000) { try { await tzActualizar(); } catch (e) { TZ.err = String(e.message || e); } }
+  if (TZ.c && Date.now() - TZ.t < 5 * 60000) return TZ.c;
+  const S = await tpSorteos("zulia", 8);
+  if (S.length < 400) return { ok: true, preparando: true, nota: "Todavía no hay historial del Zulia. Abre /api/triples para bajarlo." };
+  const totT = {}, dig = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const hoy = hoyVE(), d7 = futSumDias(hoy, -6);
+  let n = 0, ok = 0, nT = 0, okT = 0; const sem = { n: 0, ok: 0, tn: 0, tok: 0 }, dia = { n: 0, ok: 0 };
+  const det = [];
+  S.forEach((x, i) => {
+    const [f, h, A, B, C, sg] = x, ts = [A, B, C].map(v => v.slice(1));
+    if (i >= 300) {
+      const L = tzListas(totT, dig), hitT = ts.filter(t => L.ter.includes(t)), hitTr = [A, B, C].filter(v => L.tri.includes(v));
+      n++; if (hitT.length) ok++; nT++; if (hitTr.length) okT++;
+      if (f >= d7) { sem.n++; if (hitT.length) sem.ok++; sem.tn++; if (hitTr.length) sem.tok++; det.push({ f, h, n: [A, B, C], s: sg, okT: hitT, okTr: hitTr }); }
+      if (f === hoy) { dia.n++; if (hitT.length) dia.ok++; }
+    }
+    ts.forEach(t => totT[t] = (totT[t] || 0) + 1); [A, B, C].forEach(v => { if (/^\d{3}$/.test(v)) dig[+v[0]]++; });
+  });
+  const L = tzListas(totT, dig), esp = S.length * 3 / 100;
+  const dobles = ["00", "11", "22", "33", "44", "55", "66", "77", "88", "99"].map(t => [t, totT[t] || 0]).filter(x => x[1] < esp * 0.7).sort((a, b) => a[1] - b[1]);
+  TZ.c = { ok: true, at: Date.now(), desde: S[0][0], sorteos: S.length, normal: Math.round(esp),
+    terminales: L.ter.map(t => [t, totT[t]]), triples: L.tri, dobles,
+    total: { n, ok, pct: Math.round(ok / n * 1000) / 10, azar: 27.1 }, totalTriples: { n: nT, ok: okT, pct: Math.round(okT / nT * 1000) / 10, azar: 3.0 },
+    semana: sem, hoy: dia, ultimos: det.slice(-21), err: TZ.err || "" };
+  TZ.t = Date.now();
+  return TZ.c;
+}
+
 // ===================== 🇹🇷 TURQUÍA (Süper Lig) =====================
 // Historial: temporadas 2023-2026 de football-data.co.uk (archivos del dueño). Partidos de ahora: ESPN (tur.1, sin clave).
 // Lo que se va jugando se guarda en Redis "fut:tr". Los nombres se dejan como en football-data.co.uk.
@@ -2045,6 +2098,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/nba") { try { return enviar(res, 200, await bbRespuesta("nba")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/hockey") { try { return enviar(res, 200, await bbRespuesta("hockey")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/beisbol") { try { return enviar(res, 200, await bbRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
+    if (u.pathname === "/api/zulia") { try { return enviar(res, 200, await tzRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/triples") { try { return enviar(res, 200, await tpRespuesta(u.searchParams)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/copas") { try { return enviar(res, 200, await cpRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/futbol") { try { return enviar(res, 200, await futRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
@@ -2122,6 +2176,7 @@ const PORT = process.env.PORT || 10000;
 if (require.main === module) {
   server.listen(PORT, () => console.log("Servidor de resultados listo en el puerto " + PORT));
   setTimeout(vigilar, 20000); setInterval(vigilar, 2 * 60000);
+  setInterval(() => { const hh = +horaVE().split(":")[0]; if (hh >= 12 && hh <= 20) tzActualizar().catch(() => {}); }, 15 * 60000);   // 🎟️ Triple Zulia
   setTimeout(completarHistorial, 60000); setInterval(completarHistorial, 6 * 3600000);
   setTimeout(() => bbCargar().catch(() => {}), 120000); setInterval(() => bbCargar().catch(() => {}), 90 * 60000);
   // limpia de Upstash los juegos viejos de MLB/NHL/NBA (ahora van en archivo): libera espacio para los códigos
@@ -2129,4 +2184,4 @@ if (require.main === module) {
   if (FD_KEY) { setTimeout(() => futTalVez().catch(() => {}), 90000); setInterval(() => futTalVez().catch(() => {}), 3 * 3600000); }
 }
 
-module.exports = { tpParse, tpPrueba, trCargar, trNom, TR, FUT, COPA, COPAS, cpMapear, cpPrueba, cpPartido, cpEspn, cpRespuesta, futModelo, futPred, futAcierto, BB, bbNhl, bbNba, BB_PAR, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
+module.exports = { tzRespuesta, tzListas, tpParse, tpPrueba, trCargar, trNom, TR, FUT, COPA, COPAS, cpMapear, cpPrueba, cpPartido, cpEspn, cpRespuesta, futModelo, futPred, futAcierto, BB, bbNhl, bbNba, BB_PAR, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
