@@ -1220,7 +1220,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612060925";
+const BUILD="202612061010";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2691,12 +2691,18 @@ const HERMANA={activo:"inter",inter:"activo",guacharo:"chaima",chaima:"guacharo"
 /* 3-dic-2026: castigo −12 de la lotería hermana quitado a pedido (Activo⇄Inter, Guácharo⇄Chaima). Para volver: borrar el "return null;" */
 /* 6-dic-2026: 🔗 CRUCE Activo → Granjita (probado 1 año: lo que ya salió hoy en Activo sale 1,36 veces más en Granjita; +2 en la Señal = +21 aciertos/año).
    Granjita → Inter probado y NO sirve (baja), por eso solo Granjita. */
-const CRUCE={granjita:"activo"};
-function cruceSet(l,st){ try{ const o=CRUCE[l.id]; if(!o) return null; const td=today(), so=ST.lots[o], it=so&&so.dia&&so.dia.fecha===td?(so.dia.items||[]):[]; if(!it.length) return null;
-  const m=h=>{ const [a,b]=String(h).split(":").map(Number); return a*60+(b||0); }, mi=st&&st.dia&&st.dia.fecha===td?(st.dia.items||[]):[];
-  const lim=mi.length?m(mi[mi.length-1].hora)+60:m(it[it.length-1].hora)+1, ya=new Set(mi.map(x=>x.num));
-  const out=[]; it.filter(x=>m(x.hora)<lim).forEach(x=>{ if(!ya.has(x.num)&&!out.includes(x.num)) out.push(x.num); }); return out.length?out:null; }catch(e){ return null; } }
-function otroPen(l,st){ try{ const o=HERMANA[l.id]; if(!o) return null; const td=today(), so=ST.lots[o], it=so&&so.dia&&so.dia.fecha===td?(so.dia.items||[]):[]; if(!it.length) return null;
+/* 6-dic-2026: cruce entre las 3 (probado 1 año en la Señal con +2): Activo→Granjita +21, Activo→Inter +16, Granjita→Activo +7.
+   Lo que sale de Inter NO ayuda (Inter→Activo −9, Inter→Granjita −8) y Granjita→Inter tampoco (−11): esos no se cruzan. */
+const CRUCE={granjita:["activo"],inter:["activo"],activo:["granjita"]};
+function crucePor(l,st){ try{ const os=CRUCE[l.id]; if(!os) return null; const td=today(), m=h=>{ const [a,b]=String(h).split(":").map(Number); return a*60+(b||0); };
+  const mi=st&&st.dia&&st.dia.fecha===td?(st.dia.items||[]):[], ya=new Set(mi.map(x=>x.num)), out={};
+  os.forEach(o=>{ const so=ST.lots[o], it=so&&so.dia&&so.dia.fecha===td?(so.dia.items||[]):[]; if(!it.length) return;
+    const lim=mi.length?m(mi[mi.length-1].hora)+60:m(it[it.length-1].hora)+1;
+    it.filter(x=>m(x.hora)<lim).forEach(x=>{ if(!ya.has(x.num)&&!out[x.num]) out[x.num]=o; }); });
+  return Object.keys(out).length?out:null; }catch(e){ return null; } }
+function cruceSet(l,st){ const o=crucePor(l,st); return o?Object.keys(o):null; }
+const cruceNom=id=>((LOTS.find(x=>x.id===id)||{}).name||id);
+function otroPen(l,st){ return null; /* 6-dic: hermanas quitado a pedido */ try{ const o=HERMANA[l.id]; if(!o) return null; const td=today(), so=ST.lots[o], it=so&&so.dia&&so.dia.fecha===td?(so.dia.items||[]):[]; if(!it.length) return null;
   const m=h=>{ const [a,b]=String(h).split(":").map(Number); return a*60+(b||0); }, mi=st&&st.dia&&st.dia.fecha===td?(st.dia.items||[]):[];
   const lim=mi.length?m(mi[mi.length-1].hora)+60:m(it[it.length-1].hora)+1, ok=it.filter(x=>m(x.hora)<lim);
   if(!ok.length) return null; return HERM_DIA[l.id]?[...new Set(ok.map(x=>x.num))].join(","):ok[ok.length-1].num; }catch(e){ return null; } }
@@ -2716,7 +2722,7 @@ function parTabla(l){ try{ const W=window.__PAR||(window.__PAR={}); let c=W[l.id
     return c.d||null; }catch(e){ return null; } }
 function PAR_ON(l){ return !!l&&(l.id==="activo"||l.id==="granjita"||l.id==="inter"||l.id==="ruleta"); }   /* 3-dic-2026: Inter y Ruleta con las mismas herramientas que Activo */
 function senalCalc0(l,st,last,P){
-  const CRZ=new Set(cruceSet(l,st)||[]);
+  const CRZ=crucePor(l,st)||{};
   const PENS=otroPen(l,st), PEN=PENS?new Set(PENS.split(",")):null, PENL=PEN?((LOTS.find(x=>x.id===HERMANA[l.id])||{}).name||""):"";
   if(l.id==="selva") return senalSelva(l,st);
   const off=sgOff(), on=k=>!off.includes(k);
@@ -2747,7 +2753,7 @@ function senalCalc0(l,st,last,P){
     /* 🎰 Tablero (probado 2022-2026): lo pegado al último que salió sale un poco menos, lo lejano un poco más. Solo loterías de 38 */
     /* 🎰 tablero puesto otra vez (como de 10 a 12) */ if(l.roulette&&last&&last!=="0"&&last!=="00"&&n!=="0"&&n!=="00"){ const P2=k=>[Math.ceil(+k/3)-1,(+k-1)%3], p=P2(last), q=P2(n), d=Math.max(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]));
       if(d===1){ f.push(["🎰 Pegado al "+last+" en el tablero",-1]); sc-=1; } else if(d>=7){ f.push(["🎰 Lejos del "+last+" en el tablero",1]); sc+=1; } else if(d>=4){ f.push(["🎰 Medio lejos del "+last+" en el tablero",0.5]); sc+=0.5; } }
-    if(CRZ.has(n)){ f.push(["🔗 Ya salió hoy en Lotto Activo",2]); sc+=2; }
+    if(CRZ[n]){ f.push(["🔗 Ya salió hoy en "+cruceNom(CRZ[n]),2]); sc+=2; }
     const lv=jLevel(st,n);
     { let cy=null; try{ cy=cycInfo(l,st,n); }catch(e){} if(cy){ const cp=cy.lab.startsWith("🔒")?cy.p:cy.p*2; /* ciclo ×2 en la señal: probado 3 años, mejora las 5 loterías */ f.push([cy.lab,cp]); sc+=cp; } }
     if(on("jaula")&&lv){ f.push(["🔒 "+(lv===2?"Jaula fuerte":"Jaula")+" "+daysSince(st.last[n])+"d",-3]); sc-=3; }
@@ -2881,10 +2887,11 @@ function senalHtml(l,st,last,P){
     ${R.map((x,i)=>`<div class="sgr${i===0?" top":""}${x.gu?" sggu":""}"><div class="sgl"><span class="ri">${i+1}</span><span class="re">${l.A[x.n][1]}</span><div class="rn"><b>${x.n}</b> ${esc(l.A[x.n][0])}${x.gu||x.gd?' <span class="sgtg">📖 guía</span>':""}</div><div><div class="sgb">${[1,2,3,4,5].map(k=>`<i class="${k<=x.lv?"on":""}" style="height:${4+k*3}px"></i>`).join("")}</div><div class="sgt">${SG_TXT()[x.lv]}</div></div></div>
       <div class="sgd">${x.f.map(([t,p])=>`<div class="sgf"><span>${t}</span><span class="b"><i style="width:${Math.min(100,Math.abs(p)*25)}%${p<0?";background:#ff3b5c":""}"></i></span><span class="v">${p>0?"+"+p:p}</span></div>`).join("")}</div></div>`).join("")}
     ${(()=>{ const C=cruceSet(l,st); if(!C) return ""; const enS=new Set(R.map(x=>x.n));
-      return `<div class="sgp"><div class="h"><span>🔗 CRUCE ACTIVO → GRANJITA</span><small>solo información</small></div>
-        <div class="t">Salieron hoy en Lotto Activo y todavía no en Granjita. <b>En verde</b>: también están en la Señal. Rinde más de 4 a 6 pm.</div>
+      const src=CRUCE[l.id].map(cruceNom).join(" y ");
+      return `<div class="sgp"><div class="h"><span>🔗 CRUCE → ${esc(l.name).toUpperCase()}</span><small>solo información</small></div>
+        <div class="t">Salieron hoy en ${esc(src)} y todavía no en ${esc(l.name)}. <b>En verde</b>: también están en la Señal.</div>
         <div class="c">${C.map(n=>`<span class="pq ${enS.has(n)?"up":""}"><span class="e">${l.A[n]?l.A[n][1]:""}</span><b>${n}</b> ${l.A[n]?esc(l.A[n][0]):""}</span>`).join("")}</div>
-        <div class="t" style="opacity:.75;margin-top:6px">En el año acertó 16,8 % (azar 15 %). Ya suma +2 dentro de la Señal.</div></div>`; })()}
+        <div class="t" style="opacity:.75;margin-top:6px">Ya suman +2 dentro de la Señal (probado 1 año: ayuda un poco).</div></div>`; })()}
     ${(()=>{ const tb=parTabla(l); if(!tb||!tb.N||!tb.N[last]) return ""; const tt=tb.T[last]||{}, e=tb.N[last]/l.order.length;
       const L=l.order.filter(n=>n!==last).map(n=>({n,c:tt[n]||0,q:(tt[n]||0)/e})); const up=L.slice().sort((a,b)=>b.c-a.c).slice(0,5), dn=L.slice().sort((a,b)=>a.c-b.c).slice(0,5);
       const ch=(x,cl)=>`<span class="pq ${cl}"><span class="e">${l.A[x.n][1]}</span><b>${x.n}</b> ${esc(l.A[x.n][0])} <small>${x.c}</small></span>`;
