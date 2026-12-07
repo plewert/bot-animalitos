@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612071535";
+const BUILD="202612071830";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -4485,6 +4485,7 @@ body.inapp .chtop{display:none}
     ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap","#nflWrap","#tzWrap","#seWrap"].map(x=>"body.avon "+x).join(",")}{display:none!important}
     .avh{border-radius:20px;padding:16px;background:radial-gradient(260px 160px at 85% 0%,rgba(46,242,255,.30),transparent 70%),linear-gradient(180deg,#06222b,#040b12);border:1.5px solid rgba(46,242,255,.45)}
     .avh h2{margin:0;font:900 20px Orbitron,sans-serif}.avh h2 span{color:#2ef2ff}.avh p{margin:6px 0 0;color:#9fc6cf;font-size:13px}
+    .avgo{display:block;margin-top:12px;text-align:center;padding:12px 14px;border-radius:14px;font:800 14px Orbitron,sans-serif;letter-spacing:.5px;color:#04121a;text-decoration:none;background:linear-gradient(90deg,#2ef2ff,#2dff8a);box-shadow:0 0 18px rgba(46,242,255,.35)}
     .avst{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}.avst i{width:10px;height:10px;border-radius:50%;background:#2dff8a;box-shadow:0 0 8px #2dff8a;display:inline-block}.avst.off i{background:#6b7694;box-shadow:none}.avst b{color:var(--ink)}
     .avch{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
     .avch div{text-align:center;background:#0a1124;border:1.5px solid var(--line);border-radius:14px;padding:9px 2px;font:800 16px Inter,sans-serif;color:var(--ink)}.avch div.avx2{color:#2ef2ff}.avch div.avx5{color:#2dff8a}.avch div.avux{border-color:#2ef2ff}
@@ -4493,6 +4494,8 @@ body.inapp .chtop{display:none}
     .avtb .f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #16204a}.avtb .f:last-child{border-bottom:0}
     .avtb .f span{color:var(--muted);font-size:13px}.avtb .f b{font:800 16px Inter,sans-serif;text-align:right}.avtb .f small{display:block;font-weight:600;font-size:12px;color:var(--muted);margin-top:2px}
     .avav{margin-top:12px;border-radius:16px;padding:12px 14px;background:#201a07;border:1.5px solid rgba(255,210,63,.55);color:var(--ink);font-size:13.5px;line-height:1.5}.avav b{color:#ffd23f}.avav small{color:var(--muted);font-size:12px}
+    .avrc{margin-top:12px;border-radius:16px;padding:14px;background:#06222b;border:1.5px solid rgba(46,242,255,.45);font-size:13.5px;line-height:1.5;color:var(--ink)}.avrc>b{color:#2ef2ff;font-family:Orbitron,sans-serif;font-size:14px}.avrc ol{margin:8px 0 10px;padding-left:20px}.avrc li{margin:3px 0}.avrc code{background:#0b1620;border:1px solid rgba(46,242,255,.35);border-radius:8px;padding:2px 8px;font-size:15px;color:#ffd23f;letter-spacing:1px}
+    .avrc .avk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.avrc button,.avrc a.avdl{border:1px solid rgba(46,242,255,.6);background:rgba(46,242,255,.1);color:#2ef2ff;border-radius:99px;padding:6px 14px;font:700 13px Rajdhani,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}.avrc button.ok{border-color:rgba(45,255,138,.6);color:#2dff8a}
     .avmsg{text-align:center;color:var(--muted);padding:26px 8px;font-size:14px}`;
   document.head.appendChild(sty);
   const btn=document.createElement("button"); btn.className="tab"; btn.dataset.id="aviator"; btn.style.setProperty("--tc","#2ef2ff");
@@ -4525,7 +4528,7 @@ body.inapp .chtop{display:none}
   function hace(){ if(!D||!D.ult) return null; return Math.max(0,Math.round((D.ahora-D.ult)/1000+(Date.now()-T0)/1000)); }
   const txtHace=s=>s<90?s+" s":Math.round(s/60)+" min";
   function pintar(){
-    const w=W(); let h=`<div class="avh"><h2>✈️ AVIATOR <span>1WIN</span></h2><p>La trayectoria de las últimas rondas. Se juega en la página de 1win, no en el bot.</p>`;
+    const w=W(); let h=`<div class="avh"><h2>✈️ AVIATOR <span>1WIN</span></h2><p>La trayectoria de las últimas rondas. Se juega en la página de 1win, no en el bot.</p><a class="avgo" href="https://1win.io/casino/play/v_spribe:aviator" target="_blank" rel="noopener noreferrer">✈️ Abrir Aviator en 1win</a>`;
     if(D&&D.v.length>=N){ const s=hace(), on=s!==null&&s<=180;
       h+=`<div class="avst${on?"":" off"}"><i></i><span>${on?"En vivo · ":"Sin datos nuevos · "}ronda <b>#${D.total}</b> · hace <b id="avHace">${s===null?"—":txtHace(s)}</b></span></div>`; }
     h+=`</div>`;
@@ -4541,7 +4544,10 @@ body.inapp .chtop{display:none}
         <div class="f"><span>Soporte</span><b style="color:${o.S?(o.S[1]>=3?"#2dff8a":"#ffd23f"):"var(--muted)"}">${o.S?`${o.S[1]>=3?"reforzado":"debilitado"} · cerca de ${f1(o.S[0])}x · ${o.S[1]} toques`:"sin soporte claro"}${o.oS?`<small>soporte oblicuo · ${o.oS[2]} mínimos subiendo</small>`:""}</b></div>
         <div class="f"><span>Resistencia</span><b style="color:${o.R?(o.R[1]>=3?"#ff3b5c":"#ff9a3d"):"var(--muted)"}">${o.R?`${o.R[1]>=3?"reforzada":"debilitada"} · cerca de ${f1(o.R[0])}x · ${o.R[1]} toques`:"sin resistencia clara"}${o.oR?`<small>resistencia oblicua · ${o.oR[2]} picos bajando</small>`:""}</b></div></div>`; }
     h+=`<div class="avav"><b>Aviso</b><br>Describe lo que pasó, no predice la siguiente ronda. Se juega en la página de 1win, no en el bot.<br><small>Solo mayores de 18 · Juega con responsabilidad.</small></div>`;
+    h+=`<div class="avrc"><b>🔌 Conectar el Recolector</b><ol><li>Descarga y descomprime el zip.</li><li>En Chrome abre <code>chrome://extensions</code>, activa <b>Modo de desarrollador</b> y pulsa <b>Cargar descomprimida</b>.</li><li>Abre la extensión, pega la clave y pulsa <b>Guardar</b>.</li><li>Abre el Aviator en 1win y deja el historial a la vista.</li></ol><div class="avk">Clave: <code id="avClave">25455763..</code><button type="button" id="avCopia">Copiar</button></div><a class="avdl" href="Recolector_Aviator_1.1.zip" download>⬇ Descargar Recolector</a></div>`;
     w.innerHTML=h; }
+  document.addEventListener("click",e=>{ const b=e.target.closest("#avCopia"); if(!b) return; const t=$("avClave").textContent; const ok=()=>{ b.textContent="¡Copiada!"; b.classList.add("ok"); setTimeout(()=>{ b.textContent="Copiar"; b.classList.remove("ok"); },1500); };
+    try{ navigator.clipboard.writeText(t).then(ok,()=>{}); }catch(x){ const r=document.createRange(); r.selectNodeContents($("avClave")); const g=getSelection(); g.removeAllRanges(); g.addRange(r); try{ document.execCommand("copy"); ok(); }catch(y){} } });
   async function cargar(){
     if(CARG) return; let api=""; try{ api=API_URL; }catch(e){} if(!api) return;
     CARG=true;
