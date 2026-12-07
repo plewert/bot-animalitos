@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612062230";
+const BUILD="202612071410";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -4466,6 +4466,88 @@ body.inapp .chtop{display:none}
   try{ const _b=build; build=function(){ const r=_b.apply(this,arguments); if(document.body.classList.contains(ON)) marcar(); return r; }; }catch(e){}
   setInterval(()=>{ if(document.body.classList.contains(ON)&&!document.hidden) cargar(false); },60000);
   if(location.hash==="#seguro"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
+})();
+
+/* ✈️ AVIATOR (1win): trayectoria de las últimas rondas con tendencia, soporte y resistencia. Solo describe lo que pasó, no predice.
+   Datos: servidor /api/aviator (la extensión de Chrome del bot manda las rondas que lee en 1win) */
+(function(){
+  const tabsEl=$("tabs"); if(!tabsEl) return;
+  const ON="avon", N=18;
+  const sty=document.createElement("style"); sty.textContent=`
+    #avWrap{display:none;margin-top:12px;max-width:820px;margin-left:auto;margin-right:auto} body.avon #avWrap{display:block}
+    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap","#nflWrap","#tzWrap","#seWrap"].map(x=>"body.avon "+x).join(",")}{display:none!important}
+    .avh{border-radius:20px;padding:16px;background:radial-gradient(260px 160px at 85% 0%,rgba(46,242,255,.30),transparent 70%),linear-gradient(180deg,#06222b,#040b12);border:1.5px solid rgba(46,242,255,.45)}
+    .avh h2{margin:0;font:900 20px Orbitron,sans-serif}.avh h2 span{color:#2ef2ff}.avh p{margin:6px 0 0;color:#9fc6cf;font-size:13px}
+    .avst{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}.avst i{width:10px;height:10px;border-radius:50%;background:#2dff8a;box-shadow:0 0 8px #2dff8a;display:inline-block}.avst.off i{background:#6b7694;box-shadow:none}.avst b{color:var(--ink)}
+    .avch{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+    .avch div{text-align:center;background:#0a1124;border:1.5px solid var(--line);border-radius:14px;padding:9px 2px;font:800 16px Inter,sans-serif;color:var(--ink)}.avch div.avx2{color:#2ef2ff}.avch div.avx5{color:#2dff8a}.avch div.avux{border-color:#2ef2ff}
+    .avgf{margin-top:12px;background:#0a1124;border:1.5px solid var(--line);border-radius:18px;padding:10px 8px 6px}.avgf .tt{color:var(--muted);font-size:12.5px;margin:0 6px 2px}.avgf svg{width:100%;height:auto;display:block}.avgf .pie{color:var(--muted);font-size:11.5px;margin:2px 6px 4px}
+    .avtb{margin-top:12px;background:#0a1124;border:1.5px solid var(--line);border-radius:18px;padding:4px 14px}
+    .avtb .f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #16204a}.avtb .f:last-child{border-bottom:0}
+    .avtb .f span{color:var(--muted);font-size:13px}.avtb .f b{font:800 16px Inter,sans-serif;text-align:right}.avtb .f small{display:block;font-weight:600;font-size:12px;color:var(--muted);margin-top:2px}
+    .avav{margin-top:12px;border-radius:16px;padding:12px 14px;background:#201a07;border:1.5px solid rgba(255,210,63,.55);color:var(--ink);font-size:13.5px;line-height:1.5}.avav b{color:#ffd23f}.avav small{color:var(--muted);font-size:12px}
+    .avmsg{text-align:center;color:var(--muted);padding:26px 8px;font-size:14px}`;
+  document.head.appendChild(sty);
+  const btn=document.createElement("button"); btn.className="tab"; btn.dataset.id="aviator"; btn.style.setProperty("--tc","#2ef2ff");
+  btn.innerHTML="✈️ Aviator<small>1win en vivo</small>"; tabsEl.appendChild(btn);
+  let D=null, CARG=false, T0=0, ERR=false;
+  const W=()=>{ let w=$("avWrap"); if(!w){ const a=$("seWrap")||$("tzWrap")||$("nbaWrap")||$("mbar")||tabsEl; a.insertAdjacentHTML("afterend",'<div id="avWrap"></div>'); w=$("avWrap"); } return w; };
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length, f1=x=>x.toFixed(1).replace(".",","), f2=x=>x.toFixed(2);
+  function tend(w){ const L=w.map(v=>Math.log(Math.min(v,20))), d=avg(L.slice(-5))-avg(L.slice(-10));
+    return d>0.30?["Alcista fuerte","#2dff8a"]:d>0.05?["Alcista","#2dff8a"]:d<-0.30?["Bajista fuerte","#ff3b5c"]:d<-0.05?["Bajista","#ff3b5c"]:["Lateral","#ffd23f"]; }
+  function niv(w){ const mins=[],maxs=[]; for(let i=1;i<w.length-1;i++){ if(w[i]<w[i-1]&&w[i]<=w[i+1]) mins.push([i,w[i]]); if(w[i]>w[i-1]&&w[i]>=w[i+1]) maxs.push([i,w[i]]); }
+    const o={S:null,R:null,up:0,dn:0,oS:null,oR:null};
+    if(mins.length){ const l=mins[mins.length-1][1], ts=mins.filter(x=>Math.abs(x[1]-l)<=0.30); if(ts.length>=2) o.S=[avg(ts.map(x=>x[1])),ts.length]; }
+    if(maxs.length){ const l=maxs[maxs.length-1][1], ts=maxs.filter(x=>Math.abs(x[1]-l)/l<=0.25); if(ts.length>=2) o.R=[avg(ts.map(x=>x[1])),ts.length]; }
+    if(mins.length){ let k=1; for(let i=mins.length-1;i>0&&mins[i][1]>mins[i-1][1];i--) k++; o.up=k; if(k>=2) o.oS=[mins[mins.length-k],mins[mins.length-1],k]; }
+    if(maxs.length){ let k=1; for(let i=maxs.length-1;i>0&&maxs[i][1]<maxs[i-1][1];i--) k++; o.dn=k; if(k>=3) o.oR=[maxs[maxs.length-k],maxs[maxs.length-1],k]; }
+    return o; }
+  function grafica(w,o){
+    const x0=36,x1=626,y0=16,y1=226,dx=(x1-x0)/(w.length-1), Y=v=>y1-(Math.log(Math.min(Math.max(v,1),10))/Math.LN10)*(y1-y0);
+    const tt=tend(w)[0]; const fondo=tt.startsWith("Alcista")?"rgba(45,255,138,.09)":tt.startsWith("Bajista")?"rgba(255,59,92,.09)":"";
+    let s=`<svg viewBox="0 0 640 246" role="img" aria-label="Trayectoria de las últimas rondas del Aviator">`;
+    if(fondo) s+=`<rect x="${x0}" y="${y0-6}" width="${x1-x0}" height="${y1-y0+12}" fill="${fondo}"/>`;
+    [1,2,5,10].forEach(g=>{ s+=`<line x1="${x0}" x2="${x1}" y1="${Y(g)}" y2="${Y(g)}" stroke="#16204a" stroke-width="1"/><text x="4" y="${Y(g)+4}" fill="#6b7694" font-size="11">${g}x</text>`; });
+    if(o.R){ const y=Y(o.R[0]); s+=`<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="${o.R[1]>=3?"#ff3b5c":"#ff9a3d"}" stroke-width="2" stroke-dasharray="7 6"/><text x="${x1}" y="${y-6}" fill="${o.R[1]>=3?"#ff3b5c":"#ff9a3d"}" font-size="12" text-anchor="end">${o.R[1]>=3?"resistencia reforzada":"resistencia debilitada"}</text>`; }
+    if(o.S){ const y=Y(o.S[0]); s+=`<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="${o.S[1]>=3?"#2dff8a":"#ffd23f"}" stroke-width="2" stroke-dasharray="7 6"/><text x="${x0+4}" y="${y+16}" fill="${o.S[1]>=3?"#2dff8a":"#ffd23f"}" font-size="12">${o.S[1]>=3?"soporte reforzado":"soporte debilitado"}</text>`; }
+    const ob=(p,col)=>{ if(!p) return ""; const a=p[0],b=p[1],m=(Y(b[1])-Y(a[1]))/((b[0]-a[0])*dx), xa=x0+a[0]*dx, xe=x1; return `<line x1="${xa.toFixed(1)}" y1="${Y(a[1]).toFixed(1)}" x2="${xe}" y2="${(Y(a[1])+m*(xe-xa)).toFixed(1)}" stroke="${col}" stroke-width="2.5"/>`; };
+    s+=ob(o.oR,"#ff3b5c")+ob(o.oS,"#2dff8a");
+    s+=`<polyline fill="none" stroke="#2ef2ff" stroke-width="3" stroke-linejoin="round" points="${w.map((v,i)=>(x0+i*dx).toFixed(1)+","+Y(v).toFixed(1)).join(" ")}"/>`;
+    w.forEach((v,i)=>{ s+=`<circle cx="${(x0+i*dx).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i===w.length-1?6:4}" fill="${i===w.length-1?"#ffd23f":v>=10?"#fff":"#2ef2ff"}"/>`; });
+    return s+"</svg>"; }
+  function hace(){ if(!D||!D.ult) return null; return Math.max(0,Math.round((D.ahora-D.ult)/1000+(Date.now()-T0)/1000)); }
+  const txtHace=s=>s<90?s+" s":Math.round(s/60)+" min";
+  function pintar(){
+    const w=W(); let h=`<div class="avh"><h2>✈️ AVIATOR <span>1WIN</span></h2><p>La trayectoria de las últimas rondas. Se juega en la página de 1win, no en el bot.</p>`;
+    if(D&&D.v.length>=N){ const s=hace(), on=s!==null&&s<=180;
+      h+=`<div class="avst${on?"":" off"}"><i></i><span>${on?"En vivo · ":"Sin datos nuevos · "}ronda <b>#${D.total}</b> · hace <b id="avHace">${s===null?"—":txtHace(s)}</b></span></div>`; }
+    h+=`</div>`;
+    if(!D) h+=`<div class="avmsg">${ERR?"No se pudo cargar. Reintentando…":"⏳ Cargando…"}</div>`;
+    else if(D.v.length<N) h+=`<div class="avmsg">Esperando rondas… (${D.v.length} de ${N})<br><small>Aparecen cuando la extensión está leyendo el juego en 1win.</small></div>`;
+    else {
+      const v=D.v, w18=v.slice(-N), o=niv(w18), t=tend(w18), ult=v.slice(-8).reverse();
+      h+=`<div class="avch">${ult.map((x,i)=>`<div class="${x>=5?"avx5":x>=2?"avx2":""}${i===0?" avux":""}">${f2(x)}x</div>`).join("")}</div>`;
+      h+=`<div class="avgf"><div class="tt">Trayectoria · últimas ${N} rondas</div>${grafica(w18,o)}<div class="pie">Las rondas de 10x o más se dibujan topadas en el borde.</div></div>`;
+      const dir=o.up>=2&&o.up>=o.dn?o.up+" toques hacia arriba":o.dn>=2?o.dn+" toques hacia abajo":"";
+      h+=`<div class="avtb">
+        <div class="f"><span>Tendencia</span><b style="color:${t[1]}">${t[0]}${dir?`<small>${dir}</small>`:""}</b></div>
+        <div class="f"><span>Soporte</span><b style="color:${o.S?(o.S[1]>=3?"#2dff8a":"#ffd23f"):"var(--muted)"}">${o.S?`${o.S[1]>=3?"reforzado":"debilitado"} · cerca de ${f1(o.S[0])}x · ${o.S[1]} toques`:"sin soporte claro"}${o.oS?`<small>soporte oblicuo · ${o.oS[2]} mínimos subiendo</small>`:""}</b></div>
+        <div class="f"><span>Resistencia</span><b style="color:${o.R?(o.R[1]>=3?"#ff3b5c":"#ff9a3d"):"var(--muted)"}">${o.R?`${o.R[1]>=3?"reforzada":"debilitada"} · cerca de ${f1(o.R[0])}x · ${o.R[1]} toques`:"sin resistencia clara"}${o.oR?`<small>resistencia oblicua · ${o.oR[2]} picos bajando</small>`:""}</b></div></div>`; }
+    h+=`<div class="avav"><b>Aviso</b><br>Describe lo que pasó, no predice la siguiente ronda. Se juega en la página de 1win, no en el bot.<br><small>Solo mayores de 18 · Juega con responsabilidad.</small></div>`;
+    w.innerHTML=h; }
+  async function cargar(){
+    if(CARG) return; let api=""; try{ api=API_URL; }catch(e){} if(!api) return;
+    CARG=true;
+    try{ const r=await fetch(api+"/api/aviator?n=60",{cache:"no-store"}); const j=await r.json(); if(j&&j.ok&&Array.isArray(j.v)){ D=j; T0=Date.now(); ERR=false; } else ERR=true; }catch(e){ ERR=true; }
+    CARG=false; if(document.body.classList.contains(ON)) pintar(); }
+  function marcar(){ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b===btn)); try{ $("tagline").textContent="Aviator · trayectoria de 1win"; }catch(e){} }
+  function abrir(){ document.body.classList.remove("futon",...DEPORTES); document.body.classList.add(ON); marcar(); try{ history.replaceState(null,"","#aviator"); }catch(e){} pintar(); cargar(); }
+  btn.addEventListener("click",abrir);
+  document.addEventListener("click",e=>{ const t=e.target.closest(".tab"); if(t&&t!==btn&&!e.defaultPrevented) document.body.classList.remove(ON); },true);
+  try{ const _b=build; build=function(){ const r=_b.apply(this,arguments); if(document.body.classList.contains(ON)) marcar(); return r; }; }catch(e){}
+  setInterval(()=>{ if(document.body.classList.contains(ON)&&!document.hidden) cargar(); },8000);
+  setInterval(()=>{ const e=$("avHace"); if(e&&document.body.classList.contains(ON)){ const s=hace(); if(s!==null) e.textContent=txtHace(s); } },1000);
+  if(location.hash==="#aviator"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
 })();
 
 /* 🎯 TRIPLETAS DEL DÍA (Lotto Activo y Granjita): las 10 tripletas que más se han dado desde 2018. Datos: /api/tripletas */
