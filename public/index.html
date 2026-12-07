@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612061440";
+const BUILD="202612062230";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2732,6 +2732,29 @@ function secHtml(l,st){ const S=secAbiertas(l,st); if(!S) return "";
         :`<span class="pq" style="border:1px dashed #ffd166;color:#ffd166">${nm(n)} <small>falta</small></span>`).join("")+`</div></div>`).join("")+
     `<div class="t" style="margin-top:8px">Faltan para cerrar: <b style="color:#ffd166">${fal.map(nm).join(" · ")}</b></div>
     <div class="t" style="opacity:.75">Probado 1 año: los que faltan salen igual que cualquier animal. Úsalo como guía, no como seguro.</div></div>`; }
+/* 6-dic-2026: 🎰 RULETA · SECTORES (solo información, loterías de 38). Orden de la ruleta y sectores A–F como la imagen de Lotto Activo. */
+const RL_ORD=["0","28","09","26","30","11","07","20","32","17","05","22","34","15","03","24","36","13","01","00","27","10","25","29","12","08","19","31","18","06","21","33","16","04","23","35","14","02"];
+const RL_SEC={A:["14","02","0","28","09","26"],B:["30","11","07","20","32","17"],C:["05","22","34","15","03","24"],D:["36","13","01","00","27","10","25"],E:["29","12","08","19","31","18"],F:["06","21","33","16","04","23","35"]};
+let RL_PICK=null;
+function rlInner(l,st,sel){ const td=today(), hoy=(st&&st.dia&&st.dia.fecha===td?(st.dia.items||[]):[]).map(x=>x.num), ult=hoy[hoy.length-1];
+  const secOf=n=>Object.keys(RL_SEC).find(k=>RL_SEC[k].includes(n)), cnt={}; Object.keys(RL_SEC).forEach(k=>cnt[k]=hoy.filter(n=>secOf(n)===k).length);
+  const hot=hoy.length?Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]:null; sel=sel&&RL_SEC[sel]?sel:(hot||"A");
+  const N=38,R1=160,R2=116,p=(r,a)=>[r*Math.sin(a),-r*Math.cos(a)], arc=(a0,a1,r0,r1)=>{const [x1,y1]=p(r1,a0),[x2,y2]=p(r1,a1),[x3,y3]=p(r0,a1),[x4,y4]=p(r0,a0);return `M${x1} ${y1}A${r1} ${r1} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r0} ${r0} 0 0 0 ${x4} ${y4}Z`;};
+  let h=`<circle r="167" fill="#c9a227"/><circle r="163" fill="#3a2205"/>`;
+  RL_ORD.forEach((n,i)=>{ const a0=(i-.5)*2*Math.PI/N,a1=(i+.5)*2*Math.PI/N,am=i*2*Math.PI/N, base=(n==="0"||n==="00")?"#0f7a3a":(i%2?"#141414":"#b3121b"), inS=RL_SEC[sel].includes(n), out=hoy.includes(n);
+    h+=`<path d="${arc(a0,a1,R2,R1)}" fill="${base}" stroke="${inS?'#ff3df2':'#c9a227'}" stroke-width="${inS?2.4:.6}"/>`;
+    const [tx,ty]=p(R1-15,am),[ex,ey]=p(R2+18,am);
+    if(out) h+=`<circle cx="${tx}" cy="${ty}" r="11" fill="${n===ult?'#2dff8a':'#ffd23f'}"/>`;
+    h+=`<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="800" fill="${out?'#111':'#fff'}" transform="rotate(${am*180/Math.PI} ${tx} ${ty})">${n}</text><text x="${ex}" y="${ey}" text-anchor="middle" dominant-baseline="central" font-size="14">${l.A[n]?l.A[n][1]:''}</text>`; });
+  h+=`<circle r="${R2}" fill="none" stroke="#c9a227" stroke-width="1.5"/><circle r="92" fill="#0b4d2a" stroke="#c9a227" stroke-width="2"/><text y="-16" text-anchor="middle" font-size="12" font-weight="700" fill="#ffd23f">SECTOR</text><text y="16" text-anchor="middle" font-size="38" font-weight="900" fill="#fff">${sel}</text><text y="40" text-anchor="middle" font-size="11" fill="#c9d6ee">${sel===hot?'🔥 el más caliente':cnt[sel]+' hoy'}</text>`;
+  const S=RL_SEC[sel], sal=S.filter(n=>hoy.includes(n)), fal=S.filter(n=>!hoy.includes(n)), nm=n=>l.A[n]?l.A[n][1]+" "+esc(l.A[n][0]):n;
+  return `<div class="h"><span>🎰 RULETA · SECTORES</span><small>solo información</small></div>
+  <div class="t">En <b style="color:#ffd166">amarillo</b> lo que salió hoy, en <b style="color:#2dff8a">verde</b> el último. Toca un sector para verlo.</div>
+  <svg viewBox="-170 -170 340 340" style="width:100%;max-width:330px;display:block;margin:8px auto">${h}</svg>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0">${Object.keys(RL_SEC).map(k=>`<div data-rl="${k}" style="cursor:pointer;text-align:center;padding:6px 2px;border-radius:10px;border:1px solid ${k===sel?'#ff3df2':'rgba(255,255,255,.15)'};background:${k===sel?'rgba(255,61,242,.14)':'rgba(255,255,255,.04)'};font-size:12px"><b style="font-size:14px">${k}${k===hot?' 🔥':''}</b><br>${cnt[k]} de ${RL_SEC[k].length}</div>`).join('')}</div>
+  <div class="t">Sector <b>${sel}</b>: ${sal.length?"salieron "+sal.map(nm).join(", ")+".":"no ha salido ninguno hoy."} ${fal.length?"Faltan: "+fal.map(n=>`<span class="pq">${l.A[n]?l.A[n][1]:""} ${n} ${l.A[n]?esc(l.A[n][0]):""}</span>`).join(" "):""}</div>`; }
+function rlHtml(l,st){ try{ if(!l||!l.roulette) return ""; return `<div class="sgp" id="rlBox">${rlInner(l,st,RL_PICK)}</div>`; }catch(e){ return ""; } }
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-rl]"); if(!b) return; const box=document.getElementById("rlBox"); if(!box) return; RL_PICK=b.dataset.rl; try{ box.innerHTML=rlInner(L(),S(),RL_PICK); }catch(err){} });
 function otroPen(l,st){ return null; /* 6-dic: hermanas quitado a pedido */ try{ const o=HERMANA[l.id]; if(!o) return null; const td=today(), so=ST.lots[o], it=so&&so.dia&&so.dia.fecha===td?(so.dia.items||[]):[]; if(!it.length) return null;
   const m=h=>{ const [a,b]=String(h).split(":").map(Number); return a*60+(b||0); }, mi=st&&st.dia&&st.dia.fecha===td?(st.dia.items||[]):[];
   const lim=mi.length?m(mi[mi.length-1].hora)+60:m(it[it.length-1].hora)+1, ok=it.filter(x=>m(x.hora)<lim);
@@ -2916,6 +2939,7 @@ function senalHtml(l,st,last,P){
     ${HW==="slow"?HSLOW:""}<div class="sgsub">${l.id==="selva"?"Los "+SG_N(l)+" que están en su punto: llevan cerca de 150 sorteos sin salir (unos 11 días). En Selva Plus casi no repiten en 2 días y estos salen más.":(NUEVE(l)?"Los "+R.filter(x=>!x.gu).length+" con más puntos y, pegados, los "+R.filter(x=>x.gu).length+" de la guía (📖) que no están en jaula ni salieron hoy. Siempre 8. Toca uno para ver por qué.":"Los "+SG_N(l)+" con más puntos juntando todos los datos. Toca uno para ver por qué.")}</div>
     ${R.map((x,i)=>`<div class="sgr${i===0?" top":""}${x.gu?" sggu":""}"><div class="sgl"><span class="ri">${i+1}</span><span class="re">${l.A[x.n][1]}</span><div class="rn"><b>${x.n}</b> ${esc(l.A[x.n][0])}${x.gu||x.gd?' <span class="sgtg">📖 guía</span>':""}</div><div><div class="sgb">${[1,2,3,4,5].map(k=>`<i class="${k<=x.lv?"on":""}" style="height:${4+k*3}px"></i>`).join("")}</div><div class="sgt">${SG_TXT()[x.lv]}</div></div></div>
       <div class="sgd">${x.f.map(([t,p])=>`<div class="sgf"><span>${t}</span><span class="b"><i style="width:${Math.min(100,Math.abs(p)*25)}%${p<0?";background:#ff3b5c":""}"></i></span><span class="v">${p>0?"+"+p:p}</span></div>`).join("")}</div></div>`).join("")}
+    ${rlHtml(l,st)}
     ${(()=>{ const C=cruceSet(l,st); if(!C) return ""; const enS=new Set(R.map(x=>x.n));
       const src=CRUCE[l.id].map(cruceNom).join(" y ");
       return `<div class="sgp"><div class="h"><span>🔗 CRUCE → ${esc(l.name).toUpperCase()}</span><small>solo información</small></div>
