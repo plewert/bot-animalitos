@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612071520";
+const BUILD="202612071535";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2741,7 +2741,7 @@ function secHtml(l,st){ const S=secAbiertas(l,st); if(!S) return "";
     <div class="t" style="opacity:.75">Probado 1 año: los que faltan salen igual que cualquier animal. Úsalo como guía, no como seguro.</div></div>`; }
 /* 6-dic-2026: 🎰 RULETA · SECTORES (solo información, loterías de 38). Orden de la ruleta y sectores A–F como la imagen de Lotto Activo. */
 const RL_ORD=["0","28","09","26","30","11","07","20","32","17","05","22","34","15","03","24","36","13","01","00","27","10","25","29","12","08","19","31","18","06","21","33","16","04","23","35","14","02"];
-const RL_SEC={A:["14","02","0","28","09","26"],B:["30","11","07","20","32","17"],C:["05","22","34","15","03","24"],D:["36","13","01","00","27","10","25"],E:["29","12","08","19","31","18"],F:["06","21","33","16","04","23","35"]};
+const RL_SEC={A:["35","14","02","0","28","09","26"],B:["30","11","07","20","32","17"],C:["05","22","34","15","03","24"],D:["36","13","01","00","27","10","25"],E:["29","12","08","19","31","18"],F:["06","21","33","16","04","23"]};
 let RL_PICK=null;
 function rlInner(l,st,sel){ const td=today(), hoy=(st&&st.dia&&st.dia.fecha===td?(st.dia.items||[]):[]).map(x=>x.num), ult=hoy[hoy.length-1];
   const secOf=n=>Object.keys(RL_SEC).find(k=>RL_SEC[k].includes(n)), cnt={}; Object.keys(RL_SEC).forEach(k=>cnt[k]=hoy.filter(n=>secOf(n)===k).length);
