@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612071410";
+const BUILD="202612071520";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2306,17 +2306,24 @@ document.getElementById("avCerrar").onclick=()=>$("avBox").classList.remove("on"
 
 /* ---- veneno ⇄ felinos (recuadro aparte, no cambia los animales para jugar) ---- */
 function vfInfo(last){
-  const VENENO=["03","04","30","36"], FELINOS=["05","10","11"];
-  if(VENENO.includes(last)) return {cls:"vff",tit:"🐾 Felinos",sub:"salió veneno",nums:FELINOS};
-  if(FELINOS.includes(last)) return {cls:"vfv",tit:"☠ Veneno",sub:"salió felino",nums:VENENO};
-  return null;
+  const VENENO=["03","04","06","36"], FELINOS=["05","10","11","15","16"];
+  const AGUA=["00","0","33","06","31"], VERDES=["30","36","06","07","24"];
+  const out=[], X=(n,ico,cls,tit,sub)=>out.push({cls,ico,tit,sub,nums:n.filter(k=>k!==last)});
+  if(VENENO.includes(last)) X(FELINOS,"🐾","vff","🐾 Felinos","salió veneno");
+  if(FELINOS.includes(last)) X(VENENO,"☠","vfv","☠ Veneno","salió felino");
+  if(AGUA.includes(last)) X(VERDES,"🌿","vff","🌿 Verdes","salió agua");
+  if(VERDES.includes(last)) X(AGUA,"💧","vfv","💧 Agua","salió verde");
+  const CACHOS=["34","02","01","26","35","19"], PLUMAS=["07","09","14","17","21","25","28"];
+  if(CACHOS.includes(last)) X(PLUMAS,"🪶","vff","🪶 Plumas","salió cacho");
+  if(PLUMAS.includes(last)) X(CACHOS,"🐂","vfv","🐂 Cachos","salió pluma");
+  return out;
 }
 function vfHtml(l,last,corto){
-  const v=last!=null&&vfInfo(last); if(!v) return "";
-  const ns=v.nums.filter(n=>l.A[n]);
-  return `<div class="vfbox ${v.cls}${corto?" mini":""}"><div class="vft">${v.tit} <small>(${v.sub})</small><button class="vfcp" type="button" data-last="${last}">⧉ Copiar</button></div>`+
+  const vs=last!=null?vfInfo(last):[]; if(!vs.length) return "";
+  return vs.map((v,i)=>{ const ns=v.nums.filter(n=>l.A[n]);
+  return `<div class="vfbox ${v.cls}${corto?" mini":""}" data-ico="${v.ico}"><div class="vft">${v.tit} <small>(${v.sub})</small><button class="vfcp" type="button" data-last="${last}" data-i="${i}">⧉ Copiar</button></div>`+
     (corto?`<div class="pks">${ns.map(n=>`<span>${l.A[n][1]} ${n}</span>`).join("")}</div>`
-          :`<div class="vfg">${ns.map(n=>`<div><span class="e">${l.A[n][1]}</span><b>${n}</b>${esc(l.A[n][0])}</div>`).join("")}</div>`)+`</div>`;
+          :`<div class="vfg">${ns.map(n=>`<div><span class="e">${l.A[n][1]}</span><b>${n}</b>${esc(l.A[n][0])}</div>`).join("")}</div>`)+`</div>`; }).join("");
 }
 function vfJugada(l,last){
   const pred=$("pred"); if(!pred) return;
@@ -2326,7 +2333,7 @@ function vfJugada(l,last){
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest(".vfcp"); if(!b) return;
-  const l=L(), st=S(), last=b.dataset.last, v=vfInfo(last); if(!v) return;
+  const l=L(), st=S(), last=b.dataset.last, v=vfInfo(last)[+b.dataset.i||0]; if(!v) return;
   copyTxt(v.tit+" · *"+l.name+"*\nSalió: "+l.A[last][1]+" "+last+" "+l.A[last][0]+horaSalio(st)+"\n\n"+v.nums.filter(n=>l.A[n]).map(n=>l.A[n][1]+" "+n+" "+l.A[n][0]).join("\n")+ventanaTxt(st)+FOOTER,b,"⧉ Copiar");
 });
 
@@ -2796,7 +2803,7 @@ function senalCalc0(l,st,last,P){
     const c=P.now.get(n)||0, v=P.vadd&&P.vadd.has(n);
     if(on("guia")&&c&&!v&&GUIA_PT(l)){ const p=GUIA_PT(l)*c; f.push(["📖 Guía"+(c>1?" (×"+c+")":""),p]); sc+=p; }
     if(on("vol")&&v){ f.push(["⇄ Volteo de "+P.vadd.get(n),2]); sc+=2; }
-    if(on("vf")&&vf&&vf.nums.includes(n)){ f.push([(vf.cls==="vff"?"🐾 Felino (salió veneno)":"☠ Veneno (salió felino)"),2]); sc+=2; }
+    if(on("vf")) vf.filter(g=>g.nums.includes(n)).forEach(g=>{ f.push([g.tit.replace(/s$/,"")+" ("+g.sub+")",2]); sc+=2; });
     const r=top.indexOf(n);
     if(on("sal")&&r>=0){ const p=r<3?1.5:1; /* salidor a la mitad: probado 3 años, casi no ayuda (como de 10 a 12) */ f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
     if(parL&&n!==last){ const z=parL(n); if(z.L<=0.7){ f.push(["↘ Casi no sale tras el "+last+" ("+z.a+": "+z.c+" veces, lo normal "+Math.round(z.e)+")",-2]); sc-=2; } }
@@ -2863,7 +2870,7 @@ function pronCalc0(l,st,last,P){
     if(on("guia")&&c&&!v){ sc+=2*c; t.push(["g","📖 En tu guía"+(c>1?" ×"+c:""),2*c]); }
     if(on("vol")&&v){ sc+=2; t.push(["v","⇄ Volteo",2]); }
     (PH.get(n)||[]).slice(0,2).forEach(([tx])=>{ sc+=2; t.push(["q",tx,2]); });
-    if(on("vf")&&vf&&vf.nums.includes(n)){ sc+=2; t.push(["x",vf.cls==="vff"?"🐾 Felino (salió veneno)":"☠ Veneno (salió felino)",2]); }
+    if(on("vf")) vf.filter(g=>g.nums.includes(n)).forEach(g=>{ sc+=2; t.push(["x",g.tit.replace(/s$/,"")+" ("+g.sub+")",2]); });
     const r=top.indexOf(n); if(on("sal")&&r>=0){ sc+=r<3?3:2; t.push(["c","📈 Salidor",r<3?3:2]); }
     if(on("ac")&&acEsp>=2&&ac[n]){ const q=ac[n]/acEsp; if(q>=1.4){ sc+=q>=1.8?3:2; t.push(["p","🔁 Pareja fuerte del "+last,q>=1.8?3:2]); } }
     /* "⏰ Salidor a esta hora" quitado: en la prueba de 2 años restaba aciertos */
@@ -4134,10 +4141,10 @@ body.nav .tab:not(.on){border-color:color-mix(in srgb,var(--tc) 70%,transparent)
   try{ document.documentElement.style.overflowAnchor="none"; }catch(e){}
   const prep=()=>{ try{
       const top=mb.querySelector(".top"); if(top&&!top.querySelector(".mver")){ const b=document.createElement("button"); b.type="button"; b.className="mver"; b.textContent="▾ ver todo"; b.onclick=e=>{ e.stopPropagation(); abierto=true; mb.classList.remove("mmini"); }; top.appendChild(b); }
-      const vb=mb.querySelector(".vfbox"); if(vb){ vb.dataset.ico=vb.classList.contains("vff")?"🐾":"☠";
+      mb.querySelectorAll(".vfbox").forEach(vb=>{
         const ya=new Set([...mb.querySelectorAll(":scope>.pks span")].map(x=>(x.textContent.match(/\d+/)||[""])[0]));
         let quedan=0; vb.querySelectorAll(".pks span").forEach(x=>{ const n=(x.textContent.match(/\d+/)||[""])[0]; const d=ya.has(n); x.classList.toggle("dup",d); if(!d) quedan++; });
-        vb.classList.toggle("vacio",!quedan); }
+        vb.classList.toggle("vacio",!quedan); });
     }catch(e){} };
   const f=()=>{ if(!document.body.classList.contains("inapp")){ mb.classList.remove("mmini"); return; }
     prep(); const y=window.scrollY;
