@@ -2096,6 +2096,41 @@ async function bbRespuesta(grupo) {
   return BB.resp[ck];
 }
 
+// ✈️ Aviator (1win): la extensión de Chrome manda las rondas que lee en pantalla y el panel las muestra. Variable en Render: AVIATOR_CLAVE
+const AVI_CLAVE = process.env.AVIATOR_CLAVE || "", AVI_MAX = 10000, AVI_SOLAPE = 6;
+const AVI = { v: [], c: [], ult: 0, cargado: false, sucio: false };
+async function aviCargar() {
+  if (AVI.cargado) return;
+  try { const s = await redis(["GET", "avi:r"]); AVI.cargado = true;
+    if (s && !AVI.v.length) { const j = JSON.parse(s); AVI.v = (j.v || []).map(Number).filter((x) => x >= 1); AVI.c = (j.c || []).map(Number); AVI.ult = +j.ult || 0; } } catch (e) {}
+}
+function aviFusionar(snap) {   // snap = rondas leídas en pantalla, la más reciente primero
+  snap = (Array.isArray(snap) ? snap : []).slice(0, 60).map(Number).filter((x) => x >= 1 && x <= 1e6).map((x) => Math.round(x * 100) / 100);
+  if (snap.length < 8) return { nuevas: 0 };
+  const L = AVI.v;   // en orden: la última es la más reciente
+  let nuevas = snap.slice(), hueco = false;
+  if (L.length) {
+    hueco = true;
+    for (let s = 0; s < snap.length; s++) {
+      const m = Math.min(L.length, snap.length - s);
+      if (m < Math.min(AVI_SOLAPE, L.length)) break;
+      let ok = true; for (let i = 0; i < m; i++) if (snap[s + i] !== L[L.length - 1 - i]) { ok = false; break; }
+      if (ok) { nuevas = snap.slice(0, s); hueco = false; break; }
+    }
+  }
+  if (!nuevas.length) return { nuevas: 0 };
+  if (hueco && L.length) { AVI.c.push(L.length); if (AVI.c.length > 100) AVI.c.shift(); }
+  for (let i = nuevas.length - 1; i >= 0; i--) L.push(nuevas[i]);
+  if (L.length > AVI_MAX) { const q = L.length - AVI_MAX; L.splice(0, q); AVI.c = AVI.c.map((i) => i - q).filter((i) => i > 0); }
+  AVI.ult = Date.now(); AVI.sucio = true;
+  return { nuevas: nuevas.length, hueco };
+}
+async function aviGuardar(forzar) {
+  if (!AVI.sucio && !forzar) return;
+  AVI.sucio = false;
+  try { await redis(["SET", "avi:r", JSON.stringify({ v: AVI.v, c: AVI.c, ult: AVI.ult })]); } catch (e) { AVI.sucio = true; }
+}
+
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
   try {
@@ -2103,6 +2138,20 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/" || u.pathname === "/salud") return enviar(res, 200, { ok: true, hoy: hoyVE(), loterias: Object.keys(FUENTES), codigos: !!(R_URL && R_TOK) });
 
     // Códigos de un solo dispositivo
+    // ✈️ Aviator: leer (público) y recibir de la extensión (con clave)
+    if (u.pathname === "/api/aviator" && req.method === "GET") {
+      await aviCargar();
+      const n = Math.min(300, Math.max(18, parseInt(u.searchParams.get("n"), 10) || 60));
+      const ini = Math.max(AVI.c.length ? AVI.c[AVI.c.length - 1] : 0, AVI.v.length - n);
+      return enviar(res, 200, { ok: true, v: AVI.v.slice(ini), ult: AVI.ult, ahora: Date.now(), total: AVI.v.length });
+    }
+    if (u.pathname === "/api/aviator/ingresar" && req.method === "POST") {
+      if (!AVI_CLAVE) return enviar(res, 503, { ok: false, motivo: "sin_clave" });
+      const a = Buffer.from(String(req.headers["x-clave"] || "")), b = Buffer.from(AVI_CLAVE);
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return enviar(res, 401, { ok: false, motivo: "clave" });
+      const cuerpo = await leerCuerpo(req); await aviCargar();
+      return enviar(res, 200, { ok: true, ...aviFusionar(cuerpo.snap), total: AVI.v.length });
+    }
     if (u.pathname === "/api/salud") {   // revisión rápida: ¿responde Upstash (donde están los códigos)?
       const t0 = Date.now(); try { const r = await redis(["PING"]); return enviar(res, 200, { ok: true, upstash: r, ms: Date.now() - t0 }); }
       catch (e) { return enviar(res, 200, { ok: false, upstash: "falla", error: String(e.message || e).slice(0, 200), ms: Date.now() - t0 }); }
@@ -2224,6 +2273,7 @@ const PORT = process.env.PORT || 10000;
 if (require.main === module) {
   server.listen(PORT, () => console.log("Servidor de resultados listo en el puerto " + PORT));
   setTimeout(vigilar, 20000); setInterval(vigilar, 2 * 60000);
+  setInterval(() => aviGuardar().catch(() => {}), 3 * 60000); process.once("SIGTERM", () => { aviGuardar(true).finally(() => process.exit(0)); });   // ✈️ Aviator
   setInterval(() => { const hh = +horaVE().split(":")[0]; if (hh >= 12 && hh <= 20) tzActualizar().catch(() => {}); }, 15 * 60000);   // 🎟️ Triple Zulia
   setTimeout(completarHistorial, 60000); setInterval(completarHistorial, 6 * 3600000);
   setTimeout(() => bbCargar().catch(() => {}), 120000); setInterval(() => bbCargar().catch(() => {}), 90 * 60000);
@@ -2232,4 +2282,4 @@ if (require.main === module) {
   if (FD_KEY) { setTimeout(() => futTalVez().catch(() => {}), 90000); setInterval(() => futTalVez().catch(() => {}), 3 * 3600000); }
 }
 
-module.exports = { tripletas, tzRespuesta, tzListas, tpParse, tpPrueba, trCargar, trNom, TR, FUT, COPA, COPAS, cpMapear, cpPrueba, cpPartido, cpEspn, cpRespuesta, futModelo, futPred, futAcierto, BB, bbNhl, bbNba, BB_PAR, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
+module.exports = { aviFusionar, AVI, tripletas, tzRespuesta, tzListas, tpParse, tpPrueba, trCargar, trNom, TR, FUT, COPA, COPAS, cpMapear, cpPrueba, cpPartido, cpEspn, cpRespuesta, futModelo, futPred, futAcierto, BB, bbNhl, bbNba, BB_PAR, bbDeTsdb, bbModelo, bbCargar, bbRespuesta, bbProbs, bbJugar, bbDeApi, bbDeEspn, FX, fxParse, fxMapear, fxExtra, datos, datosRespaldo, respaldoGD, respaldoLDH, datosLotoven, atrasado, futRespuesta, futModelo, futPred, futVentana, futTemporadas, FUT, futAcierto, bajarDia, historial, completarHistorial, HIST, parseEstadisticas, parseResultados, aTexto, hoyVE, horaVE, vigilar, empujar, suscribir, ultimos, enviarAvisos };
