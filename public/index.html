@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612072250";
+const BUILD="202612081200";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2715,13 +2715,14 @@ const cruceNom=id=>((LOTS.find(x=>x.id===id)||{}).name||id);
 /* 6-dic-2026: 🧩 SECUENCIAS ABIERTAS (solo información, no suma a la Señal; probado 1 año: los que faltan salen igual que cualquiera).
    Mira hoy, ayer y anteayer; muestra las secuencias con 2+ animales ya salidos (al menos 1 hoy) y el que falta. */
 const SEC_USR=[["15","02","04","07"],["0","15","29"],["11","35","36"],["04","26","35"],["32","19","02"],["20","14","07"],["33","11","07"]];
-function secAbiertas(l,st){ try{ if(!["activo","granjita","inter"].includes(l.id)) return null; const td=today();
+const SEC_G=[["02","04","07","15"],["15","49","42"],["46","48","49"],["09","46","48"],["59","09","54"],["59","45","68"],["59","25","26"],["40","44","72"],["40","73","50"],["61","40","20"],["61","17","67"],["39","51","32"],["39","10","69","64"],["39","38","37"],["65","62","19"],["19","26","11"],["16","02","21"],["06","03","08"],["23","06","13","44","11"],["32","34","36"],["32","63","48"],["32","40","11","43"],["53","62","22","50"],["52","45","42","62"],["52","47","01"],["52","41","01","47"],["13","18","34","72"],["13","43","47"],["71","63","21","62","43"],["70","50","05"],["47","22","63","36"],["22","0","34","43"],["0","13","02"],["0","56","58"],["34","21","12"],["35","60","24","15"],["01","18","03"],["25","01","03"],["57","01","26"],["57","56","01","06"],["31","06","33"],["05","15","55"],["55","15","05"],["55","26","25"],["55","68","45"],["24","10","11","05"],["66","56","41","18","58"],["66","14","29"],["00","24","10"],["38","15","51"],["67","30","48","49"],["75","17","43","62"],["04","35","19"],["54","62","17"],["74","13","41","72"],["27","14","11"],["48","67","32","68"],["12","16","22"],["29","08","65"],["29","02","11"],["29","23","35"]];
+function secAbiertas(l,st){ try{ if(!["activo","granjita","inter","guacharo","chaima"].includes(l.id)) return null; const td=today();
   const D=((HCACHE[l.id]&&HCACHE[l.id].dias)||[]).filter(x=>x&&x[0]<td).sort((a,b)=>a[0]<b[0]?-1:1).slice(-2);
   const dias=D.map(([f,it])=>({f,it:(it||[]).map(x=>Array.isArray(x)?{hora:x[0],num:x[1]}:x)}));
   dias.push({f:td,it:st&&st.dia&&st.dia.fecha===td?(st.dia.items||[]):[]});
   const seen={}; dias.forEach(d=>d.it.slice().sort((a,b)=>a.hora<b.hora?-1:1).forEach(x=>{ seen[x.num]={f:d.f,h:x.hora}; }));
   const k=c=>[...c].sort().join(","), vis=new Set(), all=[];
-  SEC_USR.forEach(c=>{ vis.add(k(c)); all.push({c,u:1}); });
+  const GG=(l.id==="guacharo"||l.id==="chaima"); (GG?SEC_G.map(c=>l.id==="chaima"?c.filter(n=>n==="0"||n==="00"||+n<=55):c).filter(c=>c.length>=3):SEC_USR).forEach(c=>{ vis.add(k(c)); all.push({c,u:1}); });
   (DATA[l.id]||[]).forEach(c=>{ if(c.length>=3&&!vis.has(k(c))){ vis.add(k(c)); all.push({c,u:0}); } });
   const out=[]; all.forEach(({c,u})=>{ const sal=c.filter(n=>seen[n]), fa=c.filter(n=>!seen[n]); const hoyN=sal.filter(n=>seen[n].f===td).length;
     if(sal.length>=2&&fa.length&&hoyN>=1) out.push({c,u,sal,fa,hoyN,ult:sal.map(n=>seen[n].f+seen[n].h).sort().pop()}); });
