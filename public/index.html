@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612072130";
+const BUILD="202612072155";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -4548,8 +4548,7 @@ body.inapp .chtop{display:none}
     h+=o.R?fila("Resistencia",o.R[1]>=3?"#ff3b5c":"#ff9a3d",o.R[1],o.R[1]>=3?"reforzada":"debilitada",o.R[1]>=3?"Los picos han chocado 3 veces o más con este techo.":"Solo 2 toques: techo todavía débil."):fila("Resistencia","#6b7694","0","sin línea","No hay picos alineados ahora.");
     h+=o.oS?fila("Soporte oblicuo","#2dff8a",o.oS[2],"activo","Mínimos cada vez más altos (tendencia alcista). La guía cuenta los toques sobre esta línea."):"";
     h+=o.oR?fila("Resistencia oblicua","#ff3b5c",o.oR[2],"activa","Picos cada vez más bajos (tendencia bajista). La guía cuenta los toques sobre esta línea."):"";
-    const n=V.length, p2=V.filter(x=>x>=2).length/n*100;
-    h+=`<details><summary>Ver la tabla de la guía LuckyStats</summary><p style="color:var(--muted);font-size:12.5px;margin:8px 0 0">Tomada de la guía de Mario L. Son sus porcentajes y montos (base 1 USD), no los calcula este bot.</p><table><tr><th></th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr><tr><th>Soporte</th><td>1.00<small>70%</small></td><td>0.50<small>60%</small></td><td>0.25<small>55%</small></td><td>0.25<small>50%</small></td><td>no</td></tr><tr><th>Resist.</th><td>no</td><td>0.25<small>50%</small></td><td>0.50<small>50%</small></td><td>0.75<small>60%</small></td><td>1.00<small>70%</small></td></tr></table><div class="real">📊 Con las ${n} rondas reales guardadas, ${p2.toFixed(1).replace(".",",")}% llegó a 2x. Lo esperado en Aviator es 48,5%. Cada ronda es independiente: una línea tocada no cambia lo que sale después. Nada es 100% probable.</div></details></div>`;
+    h+=`</div>`;
     return h; }
   function hace(){ if(!D||!D.ult) return null; return Math.max(0,Math.round((D.ahora-D.ult)/1000+(Date.now()-T0)/1000)); }
   const txtHace=s=>s<90?s+" s":Math.round(s/60)+" min";
