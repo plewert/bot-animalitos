@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612072215";
+const BUILD="202612072250";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -3685,7 +3685,7 @@ document.addEventListener("click",e=>{
       const medio=p.ac&&!p.ac.r&&p.ac.g&&pr&&pr.g!=="=";
       const cls=p.ac?(p.ac.r?" bien":medio?" medio":" mal"):"";
       let h=`<div class="fres${cls}">${escu(p.h,1)}<b class="fsc">${p.res[0]}-${p.res[1]}</b>${escu(p.a,1)}<div class="frn"><span>${esc(p.h)} – ${esc(p.a)}</span><small>${nomC(p.c)}</small></div>`;
-      h+=p.ac?(p.ac.r?`<span class="fok">✅ ¡ACERTÓ!</span>`:medio?`<span class="fmed">⚽ ¡Acertó la ${pr.g==="+"?"alta":"baja"}!</span>`:`<span class="fno">❌ Falló</span>`):`<span class="fsin">Sin pronóstico</span>`;
+      h+=p.ac?(p.ac.r?`<span class="fok">✅ ¡ACERTÓ!</span>`:medio?`<span class="fmed">✅ ¡ACERTÓ la ${pr.g==="+"?"alta":"baja"}!</span>`:`<span class="fno">❌ Falló</span>`):`<span class="fsin">Sin pronóstico</span>`;
       h+=`</div>`;
       if(p.et) h+=`<div class="fdij">🏆 Se definió en prórroga o penales: a los 90' fue empate (eso es lo que cuenta).</div>`;
       if(pr&&p.ac) h+=`<div class="fdij">El bot dijo ${seguro?"⭐":"🛡️"} ${tx(pr,p)} ${pr.kp}% ${p.ac.r?"✓":"✗"}${p.ac.g==null?"":` · ⚽ ${GL[pr.g]} ${p.ac.g?"✓":"✗"}`}</div>`;
