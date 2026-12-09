@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612082300";
+const BUILD="202612091130";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2743,6 +2743,15 @@ function secHtml(l,st){ const S=secAbiertas(l,st); if(!S) return "";
 /* 8-dic-2026: 🏆 LOS MÁS SALIDORES (solo información): los 3 que más han salido en la franja de ahora (8 a 11, 12 a 3, 4 a 7) y en este día de la semana. Fuera de horario muestra la primera franja del día que viene. Probado: sale casi igual que el azar. */
 const SAL_LOTS=["activo","granjita","inter"], SAL_DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const SAL_DATA={"activo":{"d":2659,"desde":"2018-11-23","f":[[["31",3.0],["00",2.9],["23",2.9]],[["32",2.9],["0",2.9],["29",2.9]],[["01",3.0],["0",2.9],["09",2.9]]],"w":[[["16",3.0],["35",3.0],["13",2.9]],[["30",3.1],["29",3.1],["01",3.0]],[["0",3.1],["23",3.0],["18",3.0]],[["15",3.0],["31",3.0],["22",2.9]],[["32",3.0],["22",3.0],["26",3.0]],[["21",3.1],["23",3.1],["00",3.0]],[["0",3.4],["03",3.1],["01",3.0]]]},"granjita":{"d":2669,"desde":"2018-11-23","f":[[["34",3.0],["31",3.0],["22",2.9]],[["16",2.9],["23",2.9],["21",2.9]],[["21",3.0],["32",2.9],["19",2.9]]],"w":[[["08",3.0],["32",3.0],["02",2.9]],[["19",3.1],["35",3.0],["30",3.0]],[["24",3.4],["20",3.0],["23",3.0]],[["28",3.0],["29",2.9],["16",2.9]],[["15",3.3],["16",3.1],["0",3.0]],[["21",3.1],["13",3.0],["03",3.0]],[["07",3.0],["01",2.9],["29",2.9]]]},"inter":{"d":1645,"desde":"2022-02-21","f":[[["12",3.1],["10",3.0],["27",2.9]],[["21",3.1],["27",3.0],["34",3.0]],[["01",3.0],["33",3.0],["32",2.9]]],"w":[[["06",3.3],["17",3.3],["25",3.2]],[["05",3.2],["27",3.2],["24",3.1]],[["01",3.3],["03",3.2],["07",3.0]],[["06",3.1],["30",3.1],["12",3.0]],[["18",3.1],["26",3.0],["12",2.9]],[["21",3.2],["36",3.2],["27",3.2]],[["22",3.2],["12",3.1],["19",3.0]]]}};
+/* 9-dic-2026: 🔺 PIRÁMIDE DEL DÍA (solo información): se arma con la fecha de Caracas, sumando de dos en dos y dejando la última cifra. Igual en todas las loterías; cerrada por defecto. */
+function piramideHtml(l){ try{ if(!["activo","granjita","inter"].includes(l.id)) return "";
+  const P=new Intl.DateTimeFormat("en-GB",{timeZone:"America/Caracas",day:"2-digit",month:"2-digit",year:"numeric"}).formatToParts(new Date()); const g=t=>P.find(x=>x.type===t).value;
+  const f=(g("day")+g("month")+g("year")).split("").map(Number), R=[f];
+  while(R[R.length-1].length>1){ const a=R[R.length-1], n=[]; for(let i=0;i<a.length-1;i++) n.push((a[i]+a[i+1])%10); R.push(n); }
+  const cell=(d,k)=>`<span style="width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;font-weight:700;font-size:15px;background:${k===0?"rgba(79,172,254,.22)":k===R.length-1?"#ffd166":"rgba(255,255,255,.08)"};color:${k===R.length-1?"#111":"inherit"}">${d}</span>`;
+  return `<details class="t" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">🔺 Pirámide del día <small style="opacity:.7">(${g("day")}/${g("month")}/${g("year")})</small></summary>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:4px;margin:10px 0">${R.map((r,k)=>`<div style="display:flex;gap:4px">${r.map(d=>cell(d,k)).join("")}</div>`).join("")}</div>
+  <div class="t" style="opacity:.75;text-align:center">Cada fila suma de dos en dos y deja la última cifra. Cambia cada día con la fecha. Solo información.</div></details>`; }catch(e){ return ""; } }
 function salidoresHtml(l,st){ try{ if(!SAL_LOTS.includes(l.id)) return ""; const S=SAL_DATA[l.id]; if(!S) return "";
   const fz={timeZone:"America/Caracas"}, now=new Date(), hv=+new Intl.DateTimeFormat("en-GB",{...fz,hour:"2-digit",hourCycle:"h23"}).format(now);
   const ant=hv>=20||hv<8, fh0=new Intl.DateTimeFormat("en-CA",fz).format(now);
@@ -2973,6 +2982,7 @@ function senalHtml(l,st,last,P){
         <div class="t" style="opacity:.75;margin-top:6px">Ya suman +2 dentro de la Señal (probado 1 año: ayuda un poco).</div></div>`; })()}
     ${secHtml(l,st)}
     ${salidoresHtml(l,st)}
+    ${piramideHtml(l)}
     ${(()=>{ const tb=parTabla(l); if(!tb||!tb.N||!tb.N[last]) return ""; const tt=tb.T[last]||{}, e=tb.N[last]/l.order.length;
       const L=l.order.filter(n=>n!==last).map(n=>({n,c:tt[n]||0,q:(tt[n]||0)/e})); const up=L.slice().sort((a,b)=>b.c-a.c).slice(0,5), dn=L.slice().sort((a,b)=>a.c-b.c).slice(0,5);
       const ch=(x,cl)=>`<span class="pq ${cl}"><span class="e">${l.A[x.n][1]}</span><b>${x.n}</b> ${esc(l.A[x.n][0])} <small>${x.c}</small></span>`;
