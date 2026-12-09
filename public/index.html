@@ -1223,7 +1223,9 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612091545";
+const BUILD="202612091550";
+/* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
+var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2830,12 +2832,12 @@ function senalCalc0(l,st,last,P){
     (PH.get(n)||[]).slice(0,2).forEach(([t,c,p])=>{ f.push([t.replace("🔍 Patrón:","🔍 Patrón confirmado")+p,2]); sc+=2; });
     const c=P.now.get(n)||0, v=P.vadd&&P.vadd.has(n);
     if(on("guia")&&c&&!v&&GUIA_PT(l)){ const p=GUIA_PT(l)*c; f.push(["📖 Guía"+(c>1?" (×"+c+")":""),p]); sc+=p; }
-    if(on("vol")&&v){ f.push(["⇄ Volteo de "+P.vadd.get(n),2]); sc+=2; }
-    if(on("vf")) vf.filter(g=>g.nums.includes(n)).forEach(g=>{ f.push([g.tit.replace(/s$/,"")+" ("+g.sub+")",2]); sc+=2; });
+    if(on("vol")&&!SEN_OFF.vol&&v){ f.push(["⇄ Volteo de "+P.vadd.get(n),2]); sc+=2; }
+    if(on("vf")&&!SEN_OFF.vf) vf.filter(g=>g.nums.includes(n)).forEach(g=>{ f.push([g.tit.replace(/s$/,"")+" ("+g.sub+")",2]); sc+=2; });
     const r=top.indexOf(n);
-    if(on("sal")&&r>=0){ const p=r<3?1.5:1; /* salidor a la mitad: probado 3 años, casi no ayuda (como de 10 a 12) */ f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
+    if(on("sal")&&!SEN_OFF.sal&&r>=0){ const p=r<3?1.5:1; /* salidor a la mitad: probado 3 años, casi no ayuda (como de 10 a 12) */ f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
     if(parL&&n!==last){ const z=parL(n); if(z.L<=0.7){ f.push(["↘ Casi no sale tras el "+last+" ("+z.a+": "+z.c+" veces, lo normal "+Math.round(z.e)+")",-2]); sc-=2; } }
-    if(on("ac")&&acM[n]){ const q=acE>=2?acM[n]/acE:0, p=acE>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(acM[n],3);
+    if(on("ac")&&!SEN_OFF.ac&&acM[n]){ const q=acE>=2?acM[n]/acE:0, p=acE>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(acM[n],3);
       if(p){ f.push(["✓ Salió "+acM[n]+(acM[n]===1?" vez":" veces")+" tras el "+last+(acE>=2?" ("+acTag+"lo normal: "+Math.round(acE)+")":""),p]); sc+=p; } }
     if(PEN&&PEN.has(n)){ f.push([HERM_DIA[l.id]?"🔀 Ya salió hoy en "+PENL+": casi no se repite el mismo día":"🔀 Acaba de salir en "+PENL+": casi nunca se repite enseguida",-12]); sc-=12; }
     /* 🎰 Tablero (probado 2022-2026): lo pegado al último que salió sale un poco menos, lo lejano un poco más. Solo loterías de 38 */
