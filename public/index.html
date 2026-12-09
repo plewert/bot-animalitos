@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612091130";
+const BUILD="202612091330";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2808,6 +2808,8 @@ function parTabla(l){ try{ const W=window.__PAR||(window.__PAR={}); let c=W[l.id
       fetch(API_URL+"/api/parejas?lot="+l.id).then(r=>r.json()).then(j=>{ if(j&&j.ok&&j.n>2000){ const v={t:Date.now(),d:{N:j.N,T:j.T,n:j.n}}; W[l.id]=v; try{ localStorage.setItem("bot-par-"+l.id,JSON.stringify(v)); }catch(e){} } }).catch(()=>{}).finally(()=>{ if(W[l.id]) W[l.id].pide=0; }); }
     return c.d||null; }catch(e){ return null; } }
 function PAR_ON(l){ return !!l&&(l.id==="activo"||l.id==="granjita"||l.id==="inter"||l.id==="ruleta"); }   /* 3-dic-2026: Inter y Ruleta con las mismas herramientas que Activo */
+/* 9-dic-2026: probado 2 años (3 loterías, +65 aciertos en 26.000 sorteos): cruce de +2 a +4 y "casi no sale tras" de -2 a -4. Para volver atrás: CRU_W=2 y PAR_W=2. */
+const CRU_W=4, PAR_W=4;
 function senalCalc0(l,st,last,P){
   const CRZ=crucePor(l,st)||{};
   const PENS=otroPen(l,st), PEN=PENS?new Set(PENS.split(",")):null, PENL=PEN?((LOTS.find(x=>x.id===HERMANA[l.id])||{}).name||""):"";
@@ -2833,14 +2835,14 @@ function senalCalc0(l,st,last,P){
     if(on("vf")) vf.filter(g=>g.nums.includes(n)).forEach(g=>{ f.push([g.tit.replace(/s$/,"")+" ("+g.sub+")",2]); sc+=2; });
     const r=top.indexOf(n);
     if(on("sal")&&r>=0){ const p=r<3?1.5:1; /* salidor a la mitad: probado 3 años, casi no ayuda (como de 10 a 12) */ f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
-    if(parL&&n!==last){ const z=parL(n); if(z.L<=0.7){ f.push(["↘ Casi no sale tras el "+last+" ("+z.a+": "+z.c+" veces, lo normal "+Math.round(z.e)+")",-2]); sc-=2; } }
+    if(parL&&n!==last){ const z=parL(n); if(z.L<=0.7){ f.push(["↘ Casi no sale tras el "+last+" ("+z.a+": "+z.c+" veces, lo normal "+Math.round(z.e)+")",-PAR_W]); sc-=PAR_W; } }
     if(on("ac")&&acM[n]){ const q=acE>=2?acM[n]/acE:0, p=acE>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(acM[n],3);
       if(p){ f.push(["✓ Salió "+acM[n]+(acM[n]===1?" vez":" veces")+" tras el "+last+(acE>=2?" ("+acTag+"lo normal: "+Math.round(acE)+")":""),p]); sc+=p; } }
     if(PEN&&PEN.has(n)){ f.push([HERM_DIA[l.id]?"🔀 Ya salió hoy en "+PENL+": casi no se repite el mismo día":"🔀 Acaba de salir en "+PENL+": casi nunca se repite enseguida",-12]); sc-=12; }
     /* 🎰 Tablero (probado 2022-2026): lo pegado al último que salió sale un poco menos, lo lejano un poco más. Solo loterías de 38 */
     /* 🎰 tablero puesto otra vez (como de 10 a 12) */ if(l.roulette&&last&&last!=="0"&&last!=="00"&&n!=="0"&&n!=="00"){ const P2=k=>[Math.ceil(+k/3)-1,(+k-1)%3], p=P2(last), q=P2(n), d=Math.max(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]));
       if(d===1){ f.push(["🎰 Pegado al "+last+" en el tablero",-1]); sc-=1; } else if(d>=7){ f.push(["🎰 Lejos del "+last+" en el tablero",1]); sc+=1; } else if(d>=4){ f.push(["🎰 Medio lejos del "+last+" en el tablero",0.5]); sc+=0.5; } }
-    if(CRZ[n]){ f.push(["🔗 Ya salió hoy en "+cruceNom(CRZ[n]),2]); sc+=2; }
+    if(CRZ[n]){ f.push(["🔗 Ya salió hoy en "+cruceNom(CRZ[n]),CRU_W]); sc+=CRU_W; }
     const lv=jLevel(st,n);
     { let cy=null; try{ cy=cycInfo(l,st,n); }catch(e){} if(cy){ const cp=cy.lab.startsWith("🔒")?cy.p:cy.p*2; /* ciclo ×2 en la señal: probado 3 años, mejora las 5 loterías */ f.push([cy.lab,cp]); sc+=cp; } }
     if(on("jaula")&&lv){ f.push(["🔒 "+(lv===2?"Jaula fuerte":"Jaula")+" "+daysSince(st.last[n])+"d",-3]); sc-=3; }
@@ -2979,7 +2981,7 @@ function senalHtml(l,st,last,P){
       return `<div class="sgp"><div class="h"><span>🔗 CRUCE → ${esc(l.name).toUpperCase()}</span><small>solo información</small></div>
         <div class="t">Salieron hoy en ${esc(src)} y todavía no en ${esc(l.name)}. <b>En verde</b>: también están en la Señal.</div>
         <div class="c">${C.map(n=>`<span class="pq ${enS.has(n)?"up":""}"><span class="e">${l.A[n]?l.A[n][1]:""}</span><b>${n}</b> ${l.A[n]?esc(l.A[n][0]):""}</span>`).join("")}</div>
-        <div class="t" style="opacity:.75;margin-top:6px">Ya suman +2 dentro de la Señal (probado 1 año: ayuda un poco).</div></div>`; })()}
+        <div class="t" style="opacity:.75;margin-top:6px">Ya suman +4 dentro de la Señal (probado 2 años: ayuda un poco).</div></div>`; })()}
     ${secHtml(l,st)}
     ${salidoresHtml(l,st)}
     ${piramideHtml(l)}
