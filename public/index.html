@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612082200";
+const BUILD="202612082230";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2740,6 +2740,26 @@ function secHtml(l,st){ const S=secAbiertas(l,st); if(!S) return "";
         :`<span class="pq" style="border:1px dashed #ffd166;color:#ffd166">${nm(n)} <small>falta</small></span>`).join("")+`</div></div>`).join("")+
     `<div class="t" style="margin-top:8px">Faltan para cerrar: <b style="color:#ffd166">${fal.map(nm).join(" · ")}</b></div>
     <div class="t" style="opacity:.75">Probado 1 año: los que faltan salen igual que cualquier animal. Úsalo como guía, no como seguro.</div></div>`; }
+/* 8-dic-2026: 🏆 LOS MÁS SALIDORES (solo información): los 3 que más han salido en la franja de ahora (8 a 11, 12 a 3, 4 a 7) y en este día de la semana. Solo de 8 am a 8 pm. Probado: sale casi igual que el azar. */
+const SAL_LOTS=["activo","granjita","inter"], SAL_DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+function salidoresHtml(l,st){ try{ if(!SAL_LOTS.includes(l.id)) return "";
+  const fz={timeZone:"America/Caracas"}, now=new Date(), hv=+new Intl.DateTimeFormat("en-GB",{...fz,hour:"2-digit",hourCycle:"h23"}).format(now);
+  if(hv<8||hv>=20) return "";
+  const fh=new Intl.DateTimeFormat("en-CA",fz).format(now), dow=new Date(fh+"T12:00:00").getDay();
+  const D=((HCACHE[l.id]&&HCACHE[l.id].dias)||[]).filter(x=>x&&x[0]<fh); if(D.length<200) return "";
+  const fr=hv<12?0:hv<16?1:2, FN=["mañana (8 a 11)","mediodía (12 a 3)","tarde (4 a 7)"];
+  const cf={}, cd={}; D.forEach(([f,it])=>{ const w=new Date(f+"T12:00:00").getDay(); (it||[]).forEach(x=>{ const hh=Array.isArray(x)?x[0]:x.hora, n=Array.isArray(x)?x[1]:x.num, H=+String(hh).split(":")[0], k=H<12?0:H<16?1:2;
+    if(!l.A[n]) return; if(k===fr) cf[n]=(cf[n]||0)+1; if(w===dow) cd[n]=(cd[n]||0)+1; }); });
+  const top=c=>{ const T=Object.values(c).reduce((a,b)=>a+b,0)||1; return Object.entries(c).sort((a,b)=>b[1]-a[1]||(l.order.indexOf(a[0])-l.order.indexOf(b[0]))).slice(0,3).map(([n,v])=>[n,v/T*100]); };
+  const hoy=new Set((st&&st.dia&&st.dia.fecha===today()?(st.dia.items||[]):[]).map(x=>x.num));
+  const chip=([n,p])=>{ const o=hoy.has(n); return `<span class="pq" style="${o?"opacity:.55;border:1px dashed #8a9bbd":""}"><span class="e">${l.A[n][1]}</span><b>${n}</b> ${esc(l.A[n][0])} <small style="color:${o?"#8a9bbd":"#ffd166"}">${o?"ya salió":p.toFixed(1).replace(".",",")+"%"}</small></span>`; };
+  const esp=(100/l.order.length).toFixed(1).replace(".",",");
+  return `<div class="sgp"><div class="h"><span>🏆 LOS MÁS SALIDORES</span><small>solo información</small></div>
+    <div class="t">Hoy ${SAL_DIAS[dow]} · ${FN[fr]}. Sorteos de 8 am a 7 pm.</div>
+    <div class="r"><i>Esta franja · ${FN[fr]}</i><div class="c">${top(cf).map(chip).join("")}</div></div>
+    <div class="r"><i>Los ${SAL_DIAS[dow]}${dow===0||dow===6?"s":""}</i><div class="c">${top(cd).map(chip).join("")}</div></div>
+    <div class="t" style="margin-top:8px">Cada animal se espera en ${esp} %. Con ${D.length} días de historial.</div>
+    <div class="t" style="opacity:.75">Probado: la diferencia es la que daría el azar. Úsalo solo como información.</div></div>`; }catch(e){ return ""; } }
 /* 6-dic-2026: 🎰 RULETA · SECTORES (solo información, loterías de 38). Orden de la ruleta y sectores A–F como la imagen de Lotto Activo. */
 const RL_ORD=["0","28","09","26","30","11","07","20","32","17","05","22","34","15","03","24","36","13","01","00","27","10","25","29","12","08","19","31","18","06","21","33","16","04","23","35","14","02"];
 const RL_SEC={A:["35","14","02","0","28","09","26"],B:["30","11","07","20","32","17"],C:["05","22","34","15","03","24"],D:["36","13","01","00","27","10","25"],E:["29","12","08","19","31","18"],F:["06","21","33","16","04","23"]};
@@ -2955,6 +2975,7 @@ function senalHtml(l,st,last,P){
         <div class="c">${C.map(n=>`<span class="pq ${enS.has(n)?"up":""}"><span class="e">${l.A[n]?l.A[n][1]:""}</span><b>${n}</b> ${l.A[n]?esc(l.A[n][0]):""}</span>`).join("")}</div>
         <div class="t" style="opacity:.75;margin-top:6px">Ya suman +2 dentro de la Señal (probado 1 año: ayuda un poco).</div></div>`; })()}
     ${secHtml(l,st)}
+    ${salidoresHtml(l,st)}
     ${(()=>{ const tb=parTabla(l); if(!tb||!tb.N||!tb.N[last]) return ""; const tt=tb.T[last]||{}, e=tb.N[last]/l.order.length;
       const L=l.order.filter(n=>n!==last).map(n=>({n,c:tt[n]||0,q:(tt[n]||0)/e})); const up=L.slice().sort((a,b)=>b.c-a.c).slice(0,5), dn=L.slice().sort((a,b)=>a.c-b.c).slice(0,5);
       const ch=(x,cl)=>`<span class="pq ${cl}"><span class="e">${l.A[x.n][1]}</span><b>${x.n}</b> ${esc(l.A[x.n][0])} <small>${x.c}</small></span>`;
