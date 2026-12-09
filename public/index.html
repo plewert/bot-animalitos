@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612081300";
+const BUILD="202612082200";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2703,7 +2703,7 @@ const HERMANA={activo:"inter",inter:"activo",guacharo:"chaima",chaima:"guacharo"
    Granjita → Inter probado y NO sirve (baja), por eso solo Granjita. */
 /* 6-dic-2026: cruce entre las 3 (probado 1 año en la Señal con +2): Activo→Granjita +21, Activo→Inter +16, Granjita→Activo +7.
    Lo que sale de Inter NO ayuda (Inter→Activo −9, Inter→Granjita −8) y Granjita→Inter tampoco (−11): esos no se cruzan. */
-const CRUCE={granjita:["activo"],inter:["activo"],activo:["granjita"]};
+const CRUCE={granjita:["activo","inter"],inter:["activo","granjita"],activo:["granjita","inter"]};
 function crucePor(l,st){ try{ const os=CRUCE[l.id]; if(!os) return null; const td=today(), m=h=>{ const [a,b]=String(h).split(":").map(Number); return a*60+(b||0); };
   const mi=st&&st.dia&&st.dia.fecha===td?(st.dia.items||[]):[], ya=new Set(mi.map(x=>x.num)), out={};
   os.forEach(o=>{ const so=ST.lots[o], it=so&&so.dia&&so.dia.fecha===td?(so.dia.items||[]):[]; if(!it.length) return;
@@ -2728,7 +2728,7 @@ function secAbiertas(l,st){ try{ if(!["activo","granjita","inter","guacharo","ch
     if(sal.length>=2&&fa.length&&hoyN>=1) out.push({c,u,sal,fa,hoyN,ult:sal.map(n=>seen[n].f+seen[n].h).sort().pop()}); });
   out.sort((a,b)=>(b.u-a.u)||(b.sal.length/b.c.length-a.sal.length/a.c.length)||(a.ult<b.ult?1:-1));
   return out.length?{L:out.slice(0,6),seen,td,dias:dias.map(d=>d.f)}:null; }catch(e){ return null; } }
-function secHtml(l,st){ const S=secAbiertas(l,st); if(!S) return ["activo","granjita","inter","guacharo","chaima"].includes(l.id)?`<div class="sgp"><div class="h"><span>🧩 SECUENCIAS ABIERTAS</span><small>solo información</small></div><div class="t">Ahora no hay ninguna secuencia abierta (hace falta que ya hayan salido 2 de la secuencia y que uno haya salido hoy). Aparece sola cuando pase.</div></div>`:"";
+function secHtml(l,st){ const S=secAbiertas(l,st); if(!S) return "";
   const hr=h=>{ const [a,b]=String(h).split(":").map(Number); const x=a%12||12; return x+(b?":"+String(b).padStart(2,"0"):"")+(a<12?"am":"pm"); };
   const dl=f=>f===S.td?"":(f===S.dias[S.dias.length-2]?" ayer":" anteayer");
   const nm=n=>l.A[n]?l.A[n][1]+" "+n+" "+esc(l.A[n][0]):n;
@@ -4522,7 +4522,7 @@ body.inapp .chtop{display:none}
     return o; }
   function grafica(w,o,n){
     const x0=36,x1=626,y0=22,y1=262,dx=(x1-x0)/(w.length-1), off=w.length-n, Y=v=>y1-(Math.log(Math.min(Math.max(v,1),10))/Math.LN10)*(y1-y0);
-    const tt=tend(w.slice(-n))[0]; const fondo=tt.startsWith("Alcista")?"rgba(45,255,138,.07)":tt.startsWith("Bajista")?"rgba(255,59,92,.07)":"";
+    const tt=tend(w.slice(-n))[0]; const fondo=tt.startsWith("Alcista")?"rgba(45,255,138,.13)":tt.startsWith("Bajista")?"rgba(255,59,92,.13)":"";
     const col=v=>v>=10?"#ff3df2":v>=2?"#2dff8a":v<1.5?"#e8f1ff":"#2ef2ff";
     let s=`<svg viewBox="0 0 640 286" role="img" aria-label="Trayectoria de las últimas rondas del Aviator"><defs><filter id="avgl" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="4"/></filter></defs>`;
     if(fondo) s+=`<rect x="${x0}" y="${y0-8}" width="${x1-x0}" height="${y1-y0+16}" fill="${fondo}"/>`;
@@ -4545,11 +4545,31 @@ body.inapp .chtop{display:none}
   function guia(o,V,t){
     const fila=(tit,col,n,est,nota)=>`<div class="r"><div class="n" style="color:${col};border:1.5px solid ${col};box-shadow:0 0 12px ${col}55">${n}<small>toques</small></div><div><b style="color:${col}">${tit} · ${est}</b><span>${nota}</span></div></div>`;
     let h=`<div class="avgd"><b>📘 Guía de tendencia</b>`;
-    h+=o.S?fila("Soporte",o.S[1]>=3?"#2dff8a":"#ffd23f",o.S[1],o.S[1]>=3?"reforzado":"debilitado",o.S[1]>=3?"La línea se tocó 3 veces o más: el precio ha rebotado ahí.":"Solo 2 toques: línea todavía débil."):fila("Soporte","#6b7694","0","sin línea","No hay mínimos alineados ahora.");
-    h+=o.R?fila("Resistencia",o.R[1]>=3?"#ff3b5c":"#ff9a3d",o.R[1],o.R[1]>=3?"reforzada":"debilitada",o.R[1]>=3?"Los picos han chocado 3 veces o más con este techo.":"Solo 2 toques: techo todavía débil."):fila("Resistencia","#6b7694","0","sin línea","No hay picos alineados ahora.");
+    h+=o.S?fila("Soporte",o.S[1]>=3?"#2dff8a":"#ffd23f",o.S[1],o.S[1]>=3?"reforzado":"debilitado",(o.S[1]>=3?"La línea se tocó 3 veces o más: el precio ha rebotado ahí.<br><u>Cuota probable 1,70x a 2,00x</u> · "+(t[0].startsWith("Bajista")?"en tendencias bajistas la probabilidad disminuye.":"vale en tendencias alcistas o estables."):"Solo 2 toques: línea todavía débil.<br><u>Cuota probable 1,50x a 1,70x</u>.")):fila("Soporte","#6b7694","0","sin línea","No hay mínimos alineados ahora.");
+    h+=o.R?fila("Resistencia",o.R[1]>=3?"#ff3b5c":"#ff9a3d",o.R[1],o.R[1]>=3?"reforzada":"debilitada",(o.R[1]>=3?"Los picos han chocado 3 veces o más con este techo.<br><u>Cuota probablemente baja</u>.":"Solo 2 toques: techo todavía débil.<br><u>Cuota probable 1,50x a 2,00x</u>.")):fila("Resistencia","#6b7694","0","sin línea","No hay picos alineados ahora.");
     h+=o.oS?fila("Soporte oblicuo","#2dff8a",o.oS[2],"activo","Mínimos cada vez más altos (tendencia alcista). La guía cuenta los toques sobre esta línea."):"";
     h+=o.oR?fila("Resistencia oblicua","#ff3b5c",o.oR[2],"activa","Picos cada vez más bajos (tendencia bajista). La guía cuenta los toques sobre esta línea."):"";
-    h+=`</div>`;
+    h+=`</div>`+extrasGuia(o,V,t);
+    return h; }
+  /* 8-dic-2026: fondo del gráfico, lectura de las oblicuas y teoría de colores (según la guía de MyLuckyStats; es una interpretación, no una promesa) */
+  function extrasGuia(o,V,t){
+    const cj=(c,tit,txt,ex)=>`<div class="avgd" style="border-color:${c}88"><b style="color:${c}">${tit}</b> <small style="color:#6b7694;font-weight:600">según la guía</small><div style="margin-top:6px;color:#c9d6ee">${txt}</div>${ex||""}</div>`;
+    let h="";
+    const al=t[0].startsWith("Alcista"), ba=t[0].startsWith("Bajista");
+    h+=al?cj("#2dff8a","Fondo del gráfico: VERDE","Periodo favorable: las cuotas vienen subiendo. Se acerca a una mejora en las cuotas del juego."):ba?cj("#ff3b5c","Fondo del gráfico: ROJO","Periodo más difícil: las cuotas bajan con más frecuencia. La guía dice que, si eres novato, evites jugar en fondo rojo."):cj("#ffd23f","Fondo del gráfico: NEUTRO","La tendencia está lateral: ni verde ni rojo todavía.");
+    const k1=o.oS?o.oS[2]:0, k2=o.oR?o.oR[2]:0;
+    let lec=null;
+    if(k1>=3&&k2>=3) lec=["#2ef2ff","Verde empinada y roja también","Lectura: tendencia estabilizándose.","Estrategia: las entradas son confiables hasta que el fondo del gráfico cambie a rojo."];
+    else if(k1>=3) lec=["#2dff8a","Oblicua verde empinada, roja insignificante","Lectura: tendencia alcista. Ya casi llega al punto más alto de la tendencia.","Estrategia: cuidado con entradas de montos altos, está cerca del punto más alto."];
+    else if(k2>=3) lec=["#ff3b5c","Oblicua roja empinada, verde insignificante","Lectura: tendencia bajista, probablemente continúe así.","Estrategia: esperar que la línea verde crezca y que la roja esté menos empinada."];
+    else if(k1===2) lec=["#2dff8a","Oblicua verde apenas empezando","Lectura: los mínimos empiezan a subir.","Estrategia: esperar a que gane más toques antes de darle peso."];
+    if(lec) h+=cj(lec[0],"Lectura de las oblicuas",`<b style="color:${lec[0]};font-weight:700">${lec[1]}</b><br>${lec[2]}<br>${lec[3]}`);
+    const v=V.slice(-12), cl=x=>x>=10?"R":x>=2?"V":"-", col={R:"#ff3df2",V:"#2dff8a","-":"#3a4668"};
+    const seq=V.slice(-N).map(cl), u=seq.length, coin=[]; for(let i=1;i<u-1;i++) if(seq[i]!=="-"&&seq[i-1]!=="-") coin.push(i);
+    const dots=v.map(x=>`<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${col[cl(x)]};margin-right:5px;vertical-align:middle"></span>`).join("");
+    const a1=seq[u-1]!=="-"&&coin.length>0;
+    h+=cj("#ff3df2","Teoría de colores",`<div style="margin-bottom:6px">${dots}<small style="color:#6b7694"> últimas 12 · <span style="color:#2dff8a">verde</span> 2x o más · <span style="color:#ff3df2">rosa</span> 10x o más</small></div>`+
+      (a1?`Hubo ${coin.length} repetición${coin.length>1?"es":""} de verde o rosa seguidos en las últimas ${N} rondas y la última ronda ya es de color: está a 1 nivel de repetirse. La guía dice que ahí es probable que salga +3,00x.`:coin.length?`Hubo ${coin.length} repetición${coin.length>1?"es":""} de verde o rosa seguidos en las últimas ${N} rondas, pero la última ronda no es de color: todavía no está cerca de repetirse.`:`No hay repeticiones de verde o rosa seguidos en las últimas ${N} rondas.`));
     return h; }
   function hace(){ if(!D||!D.ult) return null; return Math.max(0,Math.round((D.ahora-D.ult)/1000+(Date.now()-T0)/1000)); }
   const txtHace=s=>s<90?s+" s":Math.round(s/60)+" min";
