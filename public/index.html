@@ -1223,7 +1223,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612082245";
+const BUILD="202612082300";
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
 try{ if(LIVIANO){ document.documentElement.classList.add("liviano"); const st=document.createElement("style"); st.textContent=`html.liviano *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2742,23 +2742,20 @@ function secHtml(l,st){ const S=secAbiertas(l,st); if(!S) return "";
     <div class="t" style="opacity:.75">Probado 1 año: los que faltan salen igual que cualquier animal. Úsalo como guía, no como seguro.</div></div>`; }
 /* 8-dic-2026: 🏆 LOS MÁS SALIDORES (solo información): los 3 que más han salido en la franja de ahora (8 a 11, 12 a 3, 4 a 7) y en este día de la semana. Fuera de horario muestra la primera franja del día que viene. Probado: sale casi igual que el azar. */
 const SAL_LOTS=["activo","granjita","inter"], SAL_DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
-function salidoresHtml(l,st){ try{ if(!SAL_LOTS.includes(l.id)) return "";
+const SAL_DATA={"activo":{"d":2659,"desde":"2018-11-23","f":[[["31",3.0],["00",2.9],["23",2.9]],[["32",2.9],["0",2.9],["29",2.9]],[["01",3.0],["0",2.9],["09",2.9]]],"w":[[["16",3.0],["35",3.0],["13",2.9]],[["30",3.1],["29",3.1],["01",3.0]],[["0",3.1],["23",3.0],["18",3.0]],[["15",3.0],["31",3.0],["22",2.9]],[["32",3.0],["22",3.0],["26",3.0]],[["21",3.1],["23",3.1],["00",3.0]],[["0",3.4],["03",3.1],["01",3.0]]]},"granjita":{"d":2669,"desde":"2018-11-23","f":[[["34",3.0],["31",3.0],["22",2.9]],[["16",2.9],["23",2.9],["21",2.9]],[["21",3.0],["32",2.9],["19",2.9]]],"w":[[["08",3.0],["32",3.0],["02",2.9]],[["19",3.1],["35",3.0],["30",3.0]],[["24",3.4],["20",3.0],["23",3.0]],[["28",3.0],["29",2.9],["16",2.9]],[["15",3.3],["16",3.1],["0",3.0]],[["21",3.1],["13",3.0],["03",3.0]],[["07",3.0],["01",2.9],["29",2.9]]]},"inter":{"d":1645,"desde":"2022-02-21","f":[[["12",3.1],["10",3.0],["27",2.9]],[["21",3.1],["27",3.0],["34",3.0]],[["01",3.0],["33",3.0],["32",2.9]]],"w":[[["06",3.3],["17",3.3],["25",3.2]],[["05",3.2],["27",3.2],["24",3.1]],[["01",3.3],["03",3.2],["07",3.0]],[["06",3.1],["30",3.1],["12",3.0]],[["18",3.1],["26",3.0],["12",2.9]],[["21",3.2],["36",3.2],["27",3.2]],[["22",3.2],["12",3.1],["19",3.0]]]}};
+function salidoresHtml(l,st){ try{ if(!SAL_LOTS.includes(l.id)) return ""; const S=SAL_DATA[l.id]; if(!S) return "";
   const fz={timeZone:"America/Caracas"}, now=new Date(), hv=+new Intl.DateTimeFormat("en-GB",{...fz,hour:"2-digit",hourCycle:"h23"}).format(now);
   const ant=hv>=20||hv<8, fh0=new Intl.DateTimeFormat("en-CA",fz).format(now);
   const fh=hv>=20?new Intl.DateTimeFormat("en-CA",fz).format(new Date(now.getTime()+86400000)):fh0, dow=new Date(fh+"T12:00:00").getDay();
-  const D=((HCACHE[l.id]&&HCACHE[l.id].dias)||[]).filter(x=>x&&x[0]<fh); if(D.length<200) return "";
   const fr=ant?0:hv<12?0:hv<16?1:2, FN=["mañana (8 a 11)","mediodía (12 a 3)","tarde (4 a 7)"];
-  const cf={}, cd={}; D.forEach(([f,it])=>{ const w=new Date(f+"T12:00:00").getDay(); (it||[]).forEach(x=>{ const hh=Array.isArray(x)?x[0]:x.hora, n=Array.isArray(x)?x[1]:x.num, H=+String(hh).split(":")[0], k=H<12?0:H<16?1:2;
-    if(!l.A[n]) return; if(k===fr) cf[n]=(cf[n]||0)+1; if(w===dow) cd[n]=(cd[n]||0)+1; }); });
-  const top=c=>{ const T=Object.values(c).reduce((a,b)=>a+b,0)||1; return Object.entries(c).sort((a,b)=>b[1]-a[1]||(l.order.indexOf(a[0])-l.order.indexOf(b[0]))).slice(0,3).map(([n,v])=>[n,v/T*100]); };
   const hoy=new Set(ant?[]:(st&&st.dia&&st.dia.fecha===today()?(st.dia.items||[]):[]).map(x=>x.num));
-  const chip=([n,p])=>{ const o=hoy.has(n); return `<span class="pq" style="${o?"opacity:.55;border:1px dashed #8a9bbd":""}"><span class="e">${l.A[n][1]}</span><b>${n}</b> ${esc(l.A[n][0])} <small style="color:${o?"#8a9bbd":"#ffd166"}">${o?"ya salió":p.toFixed(1).replace(".",",")+"%"}</small></span>`; };
-  const esp=(100/l.order.length).toFixed(1).replace(".",",");
+  const chip=([n,p])=>{ if(!l.A[n]) return ""; const o=hoy.has(n); return `<span class="pq" style="${o?"opacity:.55;border:1px dashed #8a9bbd":""}"><span class="e">${l.A[n][1]}</span><b>${n}</b> ${esc(l.A[n][0])} <small style="color:${o?"#8a9bbd":"#ffd166"}">${o?"ya salió":Number(p).toFixed(1).replace(".",",")+"%"}</small></span>`; };
+  const esp=(100/l.order.length).toFixed(1).replace(".",","), anos=(S.d/365).toFixed(1).replace(".",",");
   return `<div class="sgp"><div class="h"><span>🏆 LOS MÁS SALIDORES</span><small>solo información</small></div>
     <div class="t">${hv>=20?"Mañana":"Hoy"} ${SAL_DIAS[dow]} · ${FN[fr]}. Sorteos de 8 am a 7 pm.${ant?" Para los primeros sorteos del día.":""}</div>
-    <div class="r"><i>Esta franja · ${FN[fr]}</i><div class="c">${top(cf).map(chip).join("")}</div></div>
-    <div class="r"><i>Los ${SAL_DIAS[dow]}${dow===0||dow===6?"s":""}</i><div class="c">${top(cd).map(chip).join("")}</div></div>
-    <div class="t" style="margin-top:8px">Cada animal se espera en ${esp} %. Con ${D.length} días de historial.</div>
+    <div class="r"><i>Esta franja · ${FN[fr]}</i><div class="c">${S.f[fr].map(chip).join("")}</div></div>
+    <div class="r"><i>Los ${SAL_DIAS[dow]}${dow===0||dow===6?"s":""}</i><div class="c">${S.w[dow].map(chip).join("")}</div></div>
+    <div class="t" style="margin-top:8px">Cada animal se espera en ${esp} %. Calculado con ${S.d.toLocaleString("es")} días (${anos} años, desde ${S.desde.slice(0,4)}).</div>
     <div class="t" style="opacity:.75">Probado: la diferencia es la que daría el azar. Úsalo solo como información.</div></div>`; }catch(e){ return ""; } }
 /* 6-dic-2026: 🎰 RULETA · SECTORES (solo información, loterías de 38). Orden de la ruleta y sectores A–F como la imagen de Lotto Activo. */
 const RL_ORD=["0","28","09","26","30","11","07","20","32","17","05","22","34","15","03","24","36","13","01","00","27","10","25","29","12","08","19","31","18","06","21","33","16","04","23","35","14","02"];
