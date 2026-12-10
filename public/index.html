@@ -1082,6 +1082,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
     <div id="preview"></div>
   </div>
 
+  <div class="card" style="margin-top:16px" id="gfamCard" data-view="gfam"><div id="gfamBox"></div></div>
   <div class="card" style="margin-top:16px" id="cycCard" data-view="guia"><div id="cycBox"></div></div>
 <div class="card" style="margin-top:16px" id="revCard" data-view="guia"><div id="revBox"></div></div>
 
@@ -1107,6 +1108,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
   <button data-v="fijas"><span>🎯</span>Tripletas</button>
   <button data-v="jaulas"><span>🔒</span>Jaulas</button>
   <button data-v="cuentas"><span>📋</span>Hoy</button>
+  <button data-v="gfam"><span>🧩</span>Guía+Fam</button>
   <button data-v="guia"><span>📖</span>Guía</button>
 </nav>
 <script>
@@ -1140,9 +1142,6 @@ const SELVA_GUIA={"00": [["05"], ["24"], ["56"], ["92"]], "0": [["16"], ["30"], 
 const SELVA_DESDE="2026-09-07";
 /* 📖 Guía impresa (lotto activo-1.pdf): cada animal tiene exactamente 3 filas. Se quitan las filas de más que venían de guías viejas. */
 ["activo","granjita","inter"].forEach(id=>{ if(!Array.isArray(DATA[id])) return; const n={}; DATA[id]=DATA[id].filter(c=>c.length===3&&(n[c[0]]=(n[c[0]]||0)+1)<=3); });
-/* 6-dic-2026: combinaciones que trajo el usuario (salen juntas), en Activo, Granjita e Inter */
-["activo","granjita","inter"].forEach(id=>{ if(!Array.isArray(DATA[id])) return; const k=c=>[...c].sort().join(",");
-  [["11","35","36"],["04","26","35"],["32","19","02"],["20","14","07"],["33","11","07"]].forEach(c=>{ if(!DATA[id].some(x=>k(x)===k(c))) DATA[id].push(c); }); });
 const LOTS=[
  {id:"activo",name:"Lotto Activo",short:"38 animales",color:"#2ef2ff",A:STD,order:ord(36),roulette:true,
    guides:[{id:"comb",name:"Combinaciones",type:"chain",data:DATA.activo}]},
@@ -1223,7 +1222,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612101640";
+const BUILD="202612101810";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -1638,6 +1637,7 @@ function render(){
   renderJaulas();
   try{renderHoy();}catch(e){}
   if(typeof renderMbar==="function") renderMbar();
+  try{ gfamPintar(); }catch(e){}
   try{autoMsg();}catch(e){}
   if(typeof renderSal==="function"&&document.getElementById("sBody")) try{renderSal();}catch(e){}
 }
@@ -2990,6 +2990,34 @@ function extraEstrella(l,st,last,P,R){ try{ if(!l.roulette||!R||!R.length) retur
   for(let i=0;i<Math.min(2,rows.length);i++) if(rows[i].st3>=2&&!sg.has(rows[i].n)) return {n:rows[i].n,i,st:rows[i].st3};
   /* si los 2 primeros ya están en la Señal: el 3.º, solo con ⭐⭐⭐ */
   if(rows.length>=3&&rows[2].st3>=3&&!sg.has(rows[2].n)) return {n:rows[2].n,i:2,st:rows[2].st3}; return null; }catch(e){ return null; } }
+/* Panel nuevo "Guía + familia · jugadas" (10-dic-2026) */
+function gfamPintar(){ const bx=$("gfamBox"); if(!bx) return; const l=L(), st=S(), h=st.hist, last=h[h.length-1];
+  const tit=`<h2 style="font-size:15px;margin:0 0 4px">🧩 Guía + familia · jugadas</h2><div class="t" style="opacity:.8;margin:2px 0 8px;font-size:12px;line-height:1.35">${esc(l.name)} · la guía del último animal + su familia (plumas, cachos, agua, verdes, felinos, veneno) hasta 8. Aparte de la Señal.</div>`;
+  if(!l.roulette){ bx.innerHTML=tit+`<p class="note">Solo para Lotto Activo, La Granjita e Inter.</p>`; return; }
+  if(last==null){ bx.innerHTML=tit+`<div class="empty">Toca el animal que acaba de salir en ${esc(l.name)}.</div>`; return; }
+  const P=predict(GD(),last,h[h.length-2]); bx.innerHTML=tit+guiaFamHtml(l,st,last,P); }
+/* 10-dic-2026: cuadro aparte "Guía + familia": toda la guía del que salió + los de su familia (plumas, agua, verdes, felinos...) que la guía no trae, hasta completar 8. La Señal no cambia. */
+function guiaFam(l,st,last,P){ try{ if(!l.roulette||!P||!P.now||last==null||!l.A[last]) return null;
+  const G=[...P.now.entries()].filter(([n])=>n!==last&&l.A[n]).sort((a,b)=>b[1]-a[1]||l.order.indexOf(a[0])-l.order.indexOf(b[0])).map(x=>x[0]);
+  const gs=new Set(G), tits=[], fam=[];
+  vfInfo(last).forEach(v=>{ tits.push(v.tit); v.nums.forEach(n=>{ if(l.A[n]&&!gs.has(n)&&!fam.includes(n)) fam.push(n); }); });
+  const esp=n=>{ const d=st.last&&st.last[n]; return d?daysSince(d):9999; };
+  fam.sort((a,b)=>esp(b)-esp(a)||l.order.indexOf(a)-l.order.indexOf(b));
+  const nf=Math.max(0,8-G.length), F=fam.slice(0,nf);
+  return {G,F,out:fam.slice(nf),tits}; }catch(e){ return null; } }
+function guiaFamHtml(l,st,last,P){ const o=guiaFam(l,st,last,P); if(!o) return "";
+  const ch=(n,c)=>`<span class="pq ${c}"><span class="e">${l.A[n][1]}</span><b>${n}</b> ${esc(l.A[n][0])}</span>`;
+  return `<div class="sgg gfam"><div class="h"><span>🧩 GUÍA + FAMILIA</span><small>aparte de la Señal</small></div>
+    <div class="t">Salió ${l.A[last][1]} ${last}${o.tits.length?" · "+o.tits.join(" · "):""}</div>
+    <div class="r"><i>📖 De la guía (${o.G.length})</i><div class="c">${o.G.map(n=>ch(n,"up")).join("")}</div></div>
+    ${o.F.length?`<div class="r"><i>👪 De la familia que la guía no trae (${o.F.length})</i><div class="c">${o.F.map(n=>ch(n,"")).join("")}</div></div>`:`<div class="t" style="opacity:.75">Este animal no tiene familia (cacho, pluma, veneno, felino, agua o verde) o ya está toda en la guía.</div>`}
+    ${o.out.length?`<div class="t" style="opacity:.6">Quedan fuera: ${o.out.map(n=>l.A[n][1]+" "+n).join(", ")}</div>`:""}
+    <div class="sgbtns"><button class="gfcp" type="button">⧉ Copiar jugadas</button></div></div>`; }
+document.addEventListener("click",e=>{ const b=e.target.closest(".gfcp"); if(!b) return;
+  const l=L(), st=S(), g=GD(), h=st.hist, last=h[h.length-1]; if(last==null) return;
+  const o=guiaFam(l,st,last,predict(g,last,h[h.length-2])); if(!o) return;
+  const f=n=>l.A[n][1]+" "+n+" "+l.A[n][0];
+  copyTxt("🧩 *Guía + familia · "+l.name+"*\nSalió: "+f(last)+horaSalio(st)+"\n\n📖 Guía: "+o.G.map(f).join(", ")+(o.F.length?"\n👪 Familia: "+o.F.map(f).join(", "):"")+ventanaTxt(st)+FOOTER,b,"⧉ Copiar jugadas"); });
 function senalHtml(l,st,last,P){
   const HW=esperaHist(l); if(HW==="wait") return `<div class="senal"><div class="sgh"><span>📡 Señal</span></div>${cargandoBox()}</div>`;
   const R=senalCalc(l,st,last,P), off=sgOff();
