@@ -1223,12 +1223,13 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612092250";
+const BUILD="202612100820";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
 var CRU_W=4, PAR_W=4;
 /* 9-dic-2026 noche: colores y terminal (probado 2 años, 26.223 sorteos: +5 sobre la de la tarde, casi nada). Para quitarlo: XF_ON=false */
+var XT_W=1; /* terminal del último: +1 (antes −1). Para volver: XT_W=-1 */
 var XF_ON=true, XF_ROJ=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
 /* 📱 Modo liviano: en teléfonos débiles (2 GB de memoria o menos, o teléfono de 4 núcleos o menos) se quitan nieve, luces, brillos animados y fondos borrosos */
 var LIVIANO=false; try{ const dm=navigator.deviceMemory||8, hc=navigator.hardwareConcurrency||8, movil=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||""); LIVIANO=dm<=2||(movil&&hc<=4); }catch(e){}
@@ -2852,7 +2853,7 @@ function senalCalc0(l,st,last,P){
       const cc=x=>(x==="0"||x==="00")?"v":(XF_ROJ.indexOf(+x)>=0?"r":"n"), R8=st.hist.slice(-8), ct={r:0,n:0};
       R8.forEach(x=>{ const k=cc(x); if(k!=="v") ct[k]++; });
       if(ct.r!==ct.n){ const hot=ct.r>ct.n?"r":"n"; if(cc(n)===hot){ f.push(["🎨 Color que más salió en los últimos 8 ("+(hot==="r"?"rojo":"negro")+")",-1]); sc-=1; } }
-      if(n!==last&&String(n).slice(-1)===String(last).slice(-1)){ f.push(["🔢 Termina igual que el último ("+last+")",-1]); sc-=1; }
+      if(n!==last&&String(n).slice(-1)===String(last).slice(-1)){ f.push(["🔢 Termina igual que el último ("+last+")",XT_W]); sc+=XT_W; }
     }
     const lv=jLevel(st,n);
     { let cy=null; try{ cy=cycInfo(l,st,n); }catch(e){} if(cy){ const cp=cy.lab.startsWith("🔒")?cy.p:cy.p*2; /* ciclo ×2 en la señal: probado 3 años, mejora las 5 loterías */ f.push([cy.lab,cp]); sc+=cp; } }
