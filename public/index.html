@@ -1222,7 +1222,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612111630";
+const BUILD="202612111820";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -2810,7 +2810,9 @@ function otroPen(l,st){ return null; /* 6-dic: hermanas quitado a pedido */ try{
 /* 2-dic-2026: la Guía ya no suma puntos en la Señal de Activo, Granjita e Inter (probado 3 años: Granjita +42, Activo +13, Inter +5).
    La Guía se ve aparte en el cuadro "📖 De la Guía". Para volver a como estaba: poner 2 en esas tres. */
 /* 3-dic-2026: como de 10 a 12: la Guía no suma en Activo, Granjita, Inter y Ruleta (se ve en su cuadro); en las demás +2 */ function GUIA_PT(l){ const T={activo:0,granjita:0,inter:0,ruleta:0}; return l&&T[l.id]!=null?T[l.id]:2; }   /* dentro de la función: se puede usar desde el arranque */
-function SG_N(l){ return l&&(l.id==="guacharo"||l.id==="monje")?16:l&&l.id==="selva"?16:l&&l.id==="chaima"?10:8; }
+/* 📡 11-dic-2026: Señal del 16 de noviembre (6 datos, 5 animales). Para volver a la de antes: SENAL_V16=false */
+const SENAL_V16=true;
+function SG_N(l){ if(SENAL_V16&&l&&l.id!=="selva") return 5; return l&&(l.id==="guacharo"||l.id==="monje")?16:l&&l.id==="selva"?16:l&&l.id==="chaima"?10:8; }
 /* 🔗 2-dic-2026: parejas de 8 años (tabla del servidor /api/parejas). En Activo y Granjita se resta −2 al animal que casi nunca
    sale después del último (menos del 70% de lo normal). Probado 8 años: Granjita +86, Activo +11. En Inter se quitó "✓ Salió… tras el"
    (probado: +93). Todo dentro de funciones para poder usarse desde el arranque. Para volver atrás: PAR_LOTS vacío y quitar l.id!=="inter". */
@@ -2828,10 +2830,29 @@ function triFalta1(l,st){ try{
   if(TRI_C.k===key) return TRI_C.v;
   const m=new Map(); triHoy().forEach(o=>{ if(o.win) return; const f=o.ok.filter(v=>!v).length; if(f===1){ const n=o.t[o.ok.indexOf(false)]; m.set(n,(m.get(n)||0)+1); } });
   TRI_C.k=key; TRI_C.v=m; return m; }catch(e){ return null; } }
+/* 📡 Señal del 16-nov-2026: Guía +2 (por vez), Volteo +2, Veneno⇄felinos +2, Salidores (+3 los 3 primeros, +2 el resto de los 10), Aciertos anteriores (+1 por vez, tope 3), Jaula −3. Los 5 con más puntos. */
+function senalV16(l,st,last,P){
+  const off=sgOff(), on=k=>!off.includes(k), H=st.hist||[], sn=100, h=H.slice(-sn), cnt={}; h.forEach(k=>cnt[k]=(cnt[k]||0)+1);
+  const top=[...topSalidores()], ac={}; for(let i=0;i<H.length-1;i++) if(H[i]===last) ac[H[i+1]]=(ac[H[i+1]]||0)+1;
+  const vf=(last!=null?vfInfo(last):[]).filter(g=>g.tit==="🐾 Felinos"||g.tit==="☠ Veneno");
+  const out=l.order.map(n=>{ const f=[]; let sc=0;
+    const c=(P&&P.now&&P.now.get(n))||0, v=P&&P.vadd&&P.vadd.has(n);
+    if(on("guia")&&c&&!v){ const p=2*c; f.push(["📖 Guía"+(c>1?" (×"+c+")":""),p]); sc+=p; }
+    if(on("vol")&&v){ f.push(["⇄ Volteo de "+P.vadd.get(n),2]); sc+=2; }
+    if(on("vf")) vf.forEach(g=>{ if(g.nums.includes(n)){ f.push([g.tit+" ("+g.sub+")",2]); sc+=2; } });
+    const r=top.indexOf(n); if(on("sal")&&r>=0){ const p=r<3?3:2; f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
+    if(on("ac")&&ac[n]){ const p=Math.min(ac[n],3); f.push(["✓ Acertó "+ac[n]+(ac[n]===1?" vez":" veces")+" tras el "+last,p]); sc+=p; }
+    const lv=jLevel(st,n); if(on("jaula")&&lv){ f.push(["🔒 "+(lv===2?"Jaula fuerte":"Jaula")+" "+daysSince(st.last[n])+"d",-3]); sc-=3; }
+    return {n,sc,f}; });
+  const R=out.filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc||l.order.indexOf(a.n)-l.order.indexOf(b.n)).slice(0,window.__ALL?999:5);
+  R.forEach(x=>x.lv=x.sc>=8?5:x.sc>=6?4:x.sc>=4?3:x.sc>=2?2:1);
+  return R;
+}
 function senalCalc0(l,st,last,P){
   const CRZ=crucePor(l,st)||{}; const TRIM=triFalta1(l,st);
   const PENS=otroPen(l,st), PEN=PENS?new Set(PENS.split(",")):null, PENL=PEN?((LOTS.find(x=>x.id===HERMANA[l.id])||{}).name||""):"";
   if(l.id==="selva") return senalSelva(l,st);
+  if(SENAL_V16) return senalV16(l,st,last,P);
   const off=sgOff(), on=k=>!off.includes(k);
   const sn=100, h=sn?st.hist.slice(-sn):st.hist.slice();
   const cnt={}; h.forEach(k=>cnt[k]=(cnt[k]||0)+1);
@@ -2928,7 +2949,7 @@ function pronCalc0(l,st,last,P){
     const r=top.indexOf(n); if(on("sal")&&r>=0){ sc+=r<3?3:2; t.push(["c","📈 Salidor",r<3?3:2]); }
     if(on("ac")&&acEsp>=2&&ac[n]){ const q=ac[n]/acEsp; if(q>=1.4){ sc+=q>=1.8?3:2; t.push(["p","🔁 Pareja fuerte del "+last,q>=1.8?3:2]); } }
     /* "⏰ Salidor a esta hora" quitado: en la prueba de 2 años restaba aciertos */
-    /* "🔥 Caliente esta semana" quitado: probado 3 años, el pronóstico acierta más sin él en las 5 loterías */
+    if(nd>=30&&(c7[n]||0)>=3&&c7[n]>=2*(cy[n]/nd*7)){ sc+=2; t.push(["c","🔥 Caliente esta semana",2]); } /* 🔥 vuelto a poner el 11-dic-2026 a pedido (antes se quitó por prueba de 3 años); respaldo: index-1810-antes-caliente.html */
     { let cy=null; try{ cy=cycInfo(l,st,n); }catch(e){} if(cy){ sc+=cy.p*1.5; t.push([cy.p>0?"y":"z",cy.lab,cy.p]); } }
     let jd=0; if(on("jaula")&&jLevel(st,n)){ sc-=3; jd=daysSince(st.last[n]); }
     return {n,sc,t,jd};
