@@ -1222,7 +1222,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612101810";
+const BUILD="202612111350";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -4691,6 +4691,107 @@ body.inapp .chtop{display:none}
   setInterval(()=>{ if(document.body.classList.contains(ON)&&!document.hidden) cargar(); },8000);
   setInterval(()=>{ const e=$("avHace"); if(e&&document.body.classList.contains(ON)){ const s=hace(); if(s!==null) e.textContent=txtHace(s); } },1000);
   if(location.hash==="#aviator"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
+})();
+
+/* 📈 TRADING (BTC y ETH): señal de cruce de medias lento + simulación A (solo compra) y B (compra y corto) con dinero ficticio.
+   NO compra ni vende nada real. Datos públicos de Binance, pedidos directo desde el navegador. */
+(function(){
+  const tabsEl=$("tabs"); if(!tabsEl) return;
+  const ON="tron", KEY="bot-trading-v1", CAP=1000, COSTO=0.0015, FUND=0.0001/8;
+  const MON={BTCUSDT:{n:"Bitcoin",r:48,l:400},ETHUSDT:{n:"Ethereum",r:100,l:800}};
+  const HOSTS=["https://api.binance.com","https://data-api.binance.vision"];
+  const sty=document.createElement("style"); sty.textContent=`
+    #trWrap{display:none;margin-top:12px;max-width:820px;margin-left:auto;margin-right:auto} body.tron #trWrap{display:block}
+    ${[".layout","#mbar",".sub","#autoSt","#cdown","#bnav","#futWrap","#beisWrap","#hockWrap","#nbaWrap","#nflWrap","#tzWrap","#seWrap","#avWrap"].map(x=>"body.tron "+x).join(",")}{display:none!important}
+    .trh{border-radius:20px;padding:16px;background:radial-gradient(260px 160px at 85% 0%,rgba(247,147,26,.28),transparent 70%),linear-gradient(180deg,#241706,#0b0a06);border:1.5px solid rgba(247,147,26,.5)}
+    .trh h2{margin:0;font:900 20px Orbitron,sans-serif}.trh h2 span{color:#f7931a}.trh p{margin:6px 0 0;color:#cdbb9f;font-size:13px}
+    .trt{display:flex;justify-content:space-between;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:12px}.trt small{color:var(--muted);font-size:12px;display:block}.trt b{font:800 20px Inter,sans-serif}.up{color:#2dff8a}.dn{color:#ff3b5c}
+    .trbt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.trbt button{border:1px solid rgba(247,147,26,.6);background:rgba(247,147,26,.1);color:#f7931a;border-radius:99px;padding:6px 14px;font:700 13px Rajdhani,sans-serif;cursor:pointer}
+    .trav{margin-top:12px;border-radius:16px;padding:12px 14px;background:#201a07;border:1.5px solid rgba(255,210,63,.55);font-size:13.5px;line-height:1.5}.trav b{color:#ffd23f}
+    .trc{margin-top:12px;background:#0a1124;border:1.5px solid var(--line);border-radius:18px;padding:14px}
+    .trc .tp{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.trc .nm{font:800 15px Orbitron,sans-serif}.trc .px{font:800 26px Inter,sans-serif;margin-top:2px}.trc .ch{font-size:13px}
+    .trb{padding:6px 10px;border-radius:10px;font:800 12.5px Inter,sans-serif;white-space:nowrap}.trb.in{background:rgba(45,255,138,.14);color:#2dff8a;border:1px solid #2dff8a}.trb.out{background:rgba(255,59,92,.12);color:#ff3b5c;border:1px solid #ff3b5c}
+    .trg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.trg div{background:#0c1430;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px}.trg small{display:block;color:var(--muted);font-size:11px}.trg b{font:700 14px Inter,sans-serif}
+    .trc svg{width:100%;height:auto;display:block;background:#0c1430;border:1.5px solid var(--line);border-radius:12px}.trlg{font-size:11px;color:var(--muted);margin:6px 0 2px}.trlg i{display:inline-block;width:10px;height:3px;margin:0 4px 2px 8px;vertical-align:middle}
+    .trc table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.trc td,.trc th{padding:4px 2px;text-align:left;border-bottom:1px solid #16204a}.trc th{color:var(--muted);font-weight:500}
+    .trn{color:var(--muted);font-size:12.5px;margin-top:8px;line-height:1.45}.trst{font-weight:700;color:var(--ink);margin:12px 0 4px;font-size:13px}
+    .trmsg{text-align:center;color:var(--muted);padding:26px 8px;font-size:14px}`;
+  document.head.appendChild(sty);
+  const btn=document.createElement("button"); btn.className="tab"; btn.dataset.id="trading"; btn.style.setProperty("--tc","#f7931a");
+  btn.innerHTML='📈 Trading<small id="trSt">BTC y ETH</small>'; tabsEl.appendChild(btn);
+  const nuevoCs=()=>({base:CAP,qty:0,pos:0,entrada:0,ult:0,ops:[]});
+  const nuevo=()=>{ const o={av:[]}; for(const s in MON) o[s]={usdt:CAP,qty:0,entrada:0,ult:0,ops:[],cs:nuevoCs()}; return o; };
+  let est=null; try{ est=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(!est||!est.BTCUSDT) est=nuevo(); if(!est.av) est.av=[];
+  const guardar=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(est)); }catch(e){} };
+  const D={}; let CARG=false, ERR=false;
+  const W=()=>{ let w=$("trWrap"); if(!w){ const a=$("avWrap")||$("seWrap")||$("tzWrap")||$("nbaWrap")||$("mbar")||tabsEl; a.insertAdjacentHTML("afterend",'<div id="trWrap"></div>'); w=$("trWrap"); } return w; };
+  const fmt=(x,d)=>{ d=d===undefined?2:d; return x.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); };
+  const fecha=ms=>new Date(ms).toLocaleString("es",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  function sma(a,n){ const o=new Array(a.length).fill(null); let s=0; for(let i=0;i<a.length;i++){ s+=a[i]; if(i>=n) s-=a[i-n]; if(i>=n-1) o[i]=s/n; } return o; }
+  async function jget(path){ let err; for(const h of HOSTS){ try{ const r=await fetch(h+path); if(r.ok) return await r.json(); }catch(e){ err=e; } } throw err||new Error("Binance no responde"); }
+  function aviso(txt){ est.av.unshift({t:Date.now(),x:txt}); est.av=est.av.slice(0,6);
+    try{ if("Notification" in window&&Notification.permission==="granted") new Notification("📈 Trading",{body:txt}); }catch(e){} try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} }
+  function paso(sym,i,c,t,rap,len,avisa){ const e=est[sym], px=c[i]; if(rap[i]==null||len[i]==null) return; const alza=rap[i]>len[i], nom=MON[sym].n;
+    if(e.qty===0&&alza){ e.qty=e.usdt*(1-COSTO)/px; e.entrada=px; e.usdt=0; e.ops.push({t,a:"COMPRA",p:px,r:null}); if(avisa) aviso("🟢 "+nom+": SEÑAL DE COMPRA a $"+fmt(px)+". (Si operas en corto: cierra el corto.)"); }
+    else if(e.qty>0&&!alza){ const u=e.qty*px*(1-COSTO); e.ops.push({t,a:"VENTA",p:px,r:(px/e.entrada-1)*100}); e.usdt=u; e.qty=0; e.entrada=0; if(avisa) aviso("🔴 "+nom+": SEÑAL DE VENTA a $"+fmt(px)+". (Si operas en corto: es momento de abrirlo.)"); }
+    e.ult=t; }
+  function paso2(sym,i,c,t,rap,len){ const q=est[sym].cs, px=c[i]; if(rap[i]==null||len[i]==null) return;
+    if(q.pos<0) q.base*=(1-FUND);
+    const want=rap[i]>len[i]?1:-1;
+    if(q.pos!==want){ let E=q.base;
+      if(q.pos!==0){ E=(q.base+q.qty*(px-q.entrada))*(1-COSTO); q.ops.push({t,a:q.pos>0?"CIERRA LARGO":"CIERRA CORTO",p:px,r:q.pos*(px/q.entrada-1)*100}); }
+      q.base=E*(1-COSTO); q.qty=want*q.base/px; q.entrada=px; q.pos=want; q.ops.push({t,a:want>0?"ABRE LARGO":"ABRE CORTO",p:px,r:null}); }
+    q.ult=t; }
+  const valA=(s,px)=>{ const e=est[s]; return e.usdt+e.qty*px; };
+  const valB=(s,px)=>{ const q=est[s].cs; return q.pos===0?q.base:q.base+q.qty*(px-q.entrada); };
+  async function cargarMon(sym){
+    const [k,tk]=await Promise.all([jget("/api/v3/klines?symbol="+sym+"&interval=1h&limit=1000"),jget("/api/v3/ticker/24hr?symbol="+sym)]);
+    const now=Date.now(), cer=k.filter(x=>x[6]<now), c=cer.map(x=>+x[4]), T=cer.map(x=>x[0]), M=MON[sym], rap=sma(c,M.r), len=sma(c,M.l), e=est[sym], q=e.cs;
+    const primA=e.ult===0; let nA=[]; for(let i=0;i<T.length;i++) if(T[i]>e.ult) nA.push(i); if(primA) nA=[T.length-1];
+    nA.forEach(i=>paso(sym,i,c,T[i],rap,len,!primA));
+    let nB=[]; for(let i=0;i<T.length;i++) if(T[i]>q.ult) nB.push(i); if(q.ult===0) nB=[T.length-1];
+    nB.forEach(i=>paso2(sym,i,c,T[i],rap,len));
+    D[sym]={c,T,rap,len,px:+tk.lastPrice,ch:+tk.priceChangePercent,hi:+tk.highPrice,lo:+tk.lowPrice}; }
+  function estadoTab(){ const el=$("trSt"); if(!el) return; const p=[]; for(const s in MON){ const d=D[s]; if(!d) continue; const u=d.c.length-1; p.push(s.slice(0,3)+" "+(d.rap[u]>d.len[u]?"🟢":"🔴")); } if(p.length) el.textContent=p.join(" · "); }
+  async function cargar(){
+    if(CARG) return; CARG=true;
+    try{ await Promise.all(Object.keys(MON).map(cargarMon)); ERR=false; guardar(); }catch(e){ ERR=true; }
+    CARG=false; estadoTab(); if(document.body.classList.contains(ON)) pintar(); }
+  function grafica(d){ const N=200,n=d.c.length,a=n-N,P=d.c.slice(a),R=d.rap.slice(a),L=d.len.slice(a);
+    const all=P.concat(R.filter(x=>x!=null),L.filter(x=>x!=null)),mn=Math.min(...all),mx=Math.max(...all),Wd=600,H=200,pad=6;
+    const X=i=>pad+i*(Wd-2*pad)/(N-1), Y=v=>H-pad-(v-mn)*(H-2*pad)/((mx-mn)||1);
+    const ln=(arr,col,w)=>{ let p="",on=false; arr.forEach((v,i)=>{ if(v==null) return; p+=(on?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1); on=true; }); return `<path d="${p}" fill="none" stroke="${col}" stroke-width="${w}"/>`; };
+    return `<svg viewBox="0 0 600 200" role="img" aria-label="Precio y medias de las últimas 200 horas">${ln(P,"#cfd6df",1.4)}${ln(R,"#4da3ff",1.8)}${ln(L,"#f5a524",1.8)}</svg>`; }
+  const tabla=(ops,tit)=>ops.length?`<table><tr><th>Fecha</th><th>${tit}</th><th>Precio</th><th>Resultado</th></tr>${ops.map(o=>`<tr><td>${fecha(o.t)}</td><td>${o.a}</td><td>$${fmt(o.p)}</td><td class="${o.r==null?"":o.r>=0?"up":"dn"}">${o.r==null?"—":(o.r>=0?"+":"")+fmt(o.r)+"%"}</td></tr>`).join("")}</table>`:`<div class="trn">Aún sin operaciones.</div>`;
+  function pintar(){
+    const w=W(); let tA=0,tB=0,cards="";
+    for(const s in MON){ const M=MON[s], d=D[s]; if(!d) continue; const e=est[s], q=e.cs, u=d.c.length-1, r=d.rap[u], l=d.len[u], alza=r>l, gap=(r/l-1)*100, px=d.px, vA=valA(s,px), vB=valB(s,px); tA+=vA; tB+=vB;
+      cards+=`<div class="trc"><div class="tp"><div><div class="nm">${M.n} · ${s.replace("USDT","/USDT")}</div><div class="px">$${fmt(px)}</div><div class="ch ${d.ch>=0?"up":"dn"}">${d.ch>=0?"▲ ":"▼ "}${fmt(d.ch)}% en 24 h</div></div><div class="trb ${alza?"in":"out"}">${alza?"🟢 SEÑAL: COMPRADO":"🔴 SEÑAL: FUERA"}</div></div>
+      <div class="trg"><div><small>Media ${M.r}h (rápida)</small><b>$${fmt(r)}</b></div><div><small>Media ${M.l}h (lenta)</small><b>$${fmt(l)}</b></div><div><small>Distancia entre medias</small><b>${gap>=0?"+":""}${fmt(gap)}%</b></div><div><small>Mínimo / máximo 24 h</small><b>${fmt(d.lo,0)} / ${fmt(d.hi,0)}</b></div></div>
+      <div class="trn" style="margin:0 0 8px">${alza?`Si la media rápida baja de la lenta (distancia ${fmt(Math.abs(gap))}%), la señal pasa a vender.`:`Si la media rápida sube sobre la lenta (distancia ${fmt(Math.abs(gap))}%), la señal pasa a comprar.`}</div>
+      ${grafica(d)}<div class="trlg">Últimas 200 horas<i style="background:#cfd6df"></i>precio<i style="background:#4da3ff"></i>media ${M.r}h<i style="background:#f5a524"></i>media ${M.l}h</div>
+      <div class="trst">Simulación A · solo compra</div><div class="trg"><div><small>Posición</small><b>${e.qty>0?"DENTRO desde $"+fmt(e.entrada):"FUERA (en USDT)"}</b></div><div><small>Valor simulado</small><b>${fmt(vA)} USDT <span class="${vA>=CAP?"up":"dn"}">(${vA>=CAP?"+":""}${fmt((vA/CAP-1)*100)}%)</span></b></div></div>${tabla(e.ops.slice(-6).reverse(),"Acción")}
+      <div class="trst">Simulación B · compra y corto <span style="font-weight:500;color:var(--muted)">(si la señal baja, apuesta a que el precio cae)</span></div><div class="trg"><div><small>Posición</small><b>${q.pos>0?"LARGO desde $"+fmt(q.entrada):q.pos<0?"CORTO desde $"+fmt(q.entrada):"—"}</b></div><div><small>Valor simulado</small><b>${fmt(vB)} USDT <span class="${vB>=CAP?"up":"dn"}">(${vB>=CAP?"+":""}${fmt((vB/CAP-1)*100)}%)</span></b></div></div>${tabla(q.ops.slice(-6).reverse(),"Acción")}</div>`; }
+    const pA=(tA/(2*CAP)-1)*100, pB=(tB/(2*CAP)-1)*100, pc=x=>`<span class="${x>=0?"up":"dn"}">(${x>=0?"+":""}${fmt(x)}%)</span>`;
+    let h=`<div class="trh"><h2>📈 TRADING <span>BTC · ETH</span></h2><p>Señal de cruce de medias lento, probada con datos 2024–2026. Solo simulación con dinero ficticio: <b>no compra ni vende nada real</b>.</p>
+      <div class="trt"><div><small>A · solo compra (2 × 1000 USDT)</small><b>${D.BTCUSDT?fmt(tA):"—"} USDT</b> ${D.BTCUSDT?pc(pA):""}</div><div><small>B · compra y corto (2 × 1000 USDT)</small><b>${D.BTCUSDT?fmt(tB):"—"} USDT</b> ${D.BTCUSDT?pc(pB):""}</div></div>
+      <div class="trbt"><button type="button" id="trNoti">🔔 Activar avisos</button><button type="button" id="trRst">↺ Reiniciar simulación</button></div></div>`;
+    if(est.av.length) h+=`<div class="trav"><b>Últimos avisos</b>${est.av.map(a=>`<div style="margin-top:6px">${fecha(a.t)} · ${a.x}</div>`).join("")}</div>`;
+    h+=ERR&&!D.BTCUSDT?`<div class="trmsg">No pude conectar con Binance. Reintento en 1 minuto.</div>`:D.BTCUSDT?cards:`<div class="trmsg">⏳ Cargando…</div>`;
+    h+=`<div class="trn" style="padding:6px 4px 0">La simulación avanza sola mientras la app está abierta; al volver a abrirla se pone al día con las velas que pasaron (hasta ~40 días). Los avisos solo llegan con la app abierta. Costo simulado 0,15 % por operación; B no usa apalancamiento, suma un financiamiento estimado y no incluye liquidaciones. La regla mejoró a comprar y mantener sobre todo por quedarse fuera en las caídas largas; no garantiza ganancias.</div>`;
+    w.innerHTML=h; }
+  document.addEventListener("click",e=>{
+    if(e.target.closest("#trRst")){ if(confirm("¿Reiniciar la simulación a 1000 USDT por moneda?")){ est=nuevo(); guardar(); cargar(); } }
+    if(e.target.closest("#trNoti")){ try{ if(!("Notification" in window)) alert("Este navegador no permite avisos."); else Notification.requestPermission().then(p=>{ const b=$("trNoti"); if(b) b.textContent=p==="granted"?"🔔 Avisos activados":"🔕 Avisos bloqueados"; }); }catch(x){} } });
+  function marcar(){ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b===btn)); try{ $("tagline").textContent="Trading · señales BTC y ETH"; }catch(e){} }
+  function abrir(){ document.body.classList.remove("futon",...DEPORTES); document.body.classList.add(ON); marcar(); try{ history.replaceState(null,"","#trading"); }catch(e){} pintar(); cargar(); }
+  btn.addEventListener("click",abrir);
+  document.addEventListener("click",e=>{ const t=e.target.closest(".tab"); if(t&&t!==btn&&!e.defaultPrevented) document.body.classList.remove(ON); },true);
+  try{ const _b=build; build=function(){ const r=_b.apply(this,arguments); if(document.body.classList.contains(ON)) marcar(); return r; }; }catch(e){}
+  setInterval(()=>{ if(!document.hidden) cargar(); },60000);
+  if(!document.body.classList.contains("demo")) setTimeout(cargar,2500);
+  if(location.hash==="#trading"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
 })();
 
 /* 🎯 TRIPLETAS DEL DÍA (Lotto Activo y Granjita): las 10 tripletas que más se han dado desde 2018. Datos: /api/tripletas */
