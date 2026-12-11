@@ -1222,7 +1222,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612111500";
+const BUILD="202612111530";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -4755,7 +4755,7 @@ body.inapp .chtop{display:none}
     nA.forEach(i=>paso(sym,i,c,T[i],rap,len,!primA));
     let nB=[]; for(let i=0;i<T.length;i++) if(T[i]>q.ult) nB.push(i); if(q.ult===0) nB=[T.length-1];
     const primB=q.ult===0; nB.forEach(i=>paso2(sym,i,c,T[i],rap,len,!primB));
-    D[sym]={c,T,rap,len,px:+tk.lastPrice,ch:+tk.priceChangePercent,hi:+tk.highPrice,lo:+tk.lowPrice}; }
+    D[sym]={o:cer.map(x=>+x[1]),h:cer.map(x=>+x[2]),lo2:cer.map(x=>+x[3]),c,T,rap,len,px:+tk.lastPrice,ch:+tk.priceChangePercent,hi:+tk.highPrice,lo:+tk.lowPrice}; }
   function estadoTab(){ const el=$("trSt"); if(!el) return; const p=[]; for(const s in MON){ const d=D[s]; if(!d) continue; const u=d.c.length-1; p.push(s.slice(0,3)+" "+(d.rap[u]>d.len[u]?"🟢":"🔴")); } if(p.length) el.textContent=p.join(" · "); }
   async function cargar(){
     if(CARG) return; CARG=true;
@@ -4776,6 +4776,45 @@ body.inapp .chtop{display:none}
   const tabla=(ops,tit)=>ops.length?`<table><tr><th>Fecha</th><th>${tit}</th><th>Precio</th><th>Resultado</th></tr>${ops.map(o=>`<tr><td>${fecha(o.t)}</td><td>${o.a}</td><td>$${fmt(o.p)}</td><td class="${o.r==null?"":o.r>=0?"up":"dn"}">${o.r==null?"—":(o.r>=0?"+":"")+fmt(o.r)+"%"}</td></tr>`).join("")}</table>`:`<div class="trn">Aún sin operaciones.</div>`;
   function bx(q,px,M){ if(q.pos===0) return ""; const g=Math.round(q.pos*(px/q.entrada-1)*10000)/100+0;
     return `<div class="trg"><div><small>${q.pos<0?"Corto":"Largo"} abierto desde</small><b>$${fmt(q.entrada)}</b></div><div><small>Ganancia ahora (sin costos)</small><b class="${g>=0?"up":"dn"}">${g>=0?"+":""}${fmt(g)}%</b></div></div><div class="trn" style="margin:0 0 6px">Se cierra cuando la media ${M.r}h ${q.pos<0?"suba sobre":"baje de"} la media ${M.l}h. Simulación sin apalancamiento.</div>`; }
+  /* 🔬 ANALIZADOR: solo informa (no cambia las señales ni predice). Usa las ~1000 velas de 1 h ya cargadas. */
+  function analiza(d,M){
+    const c=d.c,u=c.length-1,px=c[u],r=d.rap,l=d.len,f1=v=>(v>=0?"+":"")+fmt(v)+"%";
+    const gap=(r[u]/l[u]-1)*100, ag=Math.abs(gap), alza=gap>0, fz=ag>=6?"Fuerte":ag>=2.5?"Media":"Débil";
+    const sl=u-24>=0&&r[u-24]?(r[u]/r[u-24]-1)*100:0;
+    let ult=-1,cruces=0; const ini=M.l; for(let i=u;i>ini;i--){ const a1=r[i]>l[i], a0=r[i-1]>l[i-1]; if(a1!==a0){ cruces++; if(ult<0) ult=u-i; } }
+    const hs=ult>=0?ult:(u-ini);
+    const tiempo=(ult>=0?"hace ":"más de ")+(hs>=48?fmt(hs/24,1)+" días":hs+" h");
+    const rets=[]; for(let i=1;i<=u;i++) rets.push((c[i]/c[i-1]-1)*100);
+    const sd=a=>{ const m=a.reduce((x,y)=>x+y,0)/a.length; return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/a.length); };
+    const v24=sd(rets.slice(-24)), vAll=sd(rets), ratio=vAll?v24/vAll:1, vtxt=ratio<0.75?"Calmado":ratio>1.4?"Nervioso":"Normal";
+    const mx=Math.max(...c), mn=Math.min(...c), caida=(px/mx-1)*100, reb=(px/mn-1)*100, pos=mx>mn?(px-mn)/(mx-mn)*100:50, dias=Math.round(c.length/24);
+    const O=d.o,Hh=d.h,Lw=d.lo2, pats=[];
+    for(let k=0;k<3;k++){ const i=u-k; if(i<1) break; const o=O[i],h=Hh[i],lw=Lw[i],cl=c[i],body=Math.abs(cl-o),rg=h-lw; if(!(rg>0)) continue;
+      const up=h-Math.max(o,cl), dn=Math.min(o,cl)-lw, po=O[i-1], pc=c[i-1], hace=k===0?"última vela":"hace "+k+" h"; let n=null;
+      if(body<0.1*rg) n="Doji (indecisión)";
+      else if(dn>=2*body&&up<=0.35*body+0.05*rg) n="Martillo (posible rebote)";
+      else if(up>=2*body&&dn<=0.35*body+0.05*rg) n="Estrella fugaz (posible freno)";
+      else if(cl>o&&pc<po&&o<=pc&&cl>=po) n="Envolvente alcista";
+      else if(cl<o&&pc>po&&o>=pc&&cl<=po) n="Envolvente bajista";
+      if(n) pats.push(hace+": "+n); }
+    const cerca=ag<1.5;
+    let lec=(alza?"Señal de compra activa":"Señal de venta activa")+", tendencia "+fz.toLowerCase()+(sl>=0?" y la media rápida sube":" y la media rápida baja")+" ("+f1(sl)+" en 24 h). ";
+    lec+=cerca?"⚠️ Las medias están muy cerca: la señal puede cambiar pronto. ":(ag>=6?"Lejos de cambiar. ":"");
+    lec+="Mercado "+vtxt.toLowerCase()+". ";
+    if(!alza&&reb<5&&pos<15) lec+="Está cerca del mínimo de "+dias+" días, pero la señal sigue en venta: no es señal de compra. ";
+    if(alza&&caida<-8) lec+="Ya cayó "+fmt(-caida)+"% desde su máximo reciente aunque la señal sigue en compra: vigila. ";
+    const cl=x=>x>=0?"up":"dn";
+    return `<div class="trst">🔬 Analizador</div><div class="trg">
+      <div><small>Fuerza de la tendencia</small><b>${fz} <span class="${alza?"up":"dn"}">(${f1(gap)})</span></b></div>
+      <div><small>Media rápida en 24 h</small><b class="${cl(sl)}">${sl>=0?"▲ ":"▼ "}${f1(sl)}</b></div>
+      <div><small>Lleva en esta señal</small><b>${tiempo}</b></div>
+      <div><small>Cambios de señal (${Math.max(0,Math.round((u-ini)/24))} días)</small><b>${cruces}</b></div>
+      <div><small>Movimiento del mercado</small><b>${vtxt} <span style="color:var(--muted);font-weight:500">(${fmt(v24,2)}%/h)</span></b></div>
+      <div><small>Desde el máximo de ${dias} días</small><b class="${cl(caida)}">${f1(caida)}</b></div>
+      <div><small>Desde el mínimo de ${dias} días</small><b class="${cl(reb)}">${f1(reb)}</b></div>
+      <div><small>Posición en el rango</small><b>${fmt(pos,0)}% <span style="color:var(--muted);font-weight:500">(0 = mínimo, 100 = máximo)</span></b></div></div>
+      <div class="trn" style="margin:8px 0 0"><b>Velas recientes:</b> ${pats.length?pats.join(" · "):"sin patrón claro en las últimas 3 horas"}.<br><span style="color:var(--muted)">Los patrones de velas son solo informativos: en las pruebas con datos pasados no fueron fiables para operar.</span></div>
+      <div class="trmsg" style="margin-top:8px;text-align:left;padding:12px"><b>📋 Lectura:</b> ${lec}<br><span style="color:var(--muted);font-size:.85em">Informativo: no cambia las señales ni predice el precio.</span></div>`; }
   function pintar(){
     const w=W(); let tA=0,tB=0,cards="";
     for(const s in MON){ const M=MON[s], d=D[s]; if(!d) continue; const e=est[s], q=e.cs, u=d.c.length-1, r=d.rap[u], l=d.len[u], alza=r>l, gap=(r/l-1)*100, px=d.px, vA=valA(s,px), vB=valB(s,px); tA+=vA; tB+=vB;
@@ -4783,6 +4822,7 @@ body.inapp .chtop{display:none}
       <div class="trg"><div><small>Media ${M.r}h (rápida)</small><b>$${fmt(r)}</b></div><div><small>Media ${M.l}h (lenta)</small><b>$${fmt(l)}</b></div><div><small>Distancia entre medias</small><b>${gap>=0?"+":""}${fmt(gap)}%</b></div><div><small>Mínimo / máximo 24 h</small><b>${fmt(d.lo,0)} / ${fmt(d.hi,0)}</b></div></div>
       ${qh(d,M,alza,px,gap,M.n)}
       ${grafica(d)}<div class="trlg">Últimas 200 horas<i style="background:#cfd6df"></i>precio<i style="background:#4da3ff"></i>media ${M.r}h<i style="background:#f5a524"></i>media ${M.l}h</div>
+      ${analiza(d,M)}
       <div class="trst">Simulación A · solo compra</div><div class="trg"><div><small>Posición</small><b>${e.qty>0?"DENTRO desde $"+fmt(e.entrada):"FUERA (en USDT)"}</b></div><div><small>Valor simulado</small><b>${fmt(vA)} USDT <span class="${vA>=CAP?"up":"dn"}">(${vA>=CAP?"+":""}${fmt((vA/CAP-1)*100)}%)</span></b></div></div>${tabla(e.ops.slice(-6).reverse(),"Acción")}
       <div class="trst" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Simulación B · compra y corto <span style="font-weight:500;color:var(--muted)">(si la señal baja, apuesta a que el precio cae)</span></span>${q.pos!==0?`<span class="trb ${q.pos<0?"out":"in"}">${q.pos<0?"Corto abierto":"Largo abierto"}</span>`:""}</div><div class="trg"><div><small>Posición</small><b>${q.pos>0?"LARGO desde $"+fmt(q.entrada):q.pos<0?"CORTO desde $"+fmt(q.entrada):"—"}</b></div><div><small>Valor simulado</small><b>${fmt(vB)} USDT <span class="${vB>=CAP?"up":"dn"}">(${vB>=CAP?"+":""}${fmt((vB/CAP-1)*100)}%)</span></b></div></div>${bx(q,px,M)}${tabla(q.ops.slice(-6).reverse(),"Acción")}</div>`; }
     const pA=(tA/(2*CAP)-1)*100, pB=(tB/(2*CAP)-1)*100, pc=x=>`<span class="${x>=0?"up":"dn"}">(${x>=0?"+":""}${fmt(x)}%)</span>`;
