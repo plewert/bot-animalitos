@@ -2,7 +2,7 @@
 // 📴 Siempre intenta traer la versión más nueva del servidor. Si no hay conexión
 // (o se corta), abre la última copia guardada del bot en el teléfono.
 const API = "https://bot-animalitos-api.onrender.com";
-const APP = "app-v1"; // sw 202611281730
+const APP = "app-v1"; // sw 202612111500
 const FIJOS = ["manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(APP).then((c) => c.addAll(FIJOS)).catch(() => {})); });
@@ -49,8 +49,8 @@ async function guardarCache(nombre, val) {
 
 async function mostrarAvisos() {
   let ult = {};
-  let ver = null, msg = null;
-  try { const r = await fetch(API + "/api/avisos/ultimos", { cache: "no-store" }); const j = await r.json(); ult = j.ultimos || {}; ver = j.ver || null; msg = j.msg || null; } catch (e) {}
+  let ver = null, msg = null, trd = null;
+  try { const r = await fetch(API + "/api/avisos/ultimos", { cache: "no-store" }); const j = await r.json(); ult = j.ultimos || {}; ver = j.ver || null; msg = j.msg || null; trd = j.trd || null; } catch (e) {}
   const prefs = await leerCache("prefs", null);
   const vistos = await leerCache("vistos", {});
   // 📢 Mensaje del administrador
@@ -65,8 +65,15 @@ async function mostrarAvisos() {
     await self.registration.showNotification("🔄 Hay una versión nueva del bot", { body: "Ábrelo para actualizarlo.", icon: "icon-192.png", badge: "icon-192.png", tag: "bot-version", renotify: true, data: { lot: "" } });
     return;
   }
+  // 📈 Aviso de trading (BTC y ETH): solo lo ven los teléfonos que lo activaron en la pestaña Trading
+  let mostroTrd = false;
+  if (trd && trd.clave && vistos.__trd !== trd.clave && Date.now() - trd.ts < (trd.prueba ? 3 * 60000 : 3 * 3600000) && (await leerCache("trdon", false)) === true) {
+    vistos.__trd = trd.clave; await guardarCache("vistos", vistos); mostroTrd = true;
+    await self.registration.showNotification(trd.titulo, { body: trd.texto, icon: "icon-192.png", badge: "icon-192.png", tag: "trading", renotify: true, data: { lot: "", trd: true } });
+  }
   const lista = Object.values(ult).filter((x) => x && x.clave && vistos[x.lot] !== x.clave && Date.now() - x.ts < 3 * 3600000 && (!prefs || prefs.includes(x.lot)));
   if (!lista.length) {
+    if (mostroTrd) return;
     await self.registration.showNotification("Bot de Animalitos", { body: "Hay un resultado nuevo. Toca para ver qué jugar.", icon: "icon-192.png", badge: "icon-192.png", tag: "bot-aviso" });
     return;
   }
@@ -87,7 +94,7 @@ self.addEventListener("push", (e) => e.waitUntil(mostrarAvisos()));
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const lot = (e.notification.data && e.notification.data.lot) || "";
-  const url = new URL("./?lot=" + lot, self.registration.scope).href;
+  const url = new URL((e.notification.data && e.notification.data.trd) ? "./#trading" : "./?lot=" + lot, self.registration.scope).href;
   e.waitUntil((async () => {
     const ws = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const w of ws) { try { if (w.navigate) await w.navigate(url); return w.focus(); } catch (err) {} }

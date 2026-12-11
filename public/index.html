@@ -1222,7 +1222,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612111440";
+const BUILD="202612111500";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -4722,6 +4722,7 @@ body.inapp .chtop{display:none}
   btn.innerHTML='📈 Trading<small id="trSt">BTC y ETH</small>'; tabsEl.appendChild(btn);
   const nuevoCs=()=>({base:CAP,qty:0,pos:0,entrada:0,ult:0,ops:[]});
   const nuevo=()=>{ const o={av:[]}; for(const s in MON) o[s]={usdt:CAP,qty:0,entrada:0,ult:0,ops:[],cs:nuevoCs()}; return o; };
+  let PUSH_ON=false; try{ PUSH_ON=localStorage.getItem("bot-trd-on")==="1"; }catch(e){}
   let est=null; try{ est=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
   if(!est||!est.BTCUSDT) est=nuevo(); if(!est.av) est.av=[];
   const guardar=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(est)); }catch(e){} };
@@ -4787,14 +4788,41 @@ body.inapp .chtop{display:none}
     const pA=(tA/(2*CAP)-1)*100, pB=(tB/(2*CAP)-1)*100, pc=x=>`<span class="${x>=0?"up":"dn"}">(${x>=0?"+":""}${fmt(x)}%)</span>`;
     let h=`<div class="trh"><h2>📈 TRADING <span>BTC · ETH</span></h2><p>Señal de cruce de medias lento, probada con datos 2024–2026. Solo simulación con dinero ficticio: <b>no compra ni vende nada real</b>.</p>
       <div class="trt"><div><small>A · solo compra (2 × 1000 USDT)</small><b>${D.BTCUSDT?fmt(tA):"—"} USDT</b> ${D.BTCUSDT?pc(pA):""}</div><div><small>B · compra y corto (2 × 1000 USDT)</small><b>${D.BTCUSDT?fmt(tB):"—"} USDT</b> ${D.BTCUSDT?pc(pB):""}</div></div>
-      <div class="trbt"><button type="button" id="trNoti">🔔 Activar avisos</button><button type="button" id="trRst">↺ Reiniciar simulación</button></div></div>`;
+      <div class="trbt"><button type="button" id="trPush">${PUSH_ON?"📲 Avisos con la app cerrada: ACTIVADOS":"📲 Activar avisos con la app cerrada"}</button>${PUSH_ON?'<button type="button" id="trProbar">🔔 Probar aviso</button>':""}<button type="button" id="trNoti">🔔 Avisos con la app abierta</button><button type="button" id="trRst">↺ Reiniciar simulación</button></div><div class="trn" id="trMsg" style="margin-top:8px"></div></div>`;
     if(est.av.length) h+=`<div class="trav"><b>Últimos avisos</b>${est.av.map(a=>`<div style="margin-top:6px">${fecha(a.t)} · ${a.x}</div>`).join("")}</div>`;
     h+=ERR&&!D.BTCUSDT?`<div class="trmsg">No pude conectar con Binance. Reintento en 1 minuto.</div>`:D.BTCUSDT?cards:`<div class="trmsg">⏳ Cargando…</div>`;
-    h+=`<div class="trn" style="padding:6px 4px 0">La simulación avanza sola mientras la app está abierta; al volver a abrirla se pone al día con las velas que pasaron (hasta ~40 días). Los avisos solo llegan con la app abierta. Costo simulado 0,15 % por operación; B no usa apalancamiento, suma un financiamiento estimado y no incluye liquidaciones. La regla mejoró a comprar y mantener sobre todo por quedarse fuera en las caídas largas; no garantiza ganancias.</div>`;
+    h+=`<div class="trn" style="padding:6px 4px 0">La simulación avanza sola mientras la app está abierta; al volver a abrirla se pone al día con las velas que pasaron (hasta ~40 días). Para que los avisos lleguen con la app cerrada, activa 📲 (necesita tu código). Costo simulado 0,15 % por operación; B no usa apalancamiento, suma un financiamiento estimado y no incluye liquidaciones. La regla mejoró a comprar y mantener sobre todo por quedarse fuera en las caídas largas; no garantiza ganancias.</div>`;
     w.innerHTML=h; }
   document.addEventListener("click",e=>{
     if(e.target.closest("#trRst")){ if(confirm("¿Reiniciar la simulación a 1000 USDT por moneda?")){ est=nuevo(); guardar(); cargar(); } }
+    if(e.target.closest("#trPush")){ trdPush(!PUSH_ON); }
+    if(e.target.closest("#trProbar")){ trdProbar(); }
     if(e.target.closest("#trNoti")){ try{ if(!("Notification" in window)) alert("Este navegador no permite avisos."); else Notification.requestPermission().then(p=>{ const b=$("trNoti"); if(b) b.textContent=p==="granted"?"🔔 Avisos activados":"🔕 Avisos bloqueados"; }); }catch(x){} } });
+  const trMsg=t=>{ const m=$("trMsg"); if(m) m.textContent=t; };
+  async function trdPush(on){
+    const api=(typeof API_URL!=="undefined"&&API_URL)?API_URL:"";
+    const ios=/iphone|ipad/i.test(navigator.userAgent), app=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+    if(!api) return trMsg("Los avisos funcionan en la página del bot.");
+    if(DEMO||!CUR) return trMsg("🔒 Los avisos son solo con código. Pide el tuyo por WhatsApp.");
+    if(ios&&!app) return trMsg("En iPhone, primero instala el bot: toca Compartir y luego Agregar a inicio. Ábrelo desde ese ícono y activa los avisos ahí.");
+    if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)) return trMsg("Este teléfono o navegador no permite avisos. Prueba con Chrome.");
+    try{
+      if(on&&Notification.permission!=="granted"){ const p=await Notification.requestPermission(); if(p!=="granted") return trMsg("No diste permiso para avisos. Puedes activarlo en los ajustes del navegador."); }
+      trMsg("Guardando…");
+      const reg=await navigator.serviceWorker.ready; let sub=await reg.pushManager.getSubscription();
+      if(!sub&&on){ const k=await (await fetch(api+"/api/avisos/clave")).json(); sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:avB64(k.pub)}); }
+      if(sub){ const r=await (await fetch(api+"/api/trading/sub",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),hash:cyrb53(normCode(CUR)),dev:devId(),on})})).json();
+        if(!r.ok) return trMsg(r.motivo==="vencido"?"Tu código ya venció.":r.motivo==="en_uso"?"Tu código está en uso en otro dispositivo.":"No se pudo guardar. Intenta otra vez."); }
+      PUSH_ON=on; try{ localStorage.setItem("bot-trd-on",on?"1":"0"); }catch(e){}
+      try{ const c=await caches.open("avisos"); await c.put("trdon",new Response(JSON.stringify(on))); }catch(e){}
+      pintar(); trMsg(on?"✅ Listo. Te avisaremos de las señales de BTC y ETH aunque tengas la app cerrada. Toca 🔔 Probar aviso para comprobarlo.":"Avisos con la app cerrada apagados.");
+    }catch(e){ trMsg("No se pudo activar. Revisa tu conexión e intenta otra vez."); }
+  }
+  async function trdProbar(){
+    const api=(typeof API_URL!=="undefined"&&API_URL)?API_URL:""; if(!api||!CUR) return;
+    try{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(!sub) return trMsg("Primero activa los avisos.");
+      const r=await (await fetch(api+"/api/trading/probar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),hash:cyrb53(normCode(CUR)),dev:devId()})})).json();
+      trMsg(r.ok&&r.enviados?"Enviado. En unos segundos debe llegar una notificación (si cierras la app, mejor).":"No se pudo enviar la prueba: "+(r.motivo||"intenta otra vez")+"."); }catch(e){ trMsg("No se pudo enviar la prueba."); } }
   function marcar(){ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b===btn)); try{ $("tagline").textContent="Trading · señales BTC y ETH"; }catch(e){} }
   function abrir(){ document.body.classList.remove("futon",...DEPORTES); document.body.classList.add(ON); marcar(); try{ history.replaceState(null,"","#trading"); }catch(e){} pintar(); cargar(); }
   btn.addEventListener("click",abrir);
@@ -4803,6 +4831,7 @@ body.inapp .chtop{display:none}
   setInterval(()=>{ if(!document.hidden) cargar(); },60000);
   if(!document.body.classList.contains("demo")) setTimeout(cargar,2500);
   if(location.hash==="#trading"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
+  window.addEventListener("hashchange",()=>{ if(location.hash==="#trading"&&!document.body.classList.contains("demo")) abrir(); });
 })();
 
 /* 🎯 TRIPLETAS DEL DÍA (Lotto Activo y Granjita): las 10 tripletas que más se han dado desde 2018. Datos: /api/tripletas */
