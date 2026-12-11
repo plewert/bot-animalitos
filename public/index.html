@@ -1222,7 +1222,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612111350";
+const BUILD="202612111410";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -4715,6 +4715,7 @@ body.inapp .chtop{display:none}
     .trc svg{width:100%;height:auto;display:block;background:#0c1430;border:1.5px solid var(--line);border-radius:12px}.trlg{font-size:11px;color:var(--muted);margin:6px 0 2px}.trlg i{display:inline-block;width:10px;height:3px;margin:0 4px 2px 8px;vertical-align:middle}
     .trc table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.trc td,.trc th{padding:4px 2px;text-align:left;border-bottom:1px solid #16204a}.trc th{color:var(--muted);font-weight:500}
     .trn{color:var(--muted);font-size:12.5px;margin-top:8px;line-height:1.45}.trst{font-weight:700;color:var(--ink);margin:12px 0 4px;font-size:13px}
+    .trqh{border-radius:14px;padding:12px 14px;margin:0 0 10px;font-size:13.5px;line-height:1.5;border:1.5px solid}.trqh b.t{display:block;font:800 14px Orbitron,sans-serif;margin-bottom:4px}.trqh.esp{background:rgba(255,210,63,.07);border-color:rgba(255,210,63,.5)}.trqh.esp b.t{color:#ffd23f}.trqh.dent{background:rgba(45,255,138,.07);border-color:rgba(45,255,138,.5)}.trqh.dent b.t{color:#2dff8a}.trqh small{display:block;color:var(--muted);margin-top:6px;font-size:12px}
     .trmsg{text-align:center;color:var(--muted);padding:26px 8px;font-size:14px}`;
   document.head.appendChild(sty);
   const btn=document.createElement("button"); btn.className="tab"; btn.dataset.id="trading"; btn.style.setProperty("--tc","#f7931a");
@@ -4758,6 +4759,13 @@ body.inapp .chtop{display:none}
     if(CARG) return; CARG=true;
     try{ await Promise.all(Object.keys(MON).map(cargarMon)); ERR=false; guardar(); }catch(e){ ERR=true; }
     CARG=false; estadoTab(); if(document.body.classList.contains(ON)) pintar(); }
+  /* precio al que tendría que cerrar la PRÓXIMA vela de 1 h para que las medias se crucen (si el precio de la próxima vela fuera P) */
+  function pCruce(d,M){ const c=d.c,u=c.length-1,f=M.r,s=M.l; let Sf=0,Ss=0; for(let i=u-f+1;i<=u;i++) Sf+=c[i]; for(let i=u-s+1;i<=u;i++) Ss+=c[i];
+    const a=(Ss-c[u-s+1])/s, b=(Sf-c[u-f+1])/f; return (a-b)/(1/f-1/s); }
+  function qh(d,M,alza,px,gap,nom){ const P=pCruce(d,M), pc=(P/px-1)*100, ok=isFinite(P)&&P>0, sg=x=>(x>=0?"+":"")+fmt(x)+"%";
+    const A=nom, hasta=ok&&Math.abs(pc)<=15?`Para que la próxima vela de 1 hora ya dé la señal, tendría que cerrar ${alza?"por debajo":"por encima"} de <b>$${fmt(P)}</b> (${sg(pc)} desde el precio actual).`:"Todavía está lejos de cruzar: una sola vela no alcanza para cambiar la señal.";
+    return alza?`<div class="trqh dent"><b class="t">🟢 ZONA DE COMPRA · MANTENER</b>La señal de ${A} está en compra. Si todavía no compraste, esta es la zona de entrada: compra al precio de mercado en Binance (spot) con el monto que decidiste. Si ya compraste, mantén.<br><b>Cuándo vender:</b> cuando llegue el aviso 🔴 (la media ${M.r}h baja de la ${M.l}h). ${hasta}<small>Ahora las medias están a ${fmt(Math.abs(gap))}% de distancia.</small></div>`
+    :`<div class="trqh esp"><b class="t">⏳ ESPERAR · NO COMPRAR TODAVÍA</b>La señal de ${A} está fuera. No es momento de comprar.<br><b>Cuándo comprar:</b> cuando llegue el aviso 🟢 (la media ${M.r}h sube sobre la ${M.l}h). Entonces compras al precio de mercado en Binance (spot). ${hasta}<small>Ahora las medias están a ${fmt(Math.abs(gap))}% de distancia. Si operas en corto, la simulación B muestra la posición.</small></div>`; }
   function grafica(d){ const N=200,n=d.c.length,a=n-N,P=d.c.slice(a),R=d.rap.slice(a),L=d.len.slice(a);
     const all=P.concat(R.filter(x=>x!=null),L.filter(x=>x!=null)),mn=Math.min(...all),mx=Math.max(...all),Wd=600,H=200,pad=6;
     const X=i=>pad+i*(Wd-2*pad)/(N-1), Y=v=>H-pad-(v-mn)*(H-2*pad)/((mx-mn)||1);
@@ -4769,7 +4777,7 @@ body.inapp .chtop{display:none}
     for(const s in MON){ const M=MON[s], d=D[s]; if(!d) continue; const e=est[s], q=e.cs, u=d.c.length-1, r=d.rap[u], l=d.len[u], alza=r>l, gap=(r/l-1)*100, px=d.px, vA=valA(s,px), vB=valB(s,px); tA+=vA; tB+=vB;
       cards+=`<div class="trc"><div class="tp"><div><div class="nm">${M.n} · ${s.replace("USDT","/USDT")}</div><div class="px">$${fmt(px)}</div><div class="ch ${d.ch>=0?"up":"dn"}">${d.ch>=0?"▲ ":"▼ "}${fmt(d.ch)}% en 24 h</div></div><div class="trb ${alza?"in":"out"}">${alza?"🟢 SEÑAL: COMPRADO":"🔴 SEÑAL: FUERA"}</div></div>
       <div class="trg"><div><small>Media ${M.r}h (rápida)</small><b>$${fmt(r)}</b></div><div><small>Media ${M.l}h (lenta)</small><b>$${fmt(l)}</b></div><div><small>Distancia entre medias</small><b>${gap>=0?"+":""}${fmt(gap)}%</b></div><div><small>Mínimo / máximo 24 h</small><b>${fmt(d.lo,0)} / ${fmt(d.hi,0)}</b></div></div>
-      <div class="trn" style="margin:0 0 8px">${alza?`Si la media rápida baja de la lenta (distancia ${fmt(Math.abs(gap))}%), la señal pasa a vender.`:`Si la media rápida sube sobre la lenta (distancia ${fmt(Math.abs(gap))}%), la señal pasa a comprar.`}</div>
+      ${qh(d,M,alza,px,gap,M.n)}
       ${grafica(d)}<div class="trlg">Últimas 200 horas<i style="background:#cfd6df"></i>precio<i style="background:#4da3ff"></i>media ${M.r}h<i style="background:#f5a524"></i>media ${M.l}h</div>
       <div class="trst">Simulación A · solo compra</div><div class="trg"><div><small>Posición</small><b>${e.qty>0?"DENTRO desde $"+fmt(e.entrada):"FUERA (en USDT)"}</b></div><div><small>Valor simulado</small><b>${fmt(vA)} USDT <span class="${vA>=CAP?"up":"dn"}">(${vA>=CAP?"+":""}${fmt((vA/CAP-1)*100)}%)</span></b></div></div>${tabla(e.ops.slice(-6).reverse(),"Acción")}
       <div class="trst">Simulación B · compra y corto <span style="font-weight:500;color:var(--muted)">(si la señal baja, apuesta a que el precio cae)</span></div><div class="trg"><div><small>Posición</small><b>${q.pos>0?"LARGO desde $"+fmt(q.entrada):q.pos<0?"CORTO desde $"+fmt(q.entrada):"—"}</b></div><div><small>Valor simulado</small><b>${fmt(vB)} USDT <span class="${vB>=CAP?"up":"dn"}">(${vB>=CAP?"+":""}${fmt((vB/CAP-1)*100)}%)</span></b></div></div>${tabla(q.ops.slice(-6).reverse(),"Acción")}</div>`; }
