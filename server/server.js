@@ -472,6 +472,57 @@ async function suscribir(b) {
   return { ok: true, lots };
 }
 
+// ===================== 📈 TRADING (avisos de BTC y ETH al celular) =====================
+// Solo avisos y simulación: no opera nada real. Cada teléfono se apunta aparte (clave "tsub:") y con su código, sin tocar los avisos de animalitos.
+const TRD = require("./trading.js");
+async function trdValidar(b) {
+  const hash = String(b.hash || ""), dev = String(b.dev || "").slice(0, 64);
+  let rec = await redis(["GET", "cod:" + hash]); rec = rec ? JSON.parse(rec) : null;
+  if (!rec || !(await existeCodigo(hash))) return { ok: false, motivo: "sin_codigo" };
+  if (await anulado(hash)) return { ok: false, motivo: "anulado" };
+  if (rec.dev !== dev) return { ok: false, motivo: "en_uso" };
+  const fin = finDe(rec.ini, rec.dias, rec.extra); if (Date.now() > fin) return { ok: false, motivo: "vencido" };
+  return { ok: true, fin, hash };
+}
+const trdKey = (endpoint) => "tsub:" + crypto.createHash("sha256").update(String(endpoint)).digest("hex").slice(0, 24);
+async function trdSuscribir(b) {
+  const sub = b.sub || {}, endpoint = String(sub.endpoint || "");
+  if (!/^https:\/\//.test(endpoint)) return { ok: false, motivo: "sin_suscripcion" };
+  if (b.on === false) { await redis(["DEL", trdKey(endpoint)]); return { ok: true, on: false }; }
+  const v = await trdValidar(b); if (!v.ok) return v;
+  await redis(["SET", trdKey(endpoint), JSON.stringify({ sub, hash: v.hash, fin: v.fin, t: Date.now() })]);
+  return { ok: true, on: true };
+}
+async function trdEmpujar(solo) {
+  const keys = (await redis(["KEYS", "tsub:*"])) || []; if (!keys.length) return 0;
+  const vals = await redis(["MGET", ...keys]);
+  const anu = new Set((((await redis(["KEYS", "anu:*"])) || [])).map((k) => k.slice(4)));
+  let n = 0;
+  for (let i = 0; i < keys.length; i++) {
+    if (!vals[i]) continue;
+    const s = JSON.parse(vals[i]);
+    if (Date.now() > s.fin || (s.hash && anu.has(s.hash))) { await redis(["DEL", keys[i]]); continue; }
+    if (solo && s.sub.endpoint !== solo) continue;
+    try { const st = await empujar(s.sub.endpoint); if (st === 404 || st === 410) await redis(["DEL", keys[i]]); else n++; } catch (e) {}
+  }
+  return n;
+}
+async function trdProbar(b) {
+  const v = await trdValidar(b); if (!v.ok) return v;
+  const endpoint = String((b.sub || {}).endpoint || ""); if (!/^https:\/\//.test(endpoint)) return { ok: false, motivo: "sin_suscripcion" };
+  await redis(["SET", "trd:ult", JSON.stringify({ ts: Date.now(), clave: "p" + Date.now(), prueba: true, titulo: "✅ Prueba de avisos de trading", texto: "Si ves esto con la app cerrada, los avisos funcionan." })]);
+  return { ok: true, enviados: await trdEmpujar(endpoint) };
+}
+let TRD_ULT = null;
+async function trdVigilar() {
+  let prev = null; try { const s = await redis(["GET", "trd:sig"]); if (s) prev = JSON.parse(s); } catch (e) {}
+  const r = await TRD.revisar(prev);
+  if (Object.keys(r.sig).length) await redis(["SET", "trd:sig", JSON.stringify(r.sig)]);
+  if (r.aviso) { await redis(["SET", "trd:ult", JSON.stringify(Object.assign({ ts: Date.now(), clave: "t" + Date.now() }, r.aviso))]); await trdEmpujar(); }
+  TRD_ULT = { t: Date.now(), fuentes: r.fuentes, errores: r.errores, sig: r.sig };
+  return TRD_ULT;
+}
+
 // ---- 🔥 Patrones confirmados (el mismo cálculo que el bot): se buscan en 9 meses y se prueban en los últimos 3 ----
 const PATS = new Map();
 function patFr(h) { return parseInt(h, 10) <= 13 ? "m" : "t"; }
@@ -955,10 +1006,10 @@ document.getElementById("bus").oninput=pintar; if(C)cargar();
 // Descarga las temporadas 1 vez cada 12 horas y los partidos de -3 a +4 días cada 30 min (solo cuando alguien abre la pestaña).
 // Nada en vivo: solo pronósticos antes del partido y el resultado final después.
 const FD_KEY = process.env.FOOTBALL_DATA_KEY || "";
-const FUT_COMPS = { CL: "Champions", PL: "Premier League", PD: "LaLiga", SA: "Serie A", BL1: "Bundesliga", FL1: "Ligue 1", DED: "Eredivisie", PPL: "Portugal", BSA: "Brasil", GSL: "Grecia", TSL: "Turquía",
+const FUT_COMPS = { CL: "Champions", PL: "Premier League", PD: "LaLiga", SA: "Serie A", BL1: "Bundesliga", FL1: "Ligue 1", DED: "Eredivisie", PPL: "Portugal", BSA: "Brasil", GSL: "Grecia", TSL: "Turquía", ELC: "Championship (Inglaterra 2ª)", SPL: "Arabia Saudita",
   CDR: "Copa del Rey", CIT: "Coppa Italia", FAC: "FA Cup", EFL: "Copa de la Liga inglesa", DFB: "Copa de Alemania", CDF: "Copa de Francia" };
-const FUT_FD = ["CL", "PL", "PD", "SA", "BL1", "FL1", "DED", "PPL", "BSA"];   // las que vienen de football-data.org
-const FUT_PRIOR = { PL: 0, PD: -0.08, SA: -0.08, BL1: -0.1, FL1: -0.18, PPL: -0.25, DED: -0.25, BSA: -0.2, GSL: -0.3, TSL: -0.28, OTRO: -0.4, COPA: -0.5 };   // COPA = equipo de división baja que solo aparece en copa (sin datos)
+const FUT_FD = ["CL", "PL", "PD", "SA", "BL1", "FL1", "DED", "PPL", "BSA", "ELC"];   // las que vienen de football-data.org
+const FUT_PRIOR = { PL: 0, PD: -0.08, SA: -0.08, BL1: -0.1, FL1: -0.18, PPL: -0.25, DED: -0.25, BSA: -0.2, GSL: -0.3, TSL: -0.28, ELC: -0.3, SPL: -0.3, OTRO: -0.4, COPA: -0.5 };   // COPA = equipo de división baja que solo aparece en copa (sin datos)
 const FUT_LR = 0.05, FUT_LR_LIGA = 0.03, FUT_LRC = 0.02;   // probado: en ligas funciona mejor cambiar más despacio; Champions igual
 const FUT = { matches: new Map(), teams: {}, full: {}, meta: {}, preds: {}, model: null, cargado: false, ocupado: false, winAt: 0, builtAt: 0, err: "" };
 
@@ -1003,6 +1054,7 @@ async function futCargar() {
     FUT.builtAt = FUT.meta.at || 0;
     await grCargar();
     await trCargar();
+    try { await ksaCargar(); } catch (e) {}
     futModelo();
   } catch (e) { FUT.err = String(e.message || e); }
 }
@@ -1397,6 +1449,55 @@ async function trVentana(desde, hasta) {
   return lista;
 }
 
+// ===================== 🇸🇦 ARABIA SAUDITA (ESPN ksa.1, sin clave) =====================
+// Partidos de ahora: ESPN. Historial: la primera vez baja la temporada pasada y la actual (1 sola vez, en segundo plano) y lo guarda en Redis "fut:ksa".
+const KSA = { extra: {}, fuente: "", err: "", at: 0, hist: 0, ocupado: false };
+function ksaPartido(d, st, hn, an, hg, ag) {
+  const h = String(hn || "?").trim(), a = String(an || "?").trim(), dia = String(d).slice(0, 10);
+  const ih = "ksa:" + h, ia = "ksa:" + a;
+  FUT.teams[ih] = h; FUT.teams[ia] = a;
+  const fin = st === "FINISHED";
+  return { id: "ksa_" + dia + "_" + h.replace(/\s/g, "") + "_" + a.replace(/\s/g, ""), d, c: "SPL", h: ih, a: ia, st,
+    hg: fin && hg != null && hg !== "" ? +hg : null, ag: fin && ag != null && ag !== "" ? +ag : null, stg: "" };
+}
+async function ksaCargar() {
+  try { const x = await futRedis(["GET", "fut:ksa"]); KSA.extra = x ? JSON.parse(x) : {}; } catch (e) { KSA.extra = {}; }
+  try { KSA.hist = +(await futRedis(["GET", "fut:ksah"])) || 0; } catch (e) { KSA.hist = 0; }
+  for (const id in KSA.extra) { const m = KSA.extra[id]; FUT.matches.set(m.id, m); if (m.h) FUT.teams[m.h] = m.h.slice(4); if (m.a) FUT.teams[m.a] = m.a.slice(4); }
+}
+async function ksaGuardar() {
+  const ks = Object.keys(KSA.extra).sort((x, y) => (KSA.extra[x].d < KSA.extra[y].d ? -1 : 1));
+  ks.slice(0, Math.max(0, ks.length - 700)).forEach(k => delete KSA.extra[k]);
+  await futRedis(["SET", "fut:ksa", JSON.stringify(KSA.extra)]);
+}
+async function ksaHistorial() {
+  if (KSA.ocupado) return; KSA.ocupado = true;
+  try {
+    const hoy = hoyVE(); let n = 0;
+    for (let d = "2025-08-01"; d <= hoy; d = futSumDias(d, 31)) {
+      const h = futSumDias(d, 30) < hoy ? futSumDias(d, 30) : hoy;
+      const lista = (await cpEspnRaw("ksa.1", d, h)).map(e => espnPartido(e, ksaPartido)).filter(Boolean);
+      for (const m of lista) if (m.st === "FINISHED" && m.hg != null && m.ag != null && !KSA.extra[m.id]) { KSA.extra[m.id] = m; FUT.matches.set(m.id, m); n++; }
+      await new Promise(r => setTimeout(r, 300));
+    }
+    if (n) { await ksaGuardar(); futModelo(); }
+    KSA.hist = Date.now(); await futRedis(["SET", "fut:ksah", String(KSA.hist)]);
+  } catch (e) { KSA.err = "historial: " + (e.message || e); }
+  finally { KSA.ocupado = false; }
+}
+async function ksaVentana(desde, hasta) {
+  let lista = null;
+  try { lista = (await cpEspnRaw("ksa.1", desde, hasta)).map(e => espnPartido(e, ksaPartido)).filter(Boolean); KSA.fuente = "espn"; KSA.err = ""; }
+  catch (e) { KSA.err = "espn: " + e.message; }
+  KSA.at = Date.now();
+  if (!lista) throw new Error(KSA.err || "arabia");
+  let cambio = false;
+  for (const m of lista) if (m.st === "FINISHED" && m.hg != null && !KSA.extra[m.id]) { KSA.extra[m.id] = m; cambio = true; }
+  if (cambio) await ksaGuardar();
+  if (!KSA.hist && !KSA.ocupado) ksaHistorial().catch(() => {});
+  return lista;
+}
+
 // Modelo: fuerza de ataque y defensa de cada equipo (Poisson), igual que en la prueba
 function futModelo() {
   const todos = [...FUT.matches.values()];
@@ -1439,7 +1540,7 @@ function futProbs(lh, la) {
 // ===================== 📊 TARJETAS · CÓRNERS · FALTAS =====================
 // Promedios de cada equipo sacados de football-data.co.uk (CSV públicos con córners, amarillas y faltas).
 // Probado con 9.000 partidos: faltas ~74 %, tarjetas ~67 %, córners ~57 % (solo cuando los números son claros).
-const FX_DIV = { PL: "E0", PD: "SP1", SA: "I1", BL1: "D1", FL1: "F1", DED: "N1", PPL: "P1", TSL: "T1" };
+const FX_DIV = { PL: "E0", PD: "SP1", SA: "I1", BL1: "D1", FL1: "F1", DED: "N1", PPL: "P1", TSL: "T1", ELC: "E1" };
 const FX_LIN = { tj: [4.5, 0.7, 67], co: [9.5, 1.0, 57], fa: [24.5, 2.0, 74] };   // línea, margen, % de acierto en la prueba
 const FX = { rows: {}, map: {}, at: 0, ocupado: false, err: "" };
 function fxTemp(off) { const d = new Date(); let y = d.getUTCFullYear(); if (d.getUTCMonth() < 6) y--; y -= off; return String(y % 100).padStart(2, "0") + String((y + 1) % 100).padStart(2, "0"); }
@@ -1736,6 +1837,16 @@ async function futVentana() {
       FUT.matches.set(c.id, c); lista.push(c);
     }
   } catch (e) { TR.err = String(e.message || e); const v = (FUT.win || []).filter(m => m.c === "TSL"); v.forEach(c => lista.push(c)); }
+  try {   // 🇸🇦 Arabia Saudita (ESPN): si falla, las demás ligas siguen igual
+    const prevK = (FUT.win || []).filter(m => m.c === "SPL");
+    let kk = prevK;
+    if (!KSA.at || Date.now() - KSA.at > 25 * 60000 || !prevK.length) kk = await ksaVentana(futSumDias(hoy, -3), futSumDias(hoy, 4));
+    for (const c of kk) {
+      const prev = FUT.matches.get(c.id);
+      if (c.st === "FINISHED" && (!prev || prev.st !== "FINISHED" || prev.hg !== c.hg || prev.ag !== c.ag)) nuevos = true;
+      FUT.matches.set(c.id, c); lista.push(c);
+    }
+  } catch (e) { KSA.err = String(e.message || e); const v = (FUT.win || []).filter(m => m.c === "SPL"); v.forEach(c => lista.push(c)); }
   if (CP_PANEL) try {   // 🏆 copas (ESPN): si fallan, las ligas siguen igual
     for (const c of await cpVentana(futSumDias(hoy, -3), futSumDias(hoy, 4))) { FUT.matches.set(c.id, c); lista.push(c); }
   } catch (e) {}
@@ -1778,11 +1889,11 @@ async function futRespuesta() {
   let n = 0, ok = 0, ns = 0, oks = 0, ng = 0, okg = 0;
   for (const id in FUT.preds) {
     const p = FUT.preds[id]; if (!p.res || Date.now() - new Date(p.t).getTime() > 7 * 86400000) continue;
-    const a = futAcierto(p, p.res[0], p.res[1], p.et); n++; if (a.r) ok++;
+    const a = futAcierto(p, p.res[0], p.res[1], p.et); n++; if (a.r || a.g) ok++;   // acierta si dio el resultado O la alta/baja
     if (p.k.length === 1) { ns++; if (a.r) oks++; }
     if (a.g != null) { ng++; if (a.g) okg++; }
   }
-  return { ok: true, at: FUT.winAt, comps: FUT_COMPS, gr: { fuente: GR.fuente, err: GR.err }, tr: { fuente: TR.fuente, err: TR.err }, preparando: !FUT.model || FUT.model.n < 50, stats: { n, ok, ns, oks, ng, okg }, partidos };
+  return { ok: true, at: FUT.winAt, comps: FUT_COMPS, gr: { fuente: GR.fuente, err: GR.err }, tr: { fuente: TR.fuente, err: TR.err }, ksa: { fuente: KSA.fuente, err: KSA.err, hist: KSA.hist }, preparando: !FUT.model || FUT.model.n < 50, stats: { n, ok, ns, oks, ng, okg }, partidos };
 }
 
 async function futTalVez() { await futCargar(); if (FD_KEY && Date.now() - FUT.builtAt > 12 * 3600000) await futTemporadas(); }
@@ -2172,7 +2283,10 @@ const server = http.createServer(async (req, res) => {
       catch (e) { return enviar(res, 503, { ok: false, motivo: String(e.message) === "no_config" ? "no_config" : "error" }); }
     }
     if (u.pathname === "/api/avisos/clave") { try { return enviar(res, 200, { ok: true, pub: (await vapid()).pub }); } catch (e) { return enviar(res, 503, { ok: false }); } }
-    if (u.pathname === "/api/avisos/ultimos") { try { let ver = null, msg = null; try { const v = await redis(["GET", "aviso:ver"]); if (v) ver = JSON.parse(v); const m = await redis(["GET", "aviso:msg"]); if (m) msg = JSON.parse(m); } catch (e) {} return enviar(res, 200, { ok: true, ultimos: await ultimos(), ver, msg }); } catch (e) { return enviar(res, 503, { ok: false }); } }
+    if (u.pathname === "/api/avisos/ultimos") { try { let ver = null, msg = null, trd = null; try { const v = await redis(["GET", "aviso:ver"]); if (v) ver = JSON.parse(v); const m = await redis(["GET", "aviso:msg"]); if (m) msg = JSON.parse(m); const t = await redis(["GET", "trd:ult"]); if (t) trd = JSON.parse(t); } catch (e) {} return enviar(res, 200, { ok: true, ultimos: await ultimos(), ver, msg, trd }); } catch (e) { return enviar(res, 503, { ok: false }); } }
+    if (u.pathname === "/api/trading/sub" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await trdSuscribir(b)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
+    if (u.pathname === "/api/trading/probar" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await trdProbar(b)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
+    if (u.pathname === "/api/trading/prueba") { try { const d = await TRD.diagnostico(); let sig = null; try { const s = await redis(["GET", "trd:sig"]); if (s) sig = JSON.parse(s); } catch (e) {} return enviar(res, 200, { ok: true, fuentes: d, algunaFunciona: d.some((x) => x.ok), señales: sig, ultimaRevision: TRD_ULT }); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }
     if (u.pathname === "/api/avisos/sub" && req.method === "POST") {
       const b = await leerCuerpo(req);
       try { return enviar(res, 200, await suscribir(b)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); }
@@ -2273,6 +2387,7 @@ const PORT = process.env.PORT || 10000;
 if (require.main === module) {
   server.listen(PORT, () => console.log("Servidor de resultados listo en el puerto " + PORT));
   setTimeout(vigilar, 20000); setInterval(vigilar, 2 * 60000);
+  setTimeout(() => trdVigilar().catch(() => {}), 40000); setInterval(() => trdVigilar().catch(() => {}), 10 * 60000);   // 📈 Trading
   setInterval(() => aviGuardar().catch(() => {}), 3 * 60000); process.once("SIGTERM", () => { aviGuardar(true).finally(() => process.exit(0)); });   // ✈️ Aviator
   setInterval(() => { const hh = +horaVE().split(":")[0]; if (hh >= 12 && hh <= 20) tzActualizar().catch(() => {}); }, 15 * 60000);   // 🎟️ Triple Zulia
   setTimeout(completarHistorial, 60000); setInterval(completarHistorial, 6 * 3600000);
