@@ -517,6 +517,14 @@ let TRD_ULT = null;
 async function trdVigilar() {
   let prev = null; try { const s = await redis(["GET", "trd:sig"]); if (s) prev = JSON.parse(s); } catch (e) {}
   const r = await TRD.revisar(prev);
+  // 🗒️ historial: guarda cada cambio de señal (y el primer registro de cada moneda) con fecha, precio y fuente
+  try {
+    for (const sym of Object.keys(r.sig)) {
+      const n = r.sig[sym], o = prev && prev[sym]; if (!n || typeof n.alza !== "boolean") continue;
+      if (!o || o.alza !== n.alza) await redis(["RPUSH", "trd:hist", JSON.stringify({ ts: Date.now(), sym, alza: n.alza, px: n.px, fuente: n.fuente, tipo: o ? "cambio" : "inicio" })]);
+    }
+    await redis(["LTRIM", "trd:hist", "-500", "-1"]);
+  } catch (e) {}
   if (Object.keys(r.sig).length) await redis(["SET", "trd:sig", JSON.stringify(r.sig)]);
   if (r.aviso) { await redis(["SET", "trd:ult", JSON.stringify(Object.assign({ ts: Date.now(), clave: "t" + Date.now() }, r.aviso))]); await trdEmpujar(); }
   TRD_ULT = { t: Date.now(), fuentes: r.fuentes, errores: r.errores, sig: r.sig };
@@ -847,6 +855,49 @@ async function completarHistorial() {
   } finally { HIST.corriendo = false; HISTCACHE.clear(); }
 }
 const HISTCACHE = new Map();
+// 🧠 Modelo de análisis que se reentrena solo (Activo, Granjita, Inter). Entrena en un hilo aparte (worker) con el historial guardado.
+const ML_LOTS = ["activo", "granjita", "inter"], ML_CADA_DIAS = 30, ML_KEY = "ml:modelos";
+const ML = { corriendo: false, ultimo: null, error: "", paso: "", cache: null };
+function mlEntrenarEnHilo(dias, holdout) {
+  return new Promise((ok, mal) => {
+    const { Worker } = require("worker_threads");
+    const w = new Worker("const {parentPort,workerData}=require('worker_threads');try{parentPort.postMessage({ok:true,r:require(workerData.f).entrenarLoteria(workerData.d,{holdout:workerData.h})});}catch(e){parentPort.postMessage({ok:false,e:String(e.message||e)});}", { eval: true, workerData: { f: require("path").join(__dirname, "modelo.js"), d: dias, h: holdout }, resourceLimits: { maxOldGenerationSizeMb: 300 } });
+    const t = setTimeout(() => { w.terminate(); mal(new Error("tiempo_agotado")); }, 15 * 60000);
+    w.once("message", (m) => { clearTimeout(t); m.ok ? ok(m.r) : mal(new Error(m.e)); w.terminate(); });
+    w.once("error", (e) => { clearTimeout(t); mal(e); });
+  });
+}
+async function mlCargar() {
+  if (ML.cache) return ML.cache;
+  try { const v = await redis(["GET", ML_KEY]); if (v) ML.cache = JSON.parse(v); } catch (e) {}
+  return ML.cache;
+}
+async function mlReentrenar(forzar) {
+  if (!R_URL || !R_TOK || ML.corriendo) return;
+  const act = await mlCargar();
+  if (!forzar && act && Date.now() - act.t < ML_CADA_DIAS * 86400000) return;
+  ML.corriendo = true; ML.error = "";
+  try {
+    const nuevo = { t: Date.now(), fecha: hoyVE(), modelos: {}, metricas: {}, descartados: {} };
+    for (const lot of ML_LOTS) {
+      ML.paso = lot + ": leyendo historial";
+      const h = await historial(lot, HIST_MAX); h.dias = (h.dias || []).filter(([f]) => f < hoyVE());
+      if (!h.dias || h.dias.length < 700) { ML.error = lot + ": historial insuficiente"; continue; }
+      ML.paso = lot + ": probando con el último año";
+      const v = await mlEntrenarEnHilo(h.dias, 365), m = v.metricas;
+      // solo se publica si en la prueba del último año le gana al azar por buen margen
+      const bueno = m && m.top8 >= m.azar8 + 2 && m.dia1 >= m.azarDia + 2;
+      nuevo.metricas[lot] = m;
+      if (!bueno) { nuevo.descartados[lot] = true; if (act && act.modelos[lot]) { nuevo.modelos[lot] = act.modelos[lot]; nuevo.metricas[lot] = act.metricas[lot]; } continue; }
+      ML.paso = lot + ": entrenando con todo el historial";
+      const f = await mlEntrenarEnHilo(h.dias, 0);
+      nuevo.modelos[lot] = { an: f.an, p: f.p, d: f.d, dias: f.dias, hasta: h.hasta };
+    }
+    if (Object.keys(nuevo.modelos).length) { await redis(["SET", ML_KEY, JSON.stringify(nuevo)]); ML.cache = nuevo; ML.ultimo = nuevo.fecha; }
+  } catch (e) { ML.error = String(e.message || e); }
+  finally { ML.corriendo = false; ML.paso = ""; }
+}
+
 async function historial(lot, nd = HIST_DIAS) {
   const ck = lot + ":" + nd, c = HISTCACHE.get(ck); if (c && Date.now() - c.t < 10 * 60000) return c.d;
   const fechas = []; for (let i = nd; i >= 0; i--) fechas.push(fechaMenos(i));
@@ -2286,6 +2337,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/avisos/ultimos") { try { let ver = null, msg = null, trd = null; try { const v = await redis(["GET", "aviso:ver"]); if (v) ver = JSON.parse(v); const m = await redis(["GET", "aviso:msg"]); if (m) msg = JSON.parse(m); const t = await redis(["GET", "trd:ult"]); if (t) trd = JSON.parse(t); } catch (e) {} return enviar(res, 200, { ok: true, ultimos: await ultimos(), ver, msg, trd }); } catch (e) { return enviar(res, 503, { ok: false }); } }
     if (u.pathname === "/api/trading/sub" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await trdSuscribir(b)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
     if (u.pathname === "/api/trading/probar" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await trdProbar(b)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
+    if (u.pathname === "/api/trading/historial") { try { const l = await redis(["LRANGE", "trd:hist", "0", "-1"]); const h = (l || []).map((x) => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean).map((x) => Object.assign({ fecha: new Date(x.ts - 4 * 3600e3).toISOString().replace("T", " ").slice(0, 16) + " (Caracas)", señal: x.alza ? "COMPRA/dentro" : "VENTA/fuera" }, x)); return enviar(res, 200, { ok: true, total: h.length, historial: h }); } catch (e) { return enviar(res, 503, { ok: false }); } }
     if (u.pathname === "/api/trading/prueba") { try { const d = await TRD.diagnostico(); let sig = null; try { const s = await redis(["GET", "trd:sig"]); if (s) sig = JSON.parse(s); } catch (e) {} return enviar(res, 200, { ok: true, fuentes: d, algunaFunciona: d.some((x) => x.ok), señales: sig, ultimaRevision: TRD_ULT }); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }
     if (u.pathname === "/api/avisos/sub" && req.method === "POST") {
       const b = await leerCuerpo(req);
@@ -2313,10 +2365,13 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/triples") { try { return enviar(res, 200, await tpRespuesta(u.searchParams)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/copas") { try { return enviar(res, 200, await cpRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/futbol") { try { return enviar(res, 200, await futRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
+    if (u.pathname === "/api/modelo") { try { const m = await mlCargar(); return enviar(res, 200, m ? { ok: true, ...m } : { ok: false, motivo: "sin_modelo" }); } catch (e) { return enviar(res, 503, { ok: false }); } }
+    if (u.pathname === "/api/modelo/estado") { const m = await mlCargar().catch(() => null); return enviar(res, 200, { ok: true, corriendo: ML.corriendo, paso: ML.paso, error: ML.error, fecha: m ? m.fecha : null, metricas: m ? m.metricas : null, descartados: m ? m.descartados : null }); }
     if (u.pathname === "/api/historial/estado") return enviar(res, 200, { ok: true, corriendo: HIST.corriendo, hechos: HIST.hechos, faltan: HIST.faltan, errores: HIST.errores, ultimo: HIST.ultimo });
     if (u.pathname === "/admin") return enviar(res, 200, ADMIN_HTML, "text/html; charset=utf-8");
     if (u.pathname.startsWith("/admin/api/")) {
       if (!CLAVE || req.headers["x-clave"] !== CLAVE) return enviar(res, 401, { error: "Clave incorrecta" });
+      if (u.pathname === "/admin/api/modelo-entrenar" && req.method === "POST") { mlReentrenar(true); return enviar(res, 200, { ok: true, mensaje: "Entrenando; mira /api/modelo/estado" }); }
       if (u.pathname === "/admin/api/lista") return enviar(res, 200, await listaCodigos());
       if (u.pathname === "/admin/api/generar" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, { ok: true, codigos: await generarCodigos(b.n, b.dias), dias: DIAS_OK.includes(+b.dias) ? +b.dias : DIAS }); }
       if (u.pathname === "/admin/api/avisar-mensaje" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, await avisarMensaje(b)); }
@@ -2390,6 +2445,7 @@ if (require.main === module) {
   setTimeout(() => trdVigilar().catch(() => {}), 40000); setInterval(() => trdVigilar().catch(() => {}), 10 * 60000);   // 📈 Trading
   setInterval(() => aviGuardar().catch(() => {}), 3 * 60000); process.once("SIGTERM", () => { aviGuardar(true).finally(() => process.exit(0)); });   // ✈️ Aviator
   setInterval(() => { const hh = +horaVE().split(":")[0]; if (hh >= 12 && hh <= 20) tzActualizar().catch(() => {}); }, 15 * 60000);   // 🎟️ Triple Zulia
+  setTimeout(() => mlReentrenar(false).catch(() => {}), 10 * 60000); setInterval(() => mlReentrenar(false).catch(() => {}), 12 * 3600000);   // 🧠 reentrena cada 30 días
   setTimeout(completarHistorial, 60000); setInterval(completarHistorial, 6 * 3600000);
   setTimeout(() => bbCargar().catch(() => {}), 120000); setInterval(() => bbCargar().catch(() => {}), 90 * 60000);
   // limpia de Upstash los juegos viejos de MLB/NHL/NBA (ahora van en archivo): libera espacio para los códigos
