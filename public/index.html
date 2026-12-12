@@ -1229,7 +1229,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612111890";
+const BUILD="202612111900";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -4726,7 +4726,7 @@ body.inapp .chtop{display:none}
       h+=guia(o,D.v,t)+`</div></div>`; }
     if(!dos) h+=`</div></div>`;
     h+=`<div class="avmsg" style="padding:12px 8px 0;font-size:12px">Describe lo que pasó, no predice la siguiente ronda · Solo mayores de 18 · Juega con responsabilidad.</div>`;
-    h+=`<div class="avrc"><b>🔌 Conectar el Recolector</b><ol><li>Descarga y descomprime el zip.</li><li>En Chrome abre <code>chrome://extensions</code>, activa <b>Modo de desarrollador</b> y pulsa <b>Cargar descomprimida</b>.</li><li>Abre la extensión, pega la clave y pulsa <b>Guardar</b>.</li><li>Abre el Aviator en 1win y deja el historial a la vista.</li></ol><div class="avk">Clave: <code id="avClave">25455763..</code><button type="button" id="avCopia">Copiar</button></div><a class="avdl" href="Recolector_Aviator_1.1.zip" download>⬇ Descargar Recolector</a></div>`;
+    h+=`<div class="avrc"><b>🔌 Conectar el Recolector</b><ol><li>Descarga y descomprime el zip.</li><li>En Chrome abre <code>chrome://extensions</code>, activa <b>Modo de desarrollador</b> y pulsa <b>Cargar descomprimida</b>.</li><li>Abre la extensión, pega la clave y pulsa <b>Guardar</b>.</li><li>Abre el Aviator en 1win y deja el historial a la vista.</li></ol><div class="avk">Clave: <code id="avClave">25455763..</code><button type="button" id="avCopia">Copiar</button></div><a class="avdl" href="Recolector_Aviator_1.2.zip" download>⬇ Descargar Recolector</a></div>`;
     w.innerHTML=h; }
   document.addEventListener("click",e=>{ const b=e.target.closest("#avCopia"); if(!b) return; const t=$("avClave").textContent; const ok=()=>{ b.textContent="¡Copiada!"; b.classList.add("ok"); setTimeout(()=>{ b.textContent="Copiar"; b.classList.remove("ok"); },1500); };
     try{ navigator.clipboard.writeText(t).then(ok,()=>{}); }catch(x){ const r=document.createRange(); r.selectNodeContents($("avClave")); const g=getSelection(); g.removeAllRanges(); g.addRange(r); try{ document.execCommand("copy"); ok(); }catch(y){} } });
@@ -4740,7 +4740,9 @@ body.inapp .chtop{display:none}
   btn.addEventListener("click",abrir);
   document.addEventListener("click",e=>{ const t=e.target.closest(".tab"); if(t&&t!==btn&&!e.defaultPrevented) document.body.classList.remove(ON); },true);
   try{ const _b=build; build=function(){ const r=_b.apply(this,arguments); if(document.body.classList.contains(ON)) marcar(); return r; }; }catch(e){}
-  setInterval(()=>{ if(document.body.classList.contains(ON)&&!document.hidden) cargar(); },8000);
+  /* 11-dic: antes cada 8 s; ahora cada 2,5 s mientras la pestaña Aviator está abierta y visible, y al volver a la pantalla se actualiza al instante */
+  setInterval(()=>{ if(document.body.classList.contains(ON)&&!document.hidden) cargar(); },2500);
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&document.body.classList.contains(ON)) cargar(); });
   setInterval(()=>{ const e=$("avHace"); if(e&&document.body.classList.contains(ON)){ const s=hace(); if(s!==null) e.textContent=txtHace(s); } },1000);
   if(location.hash==="#aviator"&&!document.body.classList.contains("demo")) setTimeout(abrir,0);
 })();
