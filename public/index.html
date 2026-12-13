@@ -778,6 +778,9 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 .mlb .rw b.pc{color:#2ef2ff;font-size:13px}
 .mlb .f1{margin-top:9px;font-size:11.5px;color:#9fb3c8}.mlb .f1 b{color:#2dff8a}
 .mlb .f2{margin-top:6px;font-size:10.5px;color:#7d8fa5;line-height:1.35}
+.mlb.hit{border-color:#2dff8acc;background:linear-gradient(180deg,#0c2a1c,#0a1124);box-shadow:0 0 0 1px #2dff8a33}
+.mlb .vd{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:12.5px;line-height:1.4;color:#d7e3f0}.mlb .vd small{display:block;margin-top:3px;font-size:11px;color:#9fb3c8}
+.mlb .vd.ok{background:#2dff8a22;border:1px solid #2dff8a99;color:#eafff3}.mlb .vd.ok b{color:#2dff8a}.mlb .vd.no{background:#ffffff0a;border:1px solid #ffffff14}
 .adia{border:1.5px solid #f5c84255;border-radius:18px;padding:12px 13px;margin-bottom:14px;background:linear-gradient(180deg,#1a1608,#0d0f1a)}
 .adia h4{margin:0;font-size:12.5px;letter-spacing:.3px;color:#f5c842;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .adia h4 small{font-size:10px;color:#9fb3c8;font-weight:600}
@@ -1019,7 +1022,6 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
       </div>
 
       <div class="card" id="statsCard" data-view="cuentas" style="grid-area:stats;align-self:start">
-        <div id="adiaBox"></div>
         <div id="colHoy"></div>
         <h2>📋 Resultados de hoy</h2>
         <div id="hoyRes"></div>
@@ -1264,7 +1266,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612121990";
+const BUILD="202612122010";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -1639,16 +1641,16 @@ function render(){
   try{ const k=hist.length, pk=ANIM_K[l.id]; ANIM_K[l.id]=k; if(pk!=null&&k===pk+1&&last!=null) animNuevo(l,st,last); }catch(e){}
   const pred=$("pred");
   if(last==null){
-    pred.innerHTML='<h2>Jugada según la guía</h2><div class="empty">Todavía no has marcado ningún resultado en '+esc(l.name)+'.</div>';
+    pred.innerHTML=adiaHtml(l,S())+'<h2>Jugada según la guía</h2><div class="empty">Todavía no has marcado ningún resultado en '+esc(l.name)+'.</div>';
   }else if(!P.now.size){
     const vv0=volteo(l,last);
-    pred.innerHTML=`<h2>Jugada según la guía</h2>${vv0?`<div class="volbox"><span><span class="ar">⇄</span> <b>Volteo:</b> ${l.A[vv0][1]} ${vv0} ${esc(l.A[vv0][0])}</span><button class="ccp ccpv" data-n="${last}" data-v="${vv0}">⧉ Copiar</button></div>`:""}${salioHtml(l,st,last)}${aciertoHtml(l,st)}<div class="empty">Tu guía de ${esc(l.name)} no tiene combinaciones para este animal.</div>`;
+    pred.innerHTML=`${adiaHtml(l,S())}<h2>Jugada según la guía</h2>${vv0?`<div class="volbox"><span><span class="ar">⇄</span> <b>Volteo:</b> ${l.A[vv0][1]} ${vv0} ${esc(l.A[vv0][0])}</span><button class="ccp ccpv" data-n="${last}" data-v="${vv0}">⧉ Copiar</button></div>`:""}${salioHtml(l,st,last)}${aciertoHtml(l,st)}<div class="empty">Tu guía de ${esc(l.name)} no tiene combinaciones para este animal.</div>`;
   }else{
     const contSet=new Set(P.cont.map(c=>c[2]));
     YA_TAG=yaHoy(st); YA_TAG.delete(last);
     const arr=orden69([...P.now.entries()].sort((a,b)=>l.order.indexOf(a[0])-l.order.indexOf(b[0])),P);
     const vv=volteo(l,last);
-    pred.innerHTML=`<h2>Jugada según la guía</h2>
+    pred.innerHTML=`${adiaHtml(l,S())}<h2>Jugada según la guía</h2>
       ${vv?`<div class="volbox"><span><span class="ar">⇄</span> <b>Volteo:</b> ${l.A[vv][1]} ${vv} ${esc(l.A[vv][0])}</span><button class="ccp ccpv" data-n="${last}" data-v="${vv}">⧉ Copiar</button></div>`:""}
       ${salioHtml(l,st,last)}${aciertoHtml(l,st)}<div class="from">Para el próximo sorteo la guía marca:</div>
       ${ventanaHtml(st)}
@@ -3687,13 +3689,25 @@ function mlDraw(l,st){ /* probabilidad de cada animal para el próximo sorteo */
   const slot=Math.min(H.length-ini,11), wd=mlWd(td), out=[];
   for(let j=0;j<B.K;j++){ const x=[B.g[j],B.g2[j],B.c36[j],B.c120[j],B.c360[j],B.c1200[j],hoy[j],slot,wd]; out.push({n:M.an[j],p:mlEval(M.p,x)}); }
   out.sort((a,b)=>b.p-a.p); ML_CACHE={}; ML_CACHE[key]=out; return out; }
+var MLV={};
+/* ✅ ¿Acertó el modelo? Para cada sorteo de hoy se recalcula lo que el modelo marcaba justo antes y se compara con lo que salió */
+function mlVeredicto(l,st){ const vacio={html:"",hit:false}; try{
+  const M=window.ML_MODELOS&&ML_MODELOS[l.id]; if(!M||esperaHist(l)==="wait") return vacio; const td=today();
+  const ini=(st.hoy&&st.hoy.fecha===td)?st.hoy.ini:st.hist.length, H=st.hist, n=H.length-ini;
+  const it=(st.dia&&st.dia.fecha===td?st.dia.items:[]).filter(x=>l.A[x.num]); if(n<1||it.length!==n) return vacio;
+  const key=l.id+"|"+td+"|"+n+"|"+H[H.length-1]+"|"+(M.an&&M.an.length); if(MLV[key]) return MLV[key];
+  let ok=0, ult=null; for(let k=0;k<n;k++){ const top=(mlDraw(l,stHasta(l,st,k))||[]).slice(0,8).map(o=>o.n); const sal=H[ini+k]; const pos=top.indexOf(sal); if(pos>=0) ok++; if(k===n-1) ult={sal,pos}; }
+  const a=l.A[ult.sal]||["",""], h=it[n-1].hora, nm=`${a[1]||""} <b>${ult.sal}</b> ${esc(a[0])}`;
+  const html=ult.pos>=0?`<div class="vd ok">✅ <b>ACERTÓ</b> · a las ${fmtH12(h)} salió ${nm} y estaba en el modelo (puesto ${ult.pos+1})<small>Hoy el modelo acertó ${ok} de ${n} sorteo${n===1?"":"s"}</small></div>`
+    :`<div class="vd no">A las ${fmtH12(h)} salió ${nm}: no estaba entre los 8 del modelo<small>Hoy el modelo acertó ${ok} de ${n} sorteo${n===1?"":"s"}</small></div>`;
+  MLV={}; return MLV[key]={html,hit:ult.pos>=0}; }catch(e){ return vacio; } }
 function mlHtml(l,st,last,P){ try{
   const M=window.ML_MODELOS&&ML_MODELOS[l.id]; if(!M||esperaHist(l)==="wait") return ""; const top=(mlDraw(l,st)||[]).slice(0,8); if(top.length<8) return "";
   let sg=[]; try{ sg=senalCalc(l,st,last,P).map(r=>r.n); }catch(e){} const co=top.filter(o=>sg.includes(o.n)).length, mx=top[0].p;
   const rows=top.map((o,i)=>{ const a=l.A[o.n]||["",""], c=sg.includes(o.n); return `<div class="rw${c?" c":""}"><span class="i">${i+1}</span><span class="e">${a[1]||"🐾"}</span><div class="m"><div class="nm"><b>${o.n}</b> ${esc(a[0])}${c?"<i>✓ también en la Señal</i>":""}</div><div class="br"><span style="width:${Math.round(o.p/mx*100)}%"></span></div></div><b class="pc">${(o.p*100).toFixed(1)}%</b></div>`; }).join("");
-  const lo=Math.round(top[7].p*1000)/10, hi=Math.round(top[0].p*1000)/10;
-  return `<div class="mlb"><div class="mh"><h4>🧠 MODELO DE ANÁLISIS</h4><span class="tg">EN PRUEBA</span></div>
-    <p>Los 8 animales con más probabilidad para el próximo sorteo, mirando cuánto llevan sin salir, si ya salieron hoy, su frecuencia reciente, la hora y el día.</p>${rows}
+  const lo=Math.round(top[7].p*1000)/10, hi=Math.round(top[0].p*1000)/10, vd=mlVeredicto(l,st);
+  return `<div class="mlb${vd.hit?" hit":""}"><div class="mh"><h4>🧠 MODELO DE ANÁLISIS</h4><span class="tg">EN PRUEBA</span></div>
+    ${vd.html}<p>Los 8 animales con más probabilidad para el próximo sorteo, mirando cuánto llevan sin salir, si ya salieron hoy, su frecuencia reciente, la hora y el día.</p>${rows}
     <div class="f1">Coinciden con la Señal: <b>${co} de 8</b> · cada uno tiene entre ${lo.toFixed(1)}% y ${hi.toFixed(1)}% (al azar sería 2.6%).</div>
     <div class="f2">En pruebas de 1 año acertó entre el 25% y el 27% de los sorteos con sus 8 animales; al azar sería 21%. No garantiza resultados: juega solo lo que puedas perder.</div></div>`; }catch(e){ return ""; } }
 /* ⭐ Animal del día = el animal con más probabilidad de salir en el día según el modelo; se calcula al empezar el día y queda fijo */
@@ -3706,15 +3720,16 @@ function adiaGet(l,st){ const td=today(); let M={}; try{ M=JSON.parse(localStora
     try{ const r=mlDia(l,stHasta(l,st,0)); if(r&&r.length) M[k]=r[0].n; }catch(e){} }
   try{ localStorage.setItem("bot-adia2",JSON.stringify(M)); }catch(e){}
   return {n:M[k]||null,it}; }
-function renderADia(){ const box=$("adiaBox"); if(!box) return; const l=L(), st=S();
-  const o=adiaGet(l,st); if(!o.n){ box.innerHTML=""; return; }
+function renderADia(){ const box=$("adiaBox"); if(box) box.innerHTML=adiaHtml(L(),S()); }
+function adiaHtml(l,st){ try{
+  const o=adiaGet(l,st); if(!o.n) return "";
   const n=o.n, a=l.A[n], sal=o.it.filter(x=>x.num===n), quedan=Math.max(0,12-o.it.length);
   const dias=["dom","lun","mar","mié","jue","vie","sáb"], d=new Date(), fh=dias[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
   const est=sal.length?`<div class="st ok">✅ Salió a las ${fmtH12(sal[0].hora)}${sal.length>1?" · "+sal.length+" veces":""}</div>`
     :(quedan?`<div class="st w">⏳ Todavía no ha salido hoy · quedan ${quedan} sorteo${quedan===1?"":"s"}</div>`:`<div class="st no">Hoy no salió</div>`);
-  box.innerHTML=`<div class="adia${sal.length?" hit":""}"><h4><span>⭐ ANIMAL DEL DÍA · ${esc(l.name)}</span><small>hoy ${fh}</small></h4>
+  return `<div class="adia${sal.length?" hit":""}"><h4><span>⭐ ANIMAL DEL DÍA · ${esc(l.name)}</span><small>hoy ${fh}</small></h4>
     <div class="r"><div class="e">${a[1]||"🐾"}</div><div><div class="n"><b>${n}</b> ${esc(a[0])}</div><div class="s">El que el modelo ve con más chance de salir hoy</div></div></div>${est}
-    <div class="f">En pruebas de 3 años salió en el 36% de los días; un animal cualquiera sale en el 29%. No garantiza resultados.</div></div>`; }
+    <div class="f">En pruebas de 3 años salió en el 36% de los días. No garantiza resultados.</div></div>`; }catch(e){ return ""; } }
 var HOYOPEN={}, CALC={sel:[]};
 try{ const c=JSON.parse(localStorage.getItem("bot-calc")||"{}"); ["cMonto","cPaga","cTMonto","cTPaga"].forEach(k=>{ if(c[k]!=null&&$(k)) $(k).value=c[k]; }); }catch(e){}
 function renderCalc(){
