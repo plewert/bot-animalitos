@@ -856,7 +856,7 @@ async function completarHistorial() {
 }
 const HISTCACHE = new Map();
 // 🧠 Modelo de análisis que se reentrena solo (Activo, Granjita, Inter). Entrena en un hilo aparte (worker) con el historial guardado.
-const ML_LOTS = ["activo", "granjita", "inter"], ML_CADA_DIAS = 30, ML_KEY = "ml:modelos";
+const ML_LOTS = ["activo", "granjita", "inter", "guacharo", "selva", "chaima", "monje", "ruleta"], ML_CADA_DIAS = 30, ML_KEY = "ml:modelos";
 const ML = { corriendo: false, ultimo: null, error: "", paso: "", cache: null };
 function mlEntrenarEnHilo(dias, holdout) {
   return new Promise((ok, mal) => {
@@ -875,23 +875,27 @@ async function mlCargar() {
 async function mlReentrenar(forzar) {
   if (!R_URL || !R_TOK || ML.corriendo) return;
   const act = await mlCargar();
-  if (!forzar && act && Date.now() - act.t < ML_CADA_DIAS * 86400000) return;
+  const vencido = !act || Date.now() - act.t >= ML_CADA_DIAS * 86400000, faltan = ML_LOTS.filter((l) => !act || !act.modelos[l]);
+  if (!forzar && !vencido && !faltan.length) return;
+  const lotes = forzar || vencido ? ML_LOTS : faltan;   // si solo faltan loterías nuevas, se entrenan solo esas
   ML.corriendo = true; ML.error = "";
   try {
-    const nuevo = { t: Date.now(), fecha: hoyVE(), modelos: {}, metricas: {}, descartados: {} };
-    for (const lot of ML_LOTS) {
-      ML.paso = lot + ": leyendo historial";
-      const h = await historial(lot, HIST_MAX); h.dias = (h.dias || []).filter(([f]) => f < hoyVE());
-      if (!h.dias || h.dias.length < 700) { ML.error = lot + ": historial insuficiente"; continue; }
-      ML.paso = lot + ": probando con el último año";
-      const v = await mlEntrenarEnHilo(h.dias, 365), m = v.metricas;
-      // solo se publica si en la prueba del último año le gana al azar por buen margen
-      const bueno = m && m.top8 >= m.azar8 + 2 && m.dia1 >= m.azarDia + 2;
-      nuevo.metricas[lot] = m;
-      if (!bueno) { nuevo.descartados[lot] = true; if (act && act.modelos[lot]) { nuevo.modelos[lot] = act.modelos[lot]; nuevo.metricas[lot] = act.metricas[lot]; } continue; }
-      ML.paso = lot + ": entrenando con todo el historial";
-      const f = await mlEntrenarEnHilo(h.dias, 0);
-      nuevo.modelos[lot] = { an: f.an, p: f.p, d: f.d, dias: f.dias, hasta: h.hasta };
+    const nuevo = { t: vencido || forzar || !act ? Date.now() : act.t, fecha: vencido || forzar || !act ? hoyVE() : act.fecha, modelos: Object.assign({}, act ? act.modelos : {}), metricas: Object.assign({}, act ? act.metricas : {}), descartados: {} };
+    for (const lot of lotes) {
+      try {
+        ML.paso = lot + ": leyendo historial";
+        const h = await historial(lot, HIST_MAX); h.dias = (h.dias || []).filter(([f]) => f < hoyVE());
+        if (!h.dias || h.dias.length < 400) { ML.error = lot + ": historial insuficiente (" + (h.dias ? h.dias.length : 0) + " días)"; continue; }
+        ML.paso = lot + ": probando con el último tramo";
+        const v = await mlEntrenarEnHilo(h.dias, h.dias.length >= 900 ? 365 : 120), m = v.metricas;
+        // solo se publica si en la prueba le gana al azar y a "elegir los más frecuentes" por buen margen
+        const bueno = m && m.top >= Math.max(m.azar, m.frec) + 2 && m.dia1 >= m.azarDia + 2;
+        if (!bueno) { nuevo.descartados[lot] = m; continue; }
+        nuevo.metricas[lot] = m;
+        ML.paso = lot + ": entrenando con todo el historial";
+        const f = await mlEntrenarEnHilo(h.dias, 0);
+        nuevo.modelos[lot] = { an: f.an, p: f.p, d: f.d, dias: f.dias, hasta: h.hasta };
+      } catch (e) { ML.error = lot + ": " + String(e.message || e); }
     }
     if (Object.keys(nuevo.modelos).length) { await redis(["SET", ML_KEY, JSON.stringify(nuevo)]); ML.cache = nuevo; ML.ultimo = nuevo.fecha; }
   } catch (e) { ML.error = String(e.message || e); }
