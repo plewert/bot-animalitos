@@ -2304,8 +2304,8 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/aviator" && req.method === "GET") {
       await aviCargar();
       const n = Math.min(300, Math.max(18, parseInt(u.searchParams.get("n"), 10) || 60));
-      const ini = Math.max(AVI.c.length ? AVI.c[AVI.c.length - 1] : 0, AVI.v.length - n);
-      return enviar(res, 200, { ok: true, v: AVI.v.slice(ini), ult: AVI.ult, ahora: Date.now(), total: AVI.v.length });
+      const ini = Math.max(0, AVI.v.length - n), corte = AVI.v.length - (AVI.c.length ? AVI.c[AVI.c.length - 1] : 0);   // corte = rondas seguidas desde el último hueco de lectura
+      return enviar(res, 200, { ok: true, v: AVI.v.slice(ini), ult: AVI.ult, ahora: Date.now(), total: AVI.v.length, corte });
     }
     if (u.pathname === "/api/aviator/ingresar" && req.method === "POST") {
       if (!AVI_CLAVE) return enviar(res, 503, { ok: false, motivo: "sin_clave" });
