@@ -1266,7 +1266,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612122010";
+const BUILD="202612132000";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -4830,6 +4830,7 @@ body.inapp .chtop{display:none}
     else if(D.v.length<N) h+=`<div class="avmsg">Esperando rondas… (${D.v.length} de ${N})<br><small>Aparecen cuando la extensión está leyendo el juego en 1win.</small></div>`;
     else {
       const v=D.v, M=Math.min(v.length,40), wm=v.slice(-M), PP=camino(wm), w18=PP.slice(-N), o=niv(w18), t=tend(w18), ult=v.slice(-8).reverse();
+      if(D.corte!=null&&D.corte<M) h+=`<div class="avmsg" style="padding:6px 8px;font-size:11.5px;color:#ffd23f">⚠️ Hubo un corte de lectura hace ${D.corte} ronda${D.corte===1?"":"s"}: las anteriores a ese punto pueden no ser seguidas.</div>`;
       h+=`<div class="avch">${ult.map((x,i)=>`<div class="${x>=5?"avx5":x>=2?"avx2":""}${i===0?" avux":""}">${f2(x)}x</div>`).join("")}</div>`;
       h+=`<div class="avgf"><div class="tt">Camino de las últimas ${M} rondas · sube con x2 o más, baja con x1 a x1,9</div><div class="avlg"><span style="--c:#78c8ff">promedio 5</span><span style="--c:#ffd23f">promedio 10</span></div>${grafica(PP,wm,o,N)}<details class="avrg" data-k="rg"${_op("rg",wide())?" open":""}><summary>Ver rondas por rango · últimas ${M}</summary>${barras(wm)}</details><div class="pie">Cada ronda de x2 o más sube 1 escalón y cada una de x1 a x1,9 baja 1; las grandes no estiran el gráfico. <span style="color:#ff3df2">●</span> más de x5 · <span style="color:#2dff8a">●</span> x2 a x5 · <span style="color:#ffb066">●</span> x1,5 a x1,9 · <span style="color:#ff6b6b">●</span> x1 a x1,4. Soporte y resistencia: últimas ${N} rondas.</div></div>`;
       const dir=o.up>=2&&o.up>=o.dn?o.up+" toques hacia arriba":o.dn>=2?o.dn+" toques hacia abajo":"";
