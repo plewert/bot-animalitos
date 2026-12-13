@@ -1274,7 +1274,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612132080";
+const BUILD="202612132090";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -2891,7 +2891,7 @@ function triFalta1(l,st){ try{
   const m=new Map(); triHoy().forEach(o=>{ if(o.win) return; const f=o.ok.filter(v=>!v).length; if(f===1){ const n=o.t[o.ok.indexOf(false)]; m.set(n,(m.get(n)||0)+1); } });
   TRI_C.k=key; TRI_C.v=m; return m; }catch(e){ return null; } }
 /* 📡 Señal del 16-nov-2026: Guía +2 (por vez), Volteo +2, Veneno⇄felinos +2, Salidores (+3 los 3 primeros, +2 el resto de los 10), Aciertos anteriores (+1 por vez, tope 3), Jaula −3. Misma cantidad de animales que antes (8 / 10 / 16). */
-var SG_GUIA=0;
+var SG_GUIA=0; /* 13-dic-2026: felinos y veneno ya no suman a la Señal (probado 3 años: da lo mismo). Para volver: SG_VF=2 */ var SG_VF=0;
 function senalV16(l,st,last,P){
   const off=sgOff(), on=k=>!off.includes(k), H=st.hist||[], sn=100, h=H.slice(-sn), cnt={}; h.forEach(k=>cnt[k]=(cnt[k]||0)+1);
   /* 12-dic: en Activo, Granjita, Inter y Ruleta Activa, el que ya salió hoy pierde puntos (3 por cada vez, máx. 2 veces) para dar paso a los que todavía no han salido. Solo cuenta los resultados de la propia lotería (hist), no st.dia: el chequeo ✅ recalcula "la Señal de antes del sorteo" y st.dia ya trae al que salió */
@@ -2902,7 +2902,7 @@ function senalV16(l,st,last,P){
     const c=(P&&P.now&&P.now.get(n))||0, v=P&&P.vadd&&P.vadd.has(n);
     /* 13-dic-2026: la guía ya no suma a la Señal (probado 3 años: 0, 2 o 4 puntos dan lo mismo). Se sigue viendo en su cuadro. Para volver: SG_GUIA=2 */ if(on("guia")&&c&&!v&&SG_GUIA){ const p=SG_GUIA*c; f.push(["📖 Guía"+(c>1?" (×"+c+")":""),p]); sc+=p; }
     if(on("vol")&&v){ f.push(["⇄ Volteo de "+P.vadd.get(n),2]); sc+=2; }
-    if(on("vf")) vf.forEach(g=>{ if(g.nums.includes(n)){ f.push([g.tit+" ("+g.sub+")",2]); sc+=2; } });
+    if(on("vf")) vf.forEach(g=>{ if(g.nums.includes(n)&&SG_VF){ f.push([g.tit+" ("+g.sub+")",SG_VF]); sc+=SG_VF; } });
     const r=top.indexOf(n); if(on("sal")&&r>=0){ const p=r<3?3:2; f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
     if(on("ac")&&ac[n]){ const p=Math.min(ac[n],3); f.push(["✓ Acertó "+ac[n]+(ac[n]===1?" vez":" veces")+" tras el "+last,p]); sc+=p; }
     const lv=jLevel(st,n); if(on("jaula")&&lv){ f.push(["🔒 "+(lv===2?"Jaula fuerte":"Jaula")+" "+daysSince(st.last[n])+"d",-3]); sc-=3; }
