@@ -1274,7 +1274,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612132120";
+const BUILD="202612132130";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -2872,7 +2872,7 @@ function otroPen(l,st){ return null; /* 6-dic: hermanas quitado a pedido */ try{
 /* 3-dic-2026: como de 10 a 12: la Guía no suma en Activo, Granjita, Inter y Ruleta (se ve en su cuadro); en las demás +2 */ function GUIA_PT(l){ const T={activo:0,granjita:0,inter:0,ruleta:0}; return l&&T[l.id]!=null?T[l.id]:2; }   /* dentro de la función: se puede usar desde el arranque */
 /* 📡 11-dic-2026: Señal del 16 de noviembre (sus 6 datos, con la misma cantidad de animales de hoy). Para volver a la de antes: SENAL_V16=false */
 /* (SENAL_V16 se declara al principio de la página, antes de todo) */
-function SG_N(l){ return l&&(l.id==="guacharo"||l.id==="monje")?16:l&&l.id==="selva"?16:l&&l.id==="chaima"?10:8; }   /* 13-dic: Activo, Granjita, Inter y Ruleta Activa pasan de 8 a 5 animales en la Señal */
+/* 13-dic-2026: 5 animales en Activo, Granjita, Inter y Ruleta; 8 en Guácharo, Chaima, Selva Plus y Monje */ function SG_N(l){ return l&&(l.id==="guacharo"||l.id==="monje"||l.id==="selva"||l.id==="chaima")?8:5; }   /* 13-dic: Activo, Granjita, Inter y Ruleta Activa pasan de 8 a 5 animales en la Señal */
 /* 🔗 2-dic-2026: parejas de 8 años (tabla del servidor /api/parejas). En Activo y Granjita se resta −2 al animal que casi nunca
    sale después del último (menos del 70% de lo normal). Probado 8 años: Granjita +86, Activo +11. En Inter se quitó "✓ Salió… tras el"
    (probado: +93). Todo dentro de funciones para poder usarse desde el arranque. Para volver atrás: PAR_LOTS vacío y quitar l.id!=="inter". */
