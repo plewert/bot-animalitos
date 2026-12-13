@@ -2260,15 +2260,15 @@ async function bbRespuesta(grupo) {
 
 // ✈️ Aviator (1win): la extensión de Chrome manda las rondas que lee en pantalla y el panel las muestra. Variable en Render: AVIATOR_CLAVE
 const AVI_CLAVE = process.env.AVIATOR_CLAVE || "", AVI_MAX = 10000, AVI_SOLAPE = 6;
-const AVI = { v: [], c: [], ult: 0, cargado: false, sucio: false };
+const AVI = { v: [], c: [], s: 0, ult: 0, cargado: false, sucio: false };   // s = donde empieza la sesión actual (desde que se entró a jugar en 1win)
 async function aviCargar() {
   if (AVI.cargado) return;
   try { const s = await redis(["GET", "avi:r"]); AVI.cargado = true;
-    if (s && !AVI.v.length) { const j = JSON.parse(s); AVI.v = (j.v || []).map(Number).filter((x) => x >= 1); AVI.c = (j.c || []).map(Number); AVI.ult = +j.ult || 0; } } catch (e) {}
+    if (s && !AVI.v.length) { const j = JSON.parse(s); AVI.v = (j.v || []).map(Number).filter((x) => x >= 1); AVI.c = (j.c || []).map(Number); AVI.s = Math.max(0, +j.s || 0); AVI.ult = +j.ult || 0; } } catch (e) {}
 }
 function aviFusionar(snap) {   // snap = rondas leídas en pantalla, la más reciente primero
   snap = (Array.isArray(snap) ? snap : []).slice(0, 60).map(Number).filter((x) => x >= 1 && x <= 1e6).map((x) => Math.round(x * 100) / 100);
-  if (snap.length < 8) return { nuevas: 0 };
+  if (snap.length < 8) return { nuevas: 0, n: 0 };
   const L = AVI.v;   // en orden: la última es la más reciente
   let nuevas = snap.slice(), hueco = false;
   if (L.length) {
@@ -2280,17 +2280,17 @@ function aviFusionar(snap) {   // snap = rondas leídas en pantalla, la más rec
       if (ok) { nuevas = snap.slice(0, s); hueco = false; break; }
     }
   }
-  if (!nuevas.length) return { nuevas: 0 };
+  if (!nuevas.length) return { nuevas: 0, n: snap.length };
   if (hueco && L.length) { AVI.c.push(L.length); if (AVI.c.length > 100) AVI.c.shift(); }
   for (let i = nuevas.length - 1; i >= 0; i--) L.push(nuevas[i]);
-  if (L.length > AVI_MAX) { const q = L.length - AVI_MAX; L.splice(0, q); AVI.c = AVI.c.map((i) => i - q).filter((i) => i > 0); }
+  if (L.length > AVI_MAX) { const q = L.length - AVI_MAX; L.splice(0, q); AVI.c = AVI.c.map((i) => i - q).filter((i) => i > 0); AVI.s = Math.max(0, AVI.s - q); }
   AVI.ult = Date.now(); AVI.sucio = true;
-  return { nuevas: nuevas.length, hueco };
+  return { nuevas: nuevas.length, hueco, n: snap.length };
 }
 async function aviGuardar(forzar) {
   if (!AVI.sucio && !forzar) return;
   AVI.sucio = false;
-  try { await redis(["SET", "avi:r", JSON.stringify({ v: AVI.v, c: AVI.c, ult: AVI.ult })]); } catch (e) { AVI.sucio = true; }
+  try { await redis(["SET", "avi:r", JSON.stringify({ v: AVI.v, c: AVI.c, s: AVI.s, ult: AVI.ult })]); } catch (e) { AVI.sucio = true; }
 }
 
 const server = http.createServer(async (req, res) => {
@@ -2304,15 +2304,17 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/aviator" && req.method === "GET") {
       await aviCargar();
       const n = Math.min(300, Math.max(18, parseInt(u.searchParams.get("n"), 10) || 60));
-      const ini = Math.max(0, AVI.v.length - n), corte = AVI.v.length - (AVI.c.length ? AVI.c[AVI.c.length - 1] : 0);   // corte = rondas seguidas desde el último hueco de lectura
-      return enviar(res, 200, { ok: true, v: AVI.v.slice(ini), ult: AVI.ult, ahora: Date.now(), total: AVI.v.length, corte });
+      const ini = Math.max(AVI.s, AVI.v.length - n), corte = AVI.v.length - Math.max(AVI.s, AVI.c.length ? AVI.c[AVI.c.length - 1] : 0);   // solo se muestra desde que se entró a jugar; corte = rondas seguidas desde el último hueco de lectura
+      return enviar(res, 200, { ok: true, v: AVI.v.slice(ini), ult: AVI.ult, ahora: Date.now(), total: AVI.v.length, corte, sesion: AVI.v.length - AVI.s });
     }
     if (u.pathname === "/api/aviator/ingresar" && req.method === "POST") {
       if (!AVI_CLAVE) return enviar(res, 503, { ok: false, motivo: "sin_clave" });
       const a = Buffer.from(String(req.headers["x-clave"] || "")), b = Buffer.from(AVI_CLAVE);
       if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return enviar(res, 401, { ok: false, motivo: "clave" });
       const cuerpo = await leerCuerpo(req); await aviCargar();
-      return enviar(res, 200, { ok: true, ...aviFusionar(cuerpo.snap), total: AVI.v.length });
+      const r = aviFusionar(cuerpo.snap);
+      if (cuerpo.nuevo === true && r.n >= 8) { AVI.s = Math.max(0, AVI.v.length - r.n); AVI.sucio = true; }   // la extensión avisa que se acaba de entrar al juego: el conteo del panel empieza aquí
+      return enviar(res, 200, { ok: true, ...r, total: AVI.v.length, sesion: AVI.v.length - AVI.s });
     }
     if (u.pathname === "/api/salud") {   // revisión rápida: ¿responde Upstash (donde están los códigos)?
       const t0 = Date.now(); try { const r = await redis(["PING"]); return enviar(res, 200, { ok: true, upstash: r, ms: Date.now() - t0 }); }
