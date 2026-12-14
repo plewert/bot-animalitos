@@ -384,7 +384,7 @@
   .hoylist .hr:last-child{border-bottom:0}
   .hoylist .hr b{color:var(--muted);font-weight:600;min-width:84px;flex:none;white-space:nowrap}
   .hoylist .hr.nv{color:var(--grn)}
-  .sgdm{margin-left:auto;font-style:normal;font-weight:700;white-space:nowrap;font-size:14px}.sgdm.ok{color:#2dff8a}.sgdm.no{color:#ff6b7a;opacity:.85}.sgdm.wt{color:var(--muted);font-weight:400;font-size:12px}
+  .sgdm{margin-left:auto;font-style:normal;font-weight:700;white-space:nowrap;font-size:14px}.sgdm.ok{color:#2dff8a}.sgdm.ok2{color:#2dff8a;opacity:.7;font-size:13px}.sgdm.no{color:#ff6b7a;opacity:.85}.sgdm.wt{color:var(--muted);font-weight:400;font-size:12px}
   .sgdc:empty{display:none}.sgdc{border:1.5px solid rgba(45,255,138,.55);border-radius:14px;padding:10px 12px;margin:6px 0 10px;background:rgba(45,255,138,.07);max-width:520px}
   .sgdc .t{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.sgdc .n{display:flex;align-items:baseline;gap:8px;margin-top:2px}.sgdc .n b{font-size:30px;color:#2dff8a}.sgdc .n span{font-size:14px;color:#c9d6ee}
   .sgdc .bar{display:flex;gap:3px;margin-top:7px}.sgdc .bar i{flex:1;height:9px;border-radius:3px;background:#2a3550}.sgdc .bar i.ok{background:#2dff8a}.sgdc .bar i.ok2{background:#2dff8a;opacity:.45;box-shadow:inset 0 0 0 1px #2dff8a}.sgdc .bar i.no{background:#ff6b7a}
@@ -1279,7 +1279,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612141015";
+const BUILD="202612141040";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -3656,29 +3656,29 @@ function sgdCalc(l,k){ const prev=ST.cur; try{ ST.cur=l.id; const st=S(); if(esp
     window.__STV=v; try{ const P=predict(GD(),x,H[H.length-2]); const sg=senalCalc0(l,v,x,P).map(r=>r.n);
       /* 14-dic (b550): también guarda quiénes estaban en el Pronóstico y con ⭐⭐ o más, para los contadores de hoy */
       let px=null, ex=null; try{ px=pronCalc0(l,v,x,P).R.map(r=>r.n); }catch(e){} try{ const arr=orden69([...P.now.entries()].sort((a,b)=>l.order.indexOf(a[0])-l.order.indexOf(b[0])),P); ex=rankRows(l,v,x,arr,P).filter(r=>!r.lv&&r.st3>=2).map(r=>r.n); }catch(e){}
-      window.__SGX={p:px,e:ex}; return sg; } finally{ window.__STV=null; }
+      window.__SGX={p:px,e:ex,g:[...P.now.keys()]}; return sg; } finally{ window.__STV=null; }
   }catch(e){ return null; } finally{ ST.cur=prev; } }
 function sgdPide(id,k){ const key=id+"|"+SGD.td+"|"+k; if(SGD.q.includes(key)||(SGD.fail[key]&&Date.now()-SGD.fail[key]<120000)) return;
   SGD.q.push(key); if(!SGD.run){ SGD.run=true; setTimeout(sgdPump,80); } }
 function sgdPideX(id,k){ const key=id+"|"+SGD.td+"|"+k+"|x"; if(SGD.q.includes(key)||(SGD.fail[key]&&Date.now()-SGD.fail[key]<120000)) return; SGD.fail[key]=Date.now(); SGD.q.push(key); if(!SGD.run){ SGD.run=true; setTimeout(sgdPump,80); } }
 function sgdPump(){ const key=SGD.q.shift(); if(!key){ SGD.run=false; sgdPaint(); return; }
   try{ const [id,td,k,xx]=key.split("|"), l=LOTS.find(x=>x.id===id), M=sgdMem();
-    if(xx==="x"){ const kk=id+"|"+td+"|"+k, o=M[kk]; if(l&&td===SGD.td&&o&&o.p===undefined){ window.__SGX=null; sgdCalc(l,+k); const X=window.__SGX||{}; o.p=X.p||null; o.e=X.e||null; sgdSave(); } }
-    else if(l&&td===SGD.td&&!M[key]){ window.__SGX=null; const s=sgdCalc(l,+k); if(s&&s.length){ const X=window.__SGX||{}; M[key]={s,c:1,p:X.p||null,e:X.e||null}; sgdSave(); } else SGD.fail[key]=Date.now(); } }catch(e){}
+    if(xx==="x"){ const kk=id+"|"+td+"|"+k, o=M[kk]; if(l&&td===SGD.td&&o&&o.g===undefined){ window.__SGX=null; sgdCalc(l,+k); const X=window.__SGX||{}; o.p=X.p||null; o.e=X.e||null; o.g=X.g||null; sgdSave(); } }
+    else if(l&&td===SGD.td&&!M[key]){ window.__SGX=null; const s=sgdCalc(l,+k); if(s&&s.length){ const X=window.__SGX||{}; M[key]={s,c:1,p:X.p||null,e:X.e||null,g:X.g||null}; sgdSave(); } else SGD.fail[key]=Date.now(); } }catch(e){}
   setTimeout(sgdPump,60); }
 function sgdGet(l){ const st=ST.lots[l.id], it=sgdItems(l,st); if(!it.length) return null;
   const M=sgdMem(), ok=sgdNHoy(st)===it.length;
-  const rows=it.map((x,k)=>{ const o=M[l.id+"|"+SGD.td+"|"+k]; if(!o){ if(ok) sgdPide(l.id,k); return null; } if(o.p===undefined&&ok) sgdPideX(l.id,k); const i=o.s.indexOf(x.num); return {hit:i>=0,pos:i+1,ph:o.p?o.p.includes(x.num):null,eh:o.e?o.e.includes(x.num):null}; });
-  const d=rows.filter(Boolean), dp=d.filter(r=>r.ph!==null), de=d.filter(r=>r.eh!==null); return {rows,hits:d.filter(r=>r.hit).length,tot:d.length,n:rows.length,ph:dp.filter(r=>r.ph).length,pt:dp.length,eh:de.filter(r=>r.eh).length,et:de.length}; }
-function sgdMark(l,k){ const a=sgdGet(l), r=a&&a.rows[k]; if(!r) return ["wt","…"]; return r.hit?["ok","✓ #"+r.pos]:["no","✗"]; }
+  const rows=it.map((x,k)=>{ const o=M[l.id+"|"+SGD.td+"|"+k]; if(!o){ if(ok) sgdPide(l.id,k); return null; } if(o.g===undefined&&ok) sgdPideX(l.id,k); const i=o.s.indexOf(x.num); return {hit:i>=0,pos:i+1,ph:o.p?o.p.includes(x.num):null,eh:o.e?o.e.includes(x.num):null,gh:o.g?o.g.includes(x.num):null}; });
+  const d=rows.filter(Boolean), dp=d.filter(r=>r.ph!==null), de=d.filter(r=>r.eh!==null), dg=d.filter(r=>r.gh!==null); return {gh:dg.filter(r=>r.gh).length,gt:dg.length,rows,hits:d.filter(r=>r.hit).length,tot:d.length,n:rows.length,ph:dp.filter(r=>r.ph).length,pt:dp.length,eh:de.filter(r=>r.eh).length,et:de.length}; }
+function sgdMark(l,k){ const a=sgdGet(l), r=a&&a.rows[k]; if(!r) return ["wt","…"]; if(r.hit) return ["ok","✓ #"+r.pos]; if(r.gh||r.ph||r.eh) return ["ok2","✓ "+(r.gh?"📖":"")+(r.ph?"🎯":"")+(r.eh?"⭐":"")]; return ["no","✗"]; }
 function sgdMarkHtml(l,k){ const [c,t]=sgdMark(l,k); return `<i class="sgdm ${c}" data-l="${l.id}" data-k="${k}">${t}</i>`; }
 function sgdCardIn(){ const l=L(), a=sgdGet(l); if(!a||!a.tot) return "";
   const pc=Math.round(a.hits/a.tot*100), fal=a.n-a.tot;
   const ot=LOTS.filter(o=>o.id!==l.id).map(o=>[o,sgdGet(o)]).filter(([o,b])=>b&&b.tot);
   return `<div class="t"><span>📡 Señal de hoy · ${esc(l.name)}</span></div>
     <div class="n"><b>${a.hits} de ${a.tot}</b><span>aciertos · ${pc}%${fal?" · calculando "+fal:""}</span></div>
-    <div class="bar">${a.rows.map(r=>`<i class="${r?(r.hit?"ok":(r.ph||r.eh)?"ok2":"no"):""}"></i>`).join("")}</div>${a.rows.some(r=>r&&!r.hit&&(r.ph||r.eh))?'<div class="ch"><span>🟩 verde claro = no estaba en la Señal pero sí en el Pronóstico o con ⭐⭐</span></div>':""}
-    ${(a.pt||a.et)?`<div class="ch">${a.pt?`<span>🎯 Pronóstico ${a.ph} de ${a.pt}</span>`:""}${a.et?`<span>⭐ Estrellas (⭐⭐ o más) ${a.eh} de ${a.et}</span>`:""}</div>`:""}
+    <div class="bar">${a.rows.map(r=>`<i class="${r?(r.hit?"ok":(r.ph||r.eh||r.gh)?"ok2":"no"):""}"></i>`).join("")}</div>${a.rows.some(r=>r&&!r.hit&&(r.ph||r.eh||r.gh))?'<div class="ch"><span>🟩 verde claro = no estaba en la Señal pero sí en la 📖 guía, el 🎯 Pronóstico o con ⭐⭐</span></div>':""}
+    ${(a.pt||a.et||a.gt)?`<div class="ch">${a.gt?`<span>📖 Guía ${a.gh} de ${a.gt}</span>`:""}${a.pt?`<span>🎯 Pronóstico ${a.ph} de ${a.pt}</span>`:""}${a.et?`<span>⭐ Estrellas (⭐⭐ o más) ${a.eh} de ${a.et}</span>`:""}</div>`:""}
     ${ot.length?`<div class="ch">${ot.map(([o,b])=>`<span>${esc(o.name)} ${b.hits} de ${b.tot}</span>`).join("")}</div>`:""}`; }
 function sgdCard(){ return `<div class="sgdc">${sgdCardIn()}</div>`; }
 function sgdPaint(){ try{ document.querySelectorAll(".sgdc").forEach(e=>e.innerHTML=sgdCardIn());
