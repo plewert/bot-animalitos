@@ -1279,7 +1279,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612140015";
+const BUILD="202612140945";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -1287,7 +1287,7 @@ var CRU_W=4, PAR_W=4;
 /* 9-dic-2026 noche: colores y terminal (probado 2 años, 26.223 sorteos: +5 sobre la de la tarde, casi nada). Para quitarlo: XF_ON=false */
 /* 10-dic-2026: ciclo a la mitad de lo que era (×0,5 del sencillo). Probado 2 años: 27,30% -> 27,99%. Para volver: CIC_X=1 */
 /* 13-dic (b490): ⭐ favoritos del modelo en la Señal: los primeros del 🧠 Modelo de análisis suman +1 (Activo, Granjita e Inter: top 5). Probado fuera de muestra (último año): 17,53 % contra 17,10 % sin favoritos. Para quitarlo: ML_FAV=[] */
-var ML_FAV={activo:[1,1,1,1,1],granjita:[1,1,1,1,1],inter:[1,1,1,1,1],guacharo:[1,1,1,1,1,1,1,1],chaima:[1,1,1,1,1,1,1,1],ruleta:[1,1,1,1,1]}, SELVA_ML=true; /* 13-dic (b500): favoritos en Guácharo y Chaima (top 8 +1: Guácharo 13,5 % vs 12,8 %; Chaima 22,0 % vs 17,7 % en prueba corta) y Selva Plus con los 8 del modelo (23,2 % vs 21,7 %). Para quitar: ML_FAV={} y SELVA_ML=false */
+var ML_FAV={activo:[1,1,1,1,1],granjita:[1,1,1,1,1],inter:[1,1,1,1,1],guacharo:[1,1,1,1,1,1,1,1],chaima:[1,1,1,1,1,1,1,1],ruleta:[1,1,1,1,1]}, SELVA_ML=false; /* 13-dic (b500): favoritos en Guácharo y Chaima (top 8 +1: Guácharo 13,5 % vs 12,8 %; Chaima 22,0 % vs 17,7 % en prueba corta) y Selva Plus con los 8 del modelo (23,2 % vs 21,7 %). Para quitar: ML_FAV={} y SELVA_ML=false */
 var CIC_X=0.25; /* 13-dic: ciclo a ×0,5 como en la versión 10-dic (27,99 %) */
 /* 10-dic-2026: +1 al animal al que le falta 1 para completar una tripleta de hoy (ya salieron 2 de 3). Probado 2 años: +20 aciertos (poco). Para quitarlo: TRI_W=0 */
 var TRI_W=0, TRI_C={k:null,v:null};
@@ -2877,7 +2877,7 @@ function otroPen(l,st){ return null; /* 6-dic: hermanas quitado a pedido */ try{
 /* 1-dic-2026: Señal equilibrada por cantidad de animales (probado 3 años): 38 animales→8, Chaima 57→10, Guácharo 77→16, Selva 101→16 */
 /* 2-dic-2026: la Guía ya no suma puntos en la Señal de Activo, Granjita e Inter (probado 3 años: Granjita +42, Activo +13, Inter +5).
    La Guía se ve aparte en el cuadro "📖 De la Guía". Para volver a como estaba: poner 2 en esas tres. */
-/* 3-dic-2026: como de 10 a 12: la Guía no suma en Activo, Granjita, Inter y Ruleta (se ve en su cuadro); en las demás +2 */ function GUIA_PT(l){ const T={activo:0,granjita:0,inter:0,ruleta:0}; return l&&T[l.id]!=null?T[l.id]:2; }   /* dentro de la función: se puede usar desde el arranque */
+/* 3-dic-2026: como de 10 a 12: la Guía no suma en Activo, Granjita, Inter y Ruleta (se ve en su cuadro); en las demás +2 */ function GUIA_PT(l){ return 3; } /* 14-dic (b550): la guía vuelve a sumar +3 por fila en todas las loterías. Para quitarla en Activo/Granjita/Inter/Ruleta: devolver 0 ahí */   /* dentro de la función: se puede usar desde el arranque */
 /* 📡 11-dic-2026: Señal del 16 de noviembre (sus 6 datos, con la misma cantidad de animales de hoy). Para volver a la de antes: SENAL_V16=false */
 /* (SENAL_V16 se declara al principio de la página, antes de todo) */
 /* 13-dic-2026: 5 animales en Activo, Granjita, Inter y Ruleta; 8 en Guácharo, Chaima, Selva Plus y Monje */ function SG_N(l){ return l&&(l.id==="guacharo"||l.id==="monje"||l.id==="selva"||l.id==="chaima")?8:7; } /* 13-dic (b520): 7 animales en Activo, Granjita, Inter y Ruleta (antes 5). Para volver: cambiar el 7 por 5 */   /* 13-dic: Activo, Granjita, Inter y Ruleta Activa pasan de 8 a 5 animales en la Señal */
@@ -2899,7 +2899,7 @@ function triFalta1(l,st){ try{
   const m=new Map(); triHoy().forEach(o=>{ if(o.win) return; const f=o.ok.filter(v=>!v).length; if(f===1){ const n=o.t[o.ok.indexOf(false)]; m.set(n,(m.get(n)||0)+1); } });
   TRI_C.k=key; TRI_C.v=m; return m; }catch(e){ return null; } }
 /* 📡 Señal del 16-nov-2026: Guía +2 (por vez), Volteo +2, Veneno⇄felinos +2, Salidores (+3 los 3 primeros, +2 el resto de los 10), Aciertos anteriores (+1 por vez, tope 3), Jaula −3. Misma cantidad de animales que antes (8 / 10 / 16). */
-var SG_GUIA=0; /* 13-dic: guía sin puntos en la Señal (a pedido). Para volver: SG_GUIA=2 */ /* 13-dic-2026: felinos y veneno ya no suman a la Señal (probado 3 años: da lo mismo). Para volver: SG_VF=2 */ var SG_VF=2;
+var SG_GUIA=3; /* 13-dic: guía sin puntos en la Señal (a pedido). Para volver: SG_GUIA=2 */ /* 13-dic-2026: felinos y veneno ya no suman a la Señal (probado 3 años: da lo mismo). Para volver: SG_VF=2 */ var SG_VF=2;
 function senalV16(l,st,last,P){
   const off=sgOff(), on=k=>!off.includes(k), H=st.hist||[], sn=100, h=H.slice(-sn), cnt={}; h.forEach(k=>cnt[k]=(cnt[k]||0)+1);
   /* 12-dic: en Activo, Granjita, Inter y Ruleta Activa, el que ya salió hoy pierde puntos (3 por cada vez, máx. 2 veces) para dar paso a los que todavía no han salido. Solo cuenta los resultados de la propia lotería (hist), no st.dia: el chequeo ✅ recalcula "la Señal de antes del sorteo" y st.dia ya trae al que salió */
