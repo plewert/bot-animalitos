@@ -1288,7 +1288,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612141420";
+const BUILD="202612141450";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -2740,9 +2740,10 @@ function cycCuando(l,st,n,g){ try{
     if(m) return (f===fa?"salió ayer ":"salió el "+f.slice(8,10)+"/"+f.slice(5,7)+" ")+fmtH12(m[0]); }
 }catch(e){} return "salió hace "+g+" sorteos"; }
 function cycInfo(l,st,n){ const t=cycTabla(l); if(!t) return null; const g=cycGap(st,n), r=t[cycK(l,g,cycGap2(st,n))]||1;
-  const CW=2; /* peso del ciclo: probado en 3 años, peso 2 fue el mejor */ const p=Math.max(-6*CW,Math.min(4*CW,Math.round((r-1)*10*CW))); if(!p) return null;
+  const CW=2; /* peso del ciclo: probado en 3 años, peso 2 fue el mejor */ let p=Math.max(-6*CW,Math.min(4*CW,Math.round((r-1)*10*CW))); if(!p) return null;
   const dd=(g/12).toFixed(1).replace(".0","");
   const cu=(p<0&&g<=12)?cycCuando(l,st,n,g):"";
+  if(p<0&&(/^salió hoy/.test(cu)||(g===1&&st.dia&&st.dia.fecha===today()&&(st.dia.items||[]).length>0))) p=-10; /* 14-dic: los que "salió hoy" restan 10 en 'Ordenados por señales' (antes −4). Para volver: quita esta línea */
   const lab=p>0?"🔄 En su punto · "+dd+(dd==="1"?" día":" días")+" sin salir":(g<=12?"⏸ "+cu.charAt(0).toUpperCase()+cu.slice(1):"🔒 Jaula muy larga ("+dd+" días)");
   const corto=p>0?"🔄 en su punto":(g<=12?"⏸ "+cu:"🔒 jaula muy larga");
   return {p,g,r,lab,corto}; }
