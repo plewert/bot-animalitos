@@ -1286,11 +1286,11 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612141230";
+const BUILD="202612141245";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
-var CRU_W=4, PAR_W=4;
+var CRU_W=0, PAR_W=4; /* 14-dic (b550): los cruces ya no suman a la Señal (a pedido). Para volver: CRU_W=4 */
 /* 9-dic-2026 noche: colores y terminal (probado 2 años, 26.223 sorteos: +5 sobre la de la tarde, casi nada). Para quitarlo: XF_ON=false */
 /* 10-dic-2026: ciclo a la mitad de lo que era (×0,5 del sencillo). Probado 2 años: 27,30% -> 27,99%. Para volver: CIC_X=1 */
 /* 13-dic (b490): ⭐ favoritos del modelo en la Señal: los primeros del 🧠 Modelo de análisis suman +1 (Activo, Granjita e Inter: top 5). Probado fuera de muestra (último año): 17,53 % contra 17,10 % sin favoritos. Para quitarlo: ML_FAV=[] */
@@ -2997,7 +2997,7 @@ function senalCalc0(l,st,last,P){
     /* 🎰 Tablero (probado 2022-2026): lo pegado al último que salió sale un poco menos, lo lejano un poco más. Solo loterías de 38 */
     /* 🎰 tablero puesto otra vez (como de 10 a 12) */ if(l.roulette&&last&&last!=="0"&&last!=="00"&&n!=="0"&&n!=="00"){ const P2=k=>[Math.ceil(+k/3)-1,(+k-1)%3], p=P2(last), q=P2(n), d=Math.max(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]));
       if(d===1){ f.push(["🎰 Pegado al "+last+" en el tablero",-1]); sc-=1; } else if(d>=7){ f.push(["🎰 Lejos del "+last+" en el tablero",1]); sc+=1; } else if(d>=4){ f.push(["🎰 Medio lejos del "+last+" en el tablero",0.5]); sc+=0.5; } }
-    if(CRZ[n]){ f.push(["🔗 Ya salió hoy en "+cruceNom(CRZ[n]),CRU_W]); sc+=CRU_W; }
+    if(CRZ[n]&&CRU_W){ f.push(["🔗 Ya salió hoy en "+cruceNom(CRZ[n]),CRU_W]); sc+=CRU_W; }
     { const tm=TRIM; if(tm&&tm.get(n)){ f.push(["🧩 Le falta a una tripleta de hoy (ya salieron 2 de 3)",TRI_W]); sc+=TRI_W; } }
     if(XF_ON&&(l.id==="activo"||l.id==="granjita"||l.id==="inter")&&last){
       const cc=x=>(x==="0"||x==="00")?"v":(XF_ROJ.indexOf(+x)>=0?"r":"n"), R8=st.hist.slice(-8), ct={r:0,n:0};
