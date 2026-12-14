@@ -861,7 +861,7 @@ async function completarHistorial() {
 }
 const HISTCACHE = new Map();
 // 🧠 Modelo de análisis que se reentrena solo (Activo, Granjita, Inter). Entrena en un hilo aparte (worker) con el historial guardado.
-const ML_LOTS = ["activo", "granjita", "inter", "guacharo", "selva", "chaima", "monje", "ruleta", "mega"], ML_CADA_DIAS = 30, ML_KEY = "ml:modelos";
+const ML_LOTS = ["activo", "granjita", "inter", "guacharo", "selva", "chaima", "monje", "ruleta", "mega"], ML_CADA_DIAS = 7, ML_KEY = "ml:modelos";
 // 14-dic-2026: el modelo también mira lo que ya salió HOY en otras loterías (probado 8 años: mejora en 20 de 20 pruebas, ~1 punto)
 const ML_SRC = { activo: ["granjita", "inter"], granjita: ["activo", "inter"], inter: ["activo", "granjita"], ruleta: ["activo", "granjita"], mega: ["activo", "granjita"] };
 // 14-dic: Inter también aprende de estas loterías (mismos 38 animales): probado en 4 tramos, +0,8 puntos en promedio
