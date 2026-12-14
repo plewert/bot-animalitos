@@ -96,7 +96,8 @@
   .acw .acone{margin:8px 0 0}
   .acw .acb.senal{margin:8px 0 0;padding:8px 10px} .acw .acb.senal .sgr{cursor:default}
   .acw .act{color:#f5b83d;font-weight:800;font-size:13.5px;letter-spacing:.04em} .acw .act small{color:var(--muted);font-weight:600;margin-left:4px}
-  .acw .prr{display:flex;gap:10px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:14px;border:1px solid var(--line)}
+  .acw .prsep{font-size:11px;color:var(--text-muted);margin:8px 0 4px}
+  .prr{display:flex;gap:10px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:14px;border:1px solid var(--line)}
   .acw .pre{font-size:26px} .acw .prn{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:600} .acw .prn b{color:var(--gold)}
   .acw .hit{border:2px solid #2df28a!important;background:rgba(45,242,138,.12)!important;box-shadow:0 0 0 3px rgba(45,242,138,.18),0 0 18px rgba(45,242,138,.55)!important}
   .acw .hit .prn b,.acw .hit .rn b{color:#2df28a!important} .acw .miss{opacity:.45}
@@ -1279,7 +1280,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612141130";
+const BUILD="202612141200";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -3039,6 +3040,7 @@ function congelar(tag,l,st,last,P,extra,fn){
   return o;
 }
 function pronCalc(l,st,last,P){ return congelar("p",l,st,last,P,huella(l,st),()=>pronCalc0(l,st,last,P)); }
+var PRON_N=8; /* 14-dic (b550): el Pronóstico muestra 8 animales (antes 3). Para volver: PRON_N=3 */
 function pronCalc0(l,st,last,P){
   const off=sgOff(), on=k=>!off.includes(k), dos=x=>String(x).padStart(2,"0");
   const px=proxSorteo(l), hk=dos(px.d.getHours())+":"+dos(px.d.getMinutes());
@@ -3063,7 +3065,7 @@ function pronCalc0(l,st,last,P){
     { let cy=null; try{ cy=cycInfo(l,st,n); }catch(e){} if(cy){ sc+=cy.p*1.5; t.push([cy.p>0?"y":"z",cy.lab,cy.p]); } }
     let jd=0; if(on("jaula")&&jLevel(st,n)){ sc-=3; jd=daysSince(st.last[n]); }
     return {n,sc,t,jd};
-  }).filter(x=>x.sc>0&&x.t.length&&x.n!==last).sort((a,b)=>b.sc-a.sc||b.t.length-a.t.length||l.order.indexOf(a.n)-l.order.indexOf(b.n)).slice(0,3);
+  }).filter(x=>x.sc>0&&x.t.length&&x.n!==last).sort((a,b)=>b.sc-a.sc||b.t.length-a.t.length||l.order.indexOf(a.n)-l.order.indexOf(b.n)).slice(0,PRON_N);
   R.forEach(x=>x.lv=x.sc>=9?5:x.sc>=7?4:x.sc>=5?3:x.sc>=3?2:1);
   return {R,hLab,man:!px.hoy};
 }
@@ -3074,14 +3076,14 @@ function pronHtml(l,st,last,P){
   if(!o.R.length) return "";
   return `<div class="pron"><div class="prh">🎯 Pronóstico del próximo sorteo</div>
     <div class="prs"><span>${esc(l.name)} · tras ${l.A[last][1]} ${last}${horaSalio(st)}</span><b>⏰ ${o.man?"Mañana ":""}${o.hLab}</b></div>${HW==="slow"?HSLOW:""}
-    ${o.R.map((x,i)=>`<div class="prr${i===0?" top":""}"><div class="pre">${l.A[x.n][1]}</div><div style="flex:1;min-width:0">
+    ${o.R.map((x,i)=>`${i===3?`<div class="prsep">Los ${o.R.length-3} de más</div>`:""}<div class="prr${i===0?" top":""}"><div class="pre">${l.A[x.n][1]}</div><div style="flex:1;min-width:0">
       <div class="prn"><span><b>${x.n}</b> ${esc(l.A[x.n][0])}</span><span class="prb${x.lv>=5?" max":""}">${[1,2,3,4,5].map(k=>`<i class="${k<=x.lv?"on":""}" style="height:${4+k*3}px"></i>`).join("")}</span></div>
       <div>${x.t.map(([c,t])=>`<span class="prt t-${c}">${esc(t)}</span>`).join("")}</div></div></div>`).join("")}
     ${(()=>{ const x0=o.R[0], nm=t=>t.replace(/^📖 En tu guía.*/,"guía").replace(/^\S+\s/,""), lab=t=>t.replace(/^📖 En tu guía.*/,"📖 guía");
       const linea=x=>`<div class="pbl">${l.A[x.n][1]} <b>${x.n}</b>: ${x.t.map(([c,t,p])=>esc(lab(t))+" +"+p).join(" · ")}${x.jd?` · 🔒 jaula ${x.jd} días −3`:""} = <b class="pbs">${x.sc}</b></div>`;
       return `<details class="pbrain"${PRON_OPEN?" open":""}><summary><span class="pbi">🧠</span><span class="pbt">El <b>${x0.n}</b> ganó por: ${esc(x0.t.slice(0,3).map(([c,t])=>nm(t)).join(" + "))}</span><span class="pbv"></span></summary>
         <div class="pbd"><div><b>1.</b> Salió el ${l.A[last][1]} <b>${last}</b> ${esc(l.A[last][0])}</div><div><b>2.</b> Buscó en tu guía, salidores, volteos, patrones y cruces</div><div><b>3.</b> Sumó puntos a cada animal:</div>${o.R.map(linea).join("")}
-        <div><b>4.</b> Ordenó de mayor a menor (las jaulas restan)</div><div><b>5.</b> Te muestra los 3 más fuertes</div></div></details>`; })()}
+        <div><b>4.</b> Ordenó de mayor a menor (las jaulas restan)</div><div><b>5.</b> Te muestra los ${o.R.length} más fuertes</div></div></details>`; })()}
     <button class="prcp pronCp" type="button">⧉ Copiar pronóstico</button></div>`;
 }
 var PRON_OPEN=false;
