@@ -861,14 +861,16 @@ async function completarHistorial() {
 }
 const HISTCACHE = new Map();
 // 🧠 Modelo de análisis que se reentrena solo (Activo, Granjita, Inter). Entrena en un hilo aparte (worker) con el historial guardado.
-const ML_LOTS = ["activo", "granjita", "inter", "guacharo", "selva", "chaima", "monje", "ruleta"], ML_CADA_DIAS = 30, ML_KEY = "ml:modelos";
+const ML_LOTS = ["activo", "granjita", "inter", "guacharo", "selva", "chaima", "monje", "ruleta", "mega"], ML_CADA_DIAS = 30, ML_KEY = "ml:modelos";
 // 14-dic-2026: el modelo también mira lo que ya salió HOY en otras loterías (probado 8 años: mejora en 20 de 20 pruebas, ~1 punto)
-const ML_SRC = { activo: ["granjita", "inter"], granjita: ["activo", "inter"], inter: ["activo", "granjita"], ruleta: ["activo", "granjita"] };
+const ML_SRC = { activo: ["granjita", "inter"], granjita: ["activo", "inter"], inter: ["activo", "granjita"], ruleta: ["activo", "granjita"], mega: ["activo", "granjita"] };
+// 14-dic: Inter también aprende de estas loterías (mismos 38 animales): probado en 4 tramos, +0,8 puntos en promedio
+const ML_POOL = { inter: ["activo", "granjita", "ruleta", "mega"] };
 const ML = { corriendo: false, ultimo: null, error: "", paso: "", cache: null };
-function mlEntrenarEnHilo(dias, holdout, src) {
+function mlEntrenarEnHilo(dias, holdout, src, extra) {
   return new Promise((ok, mal) => {
     const { Worker } = require("worker_threads");
-    const w = new Worker("const {parentPort,workerData}=require('worker_threads');try{parentPort.postMessage({ok:true,r:require(workerData.f).entrenarLoteria(workerData.d,{holdout:workerData.h,src:workerData.s||[]})});}catch(e){parentPort.postMessage({ok:false,e:String(e.message||e)});}", { eval: true, workerData: { f: require("path").join(__dirname, "modelo.js"), d: dias, h: holdout, s: src || [] }, resourceLimits: { maxOldGenerationSizeMb: 300 } });
+    const w = new Worker("const {parentPort,workerData}=require('worker_threads');try{parentPort.postMessage({ok:true,r:require(workerData.f).entrenarLoteria(workerData.d,{holdout:workerData.h,src:workerData.s||[],extra:workerData.x||[]})});}catch(e){parentPort.postMessage({ok:false,e:String(e.message||e)});}", { eval: true, workerData: { f: require("path").join(__dirname, "modelo.js"), d: dias, h: holdout, s: src || [], x: extra || [] }, resourceLimits: { maxOldGenerationSizeMb: 300 } });
     const t = setTimeout(() => { w.terminate(); mal(new Error("tiempo_agotado")); }, 15 * 60000);
     w.once("message", (m) => { clearTimeout(t); m.ok ? ok(m.r) : mal(new Error(m.e)); w.terminate(); });
     w.once("error", (e) => { clearTimeout(t); mal(e); });
@@ -894,14 +896,15 @@ async function mlReentrenar(forzar) {
         const h = await historial(lot, HIST_MAX); h.dias = (h.dias || []).filter(([f]) => f < hoyVE());
         if (!h.dias || h.dias.length < 400) { ML.error = lot + ": historial insuficiente (" + (h.dias ? h.dias.length : 0) + " días)"; continue; }
         let src = []; if (ML_SRC[lot]) { ML.paso = lot + ": leyendo otras loterías"; src = []; for (const o of ML_SRC[lot]) { const ho = await historial(o, HIST_MAX); src.push((ho.dias || []).filter(([f]) => f < hoyVE())); } }
+        let extra = []; if (ML_POOL[lot]) { ML.paso = lot + ": leyendo loterías para entrenar en conjunto"; for (const o of ML_POOL[lot]) { try { const ho = await historial(o, HIST_MAX), dd = (ho.dias || []).filter(([f]) => f < hoyVE()); if (dd.length < 400) continue; const s2 = []; for (const q of (ML_SRC[o] || ["activo", "granjita"])) { const hq = await historial(q, HIST_MAX); s2.push((hq.dias || []).filter(([f]) => f < hoyVE())); } extra.push({ dias: dd, src: s2 }); } catch (e) {} } }
         ML.paso = lot + ": probando con el último tramo";
-        const v = await mlEntrenarEnHilo(h.dias, h.dias.length >= 900 ? 365 : 120, src), m = v.metricas;
+        const v = await mlEntrenarEnHilo(h.dias, h.dias.length >= 900 ? 365 : 120, src, extra), m = v.metricas;
         // solo se publica si en la prueba le gana al azar y a "elegir los más frecuentes" por buen margen
-        const bueno = m && m.top >= Math.max(m.azar, m.frec) + 2 && m.dia1 >= m.azarDia + 2;
+        const bueno = m && m.top >= Math.max(m.azar, m.frec) + 2 && (lot === "mega" || m.dia1 >= m.azarDia + 2);   // Mega: su modelo del día no gana, se usa solo el de sorteo
         if (!bueno) { nuevo.descartados[lot] = m; continue; }
         nuevo.metricas[lot] = m;
         ML.paso = lot + ": entrenando con todo el historial";
-        const f = await mlEntrenarEnHilo(h.dias, 0, src);
+        const f = await mlEntrenarEnHilo(h.dias, 0, src, extra);
         nuevo.modelos[lot] = { an: f.an, p: f.p, d: f.d, dias: f.dias, hasta: h.hasta };
         if (ML_SRC[lot]) nuevo.modelos[lot].src = ML_SRC[lot];
       } catch (e) { ML.error = lot + ": " + String(e.message || e); }

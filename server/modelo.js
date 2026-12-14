@@ -104,6 +104,16 @@ function entrenarGB(X, y, n, F, o) {
 }
 function evalArb(M, x, o) { let r = M.b; for (const t of M.t) { let n = 0; for (;;) { const nd = t[n]; if (nd.length === 1) { r += nd[0]; break; } n = x[o + nd[0]] <= nd[1] ? nd[2] : nd[3]; } } return 1 / (1 + Math.exp(-r)); }
 
+/* ---- filas extra: otras loterías con los mismos 38 animales (entrenamiento conjunto) ---- */
+function filasDe(ds, fechaCorte, paso) {
+  const Dt = prepararDatos(ds.dias), { K, nd, N } = Dt; _cct = -1;
+  _SRC = (ds.src || []).map((dd) => { const M = new Map(); dd.forEach(([f, it]) => { const L = []; (it || []).forEach((x) => { const jj = Dt.STD.indexOf(String(x[1])); if (jj >= 0) L.push([+x[0].slice(0, 2) * 60 + +x[0].slice(3, 5), jj]); }); M.set(f, L); }); return M; }); while (_SRC.length < 2) _SRC.push(new Map());
+  const T0 = N > 6000 ? 1300 : 600, tr = [];
+  for (let t = T0; t < N; t++) { if (Dt.D[Dt.dayOf[t]][0] < fechaCorte && (t % paso) === 0) tr.push(t); }
+  const X = new Float32Array(tr.length * K * FS), y = new Uint8Array(tr.length * K), m = new Map(tr.map((t, i) => [t, i]));
+  barrer(Dt, (t, g, g2) => { if (m.has(t)) { const r = m.get(t); for (let j = 0; j < K; j++) { filaSorteo(Dt, t, g, g2, j, X, (r * K + j) * FS); y[r * K + j] = Dt.seq[t] === j ? 1 : 0; } } });
+  return { X, y, n: tr.length * K, STD: Dt.STD };
+}
 /* ---- entrenamiento completo de una lotería ---- */
 const P_DIA = { lr: 0.05, l2: 10, minLeaf: 300, depth: 3, iters: 120 }, P_SOR = { lr: 0.05, l2: 5, minLeaf: 200, depth: 4, iters: 70 };
 function entrenarLoteria(dias, o = {}) {
@@ -123,8 +133,14 @@ function entrenarLoteria(dias, o = {}) {
     if (t < N) { const di = Dt.dayOf[t]; if (Dt.start[di] === t) { if (mD.has(di)) { const r = mD.get(di); for (let j = 0; j < K; j++) { filaDia(Dt, di, g, g2, j, XD, (r * K + j) * 11); yD[r * K + j] = Dt.cpres[(di + 1) * K + j] - Dt.cpres[di * K + j]; } }
       if (eD.has(di)) { const r = eD.get(di); for (let j = 0; j < K; j++) filaDia(Dt, di, g, g2, j, XeD, (r * K + j) * 11); } } }
   });
-  const mp = entrenarGB(XS, yS, trS.length * K, FS, P_SOR), md = entrenarGB(XD, yD, trD.length * K, 11, P_DIA);
-  const res = { an: STD.slice(), p: mp, d: md, dias: nd, filas: [trS.length * K, trD.length * K] };
+  let XS2 = XS, yS2 = yS, nS2 = trS.length * K;
+  if (o.extra && o.extra.length) { // 14-dic: Inter aprende también de Activo, Granjita, Ruleta y Mega (probado: +0,8 puntos en promedio)
+    const fc = holdout ? Dt.D[corte][0] : "9999-99-99", parts = [];
+    for (const e of o.extra) { try { const p = filasDe(e, fc, paso); if (p.STD.join(",") === STD.join(",")) parts.push(p); } catch (er) {} }
+    if (parts.length) { nS2 += parts.reduce((a, p) => a + p.n, 0); XS2 = new Float32Array(nS2 * FS); yS2 = new Uint8Array(nS2); XS2.set(XS, 0); yS2.set(yS, 0); let off = trS.length * K; parts.forEach((p) => { XS2.set(p.X, off * FS); yS2.set(p.y, off); off += p.n; }); }
+  }
+  const mp = entrenarGB(XS2, yS2, nS2, FS, P_SOR), md = entrenarGB(XD, yD, trD.length * K, 11, P_DIA);
+  const res = { an: STD.slice(), p: mp, d: md, dias: nd, filas: [nS2, trD.length * K] };
   if (holdout) {
     let h = 0, hf = 0, h1 = 0, hf1 = 0, azD = 0;
     teS.forEach((t, r) => { const p = [], fr = []; for (let j = 0; j < K; j++) { p.push([evalArb(mp, XeS, (r * K + j) * FS), j]); fr.push([XeS[(r * K + j) * FS + 4], j]); } p.sort((x, y) => y[0] - x[0]); fr.sort((x, y) => y[0] - x[0]);
