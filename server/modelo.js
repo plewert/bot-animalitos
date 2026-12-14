@@ -1,4 +1,5 @@
 "use strict";
+const FS = 11; let _SRC = null, _cct = -1, _cc = null;
 /* 🧠 Entrenador del modelo de análisis (gradient boosting, solo JavaScript, sin librerías).
    Entrada: historial [[fecha, [[hora, num], ...]], ...] de una lotería de 38 animales.
    Salida: {an, p:{b,t}, d:{b,t}} con los mismos árboles que lee la página (mlEval).
@@ -10,15 +11,15 @@ function wdDe(f) { return (new Date(f + "T12:00:00Z").getUTCDay() + 6) % 7; }
 /* ---- características ---- */
 function prepararDatos(dias) {
   const STD = [...new Set(dias.flatMap(([f, it]) => (it || []).map((x) => String(x[1]))))].sort(), K = STD.length, ix = {}; STD.forEach((a, i) => { ix[a] = i; });
-  const D = []; for (const [f, it] of dias) { const s = (it || []).slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map((x) => ix[String(x[1])]).filter((j) => j != null); if (s.length) D.push([f, s]); }
-  D.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const D = [], DH = []; for (const [f, it] of dias) { const ss = (it || []).slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).filter((x) => ix[String(x[1])] != null); const s = ss.map((x) => ix[String(x[1])]); if (s.length) { D.push([f, s]); DH.push(ss.map((x) => +x[0].slice(0, 2) * 60 + +x[0].slice(3, 5))); } }
+  { const o = D.map((x, i) => i).sort((a, b) => (D[a][0] < D[b][0] ? -1 : 1)); const D2 = o.map((i) => D[i]), H2 = o.map((i) => DH[i]); D.length = 0; D2.forEach((x) => D.push(x)); DH.length = 0; H2.forEach((x) => DH.push(x)); }
   let N = 0; D.forEach(([f, s]) => { N += s.length; });
-  const seq = new Int16Array(N), start = new Int32Array(D.length), dayOf = new Int32Array(N), wd = new Uint8Array(D.length);
-  let t = 0; D.forEach(([f, s], i) => { start[i] = t; wd[i] = wdDe(f); s.forEach((j) => { seq[t] = j; dayOf[t] = i; t++; }); });
+  const hr = new Int16Array(N), seq = new Int16Array(N), start = new Int32Array(D.length), dayOf = new Int32Array(N), wd = new Uint8Array(D.length);
+  let t = 0; D.forEach(([f, s], i) => { start[i] = t; wd[i] = wdDe(f); s.forEach((j, q) => { seq[t] = j; hr[t] = DH[i][q]; dayOf[t] = i; t++; }); });
   const cum = new Int32Array((N + 1) * K); for (let u = 0; u < N; u++) { const a = u * K, b = (u + 1) * K; for (let j = 0; j < K; j++) cum[b + j] = cum[a + j]; cum[b + seq[u]]++; }
   const cpres = new Int32Array((D.length + 1) * K);
   D.forEach(([f, s], i) => { const a = i * K, b = (i + 1) * K; for (let j = 0; j < K; j++) cpres[b + j] = cpres[a + j]; new Set(s).forEach((j) => { cpres[b + j]++; }); });
-  return { K, D, N, seq, start, dayOf, wd, cum, cpres, nd: D.length, STD };
+  return { K, D, N, hr, seq, start, dayOf, wd, cum, cpres, nd: D.length, STD };
 }
 /* recorre el tiempo una vez: en cada t guarda gap/gap2 y llama a emitir(t, gap, gap2) */
 function barrer(Dt, emitir) {
@@ -33,6 +34,8 @@ function filaSorteo(Dt, t, g, g2, j, out, o) { /* 9 características */
   const { K, cum, dayOf, start, wd } = Dt, di = dayOf[t], t0 = start[di], cnt = (w) => (cum[t * K + j] - cum[Math.max(0, t - w) * K + j]);
   out[o] = g[j]; out[o + 1] = g2[j]; out[o + 2] = cnt(36); out[o + 3] = cnt(120) / (120 / K); out[o + 4] = cnt(360) / (360 / K); out[o + 5] = cnt(1200) / (1200 / K);
   out[o + 6] = cum[t * K + j] - cum[t0 * K + j]; out[o + 7] = Math.min(t - t0, 11); out[o + 8] = wd[di];
+  if (_cct !== t) { _cct = t; _cc = [new Int8Array(K), new Int8Array(K)]; const f = Dt.D[di][0], m = Dt.hr[t]; (_SRC || []).forEach((S, q) => { const L = S && S.get(f); if (L) L.forEach(([mm, jj]) => { if (mm < m) _cc[q][jj]++; }); }); }
+  out[o + 9] = _cc[0][j]; out[o + 10] = _cc[1][j];
 }
 function filaDia(Dt, i, g, g2, j, out, o) { /* 11 características, al empezar el día i */
   const { K, cum, start, cpres, wd } = Dt, t = start[i], cnt = (w) => (cum[t * K + j] - cum[Math.max(0, t - w) * K + j]), d = (w) => cpres[i * K + j] - cpres[Math.max(0, i - w) * K + j];
@@ -104,26 +107,27 @@ function evalArb(M, x, o) { let r = M.b; for (const t of M.t) { let n = 0; for (
 /* ---- entrenamiento completo de una lotería ---- */
 const P_DIA = { lr: 0.05, l2: 10, minLeaf: 300, depth: 3, iters: 120 }, P_SOR = { lr: 0.05, l2: 5, minLeaf: 200, depth: 4, iters: 70 };
 function entrenarLoteria(dias, o = {}) {
-  const Dt = prepararDatos(dias), { K, nd, N } = Dt, STD = Dt.STD; if (nd < 400) throw new Error("poca_historia");
+  const Dt = prepararDatos(dias), { K, nd, N } = Dt, STD = Dt.STD; _cct = -1;
+  _SRC = (o.src || []).map((dd) => { const M = new Map(); dd.forEach(([f, it]) => { const L = []; (it || []).forEach((x) => { const jj = Dt.STD.indexOf(String(x[1])); if (jj >= 0) L.push([+x[0].slice(0, 2) * 60 + +x[0].slice(3, 5), jj]); }); M.set(f, L); }); return M; }); while (_SRC.length < 2) _SRC.push(new Map()); if (nd < 400) throw new Error("poca_historia");
   const holdout = o.holdout || 0, corte = nd - holdout, paso = o.paso || 3, T0 = N > 6000 ? 1300 : 600, NT = K > 60 ? 7 : 8;
   /* filas de entrenamiento y de evaluación */
   const trS = [], teS = [], trD = [], teD = [];
   for (let t = T0; t < N; t += 1) { const di = Dt.dayOf[t]; if (di < corte) { if ((t % paso) === 0) trS.push(t); } else if (holdout) teS.push(t); }
   for (let i = 110; i < nd; i++) (i < corte ? trD : teD).push(i);
-  const XS = new Float32Array(trS.length * K * 9), yS = new Uint8Array(trS.length * K), XD = new Float32Array(trD.length * K * 11), yD = new Uint8Array(trD.length * K);
-  const XeS = new Float32Array(teS.length * K * 9), XeD = new Float32Array(teD.length * K * 11);
+  const XS = new Float32Array(trS.length * K * FS), yS = new Uint8Array(trS.length * K), XD = new Float32Array(trD.length * K * 11), yD = new Uint8Array(trD.length * K);
+  const XeS = new Float32Array(teS.length * K * FS), XeD = new Float32Array(teD.length * K * 11);
   const mS = new Map(trS.map((t, i) => [t, i])), mD = new Map(trD.map((t, i) => [t, i])), eS = new Map(teS.map((t, i) => [t, i])), eD = new Map(teD.map((t, i) => [t, i]));
   barrer(Dt, (t, g, g2) => {
-    if (mS.has(t)) { const r = mS.get(t); for (let j = 0; j < K; j++) { filaSorteo(Dt, t, g, g2, j, XS, (r * K + j) * 9); yS[r * K + j] = Dt.seq[t] === j ? 1 : 0; } }
-    if (eS.has(t)) { const r = eS.get(t); for (let j = 0; j < K; j++) filaSorteo(Dt, t, g, g2, j, XeS, (r * K + j) * 9); }
+    if (mS.has(t)) { const r = mS.get(t); for (let j = 0; j < K; j++) { filaSorteo(Dt, t, g, g2, j, XS, (r * K + j) * FS); yS[r * K + j] = Dt.seq[t] === j ? 1 : 0; } }
+    if (eS.has(t)) { const r = eS.get(t); for (let j = 0; j < K; j++) filaSorteo(Dt, t, g, g2, j, XeS, (r * K + j) * FS); }
     if (t < N) { const di = Dt.dayOf[t]; if (Dt.start[di] === t) { if (mD.has(di)) { const r = mD.get(di); for (let j = 0; j < K; j++) { filaDia(Dt, di, g, g2, j, XD, (r * K + j) * 11); yD[r * K + j] = Dt.cpres[(di + 1) * K + j] - Dt.cpres[di * K + j]; } }
       if (eD.has(di)) { const r = eD.get(di); for (let j = 0; j < K; j++) filaDia(Dt, di, g, g2, j, XeD, (r * K + j) * 11); } } }
   });
-  const mp = entrenarGB(XS, yS, trS.length * K, 9, P_SOR), md = entrenarGB(XD, yD, trD.length * K, 11, P_DIA);
+  const mp = entrenarGB(XS, yS, trS.length * K, FS, P_SOR), md = entrenarGB(XD, yD, trD.length * K, 11, P_DIA);
   const res = { an: STD.slice(), p: mp, d: md, dias: nd, filas: [trS.length * K, trD.length * K] };
   if (holdout) {
     let h = 0, hf = 0, h1 = 0, hf1 = 0, azD = 0;
-    teS.forEach((t, r) => { const p = [], fr = []; for (let j = 0; j < K; j++) { p.push([evalArb(mp, XeS, (r * K + j) * 9), j]); fr.push([XeS[(r * K + j) * 9 + 4], j]); } p.sort((x, y) => y[0] - x[0]); fr.sort((x, y) => y[0] - x[0]);
+    teS.forEach((t, r) => { const p = [], fr = []; for (let j = 0; j < K; j++) { p.push([evalArb(mp, XeS, (r * K + j) * FS), j]); fr.push([XeS[(r * K + j) * FS + 4], j]); } p.sort((x, y) => y[0] - x[0]); fr.sort((x, y) => y[0] - x[0]);
       if (p.slice(0, NT).some((x) => x[1] === Dt.seq[t])) h++; if (fr.slice(0, NT).some((x) => x[1] === Dt.seq[t])) hf++; });
     teD.forEach((i, r) => { let bj = 0, bp = -1, fj = 0, fp = -1, s = 0; for (let j = 0; j < K; j++) { const p = evalArb(md, XeD, (r * K + j) * 11); if (p > bp) { bp = p; bj = j; } const f = XeD[(r * K + j) * 11 + 3]; if (f > fp) { fp = f; fj = j; } s += Dt.cpres[(i + 1) * K + j] - Dt.cpres[i * K + j]; }
       h1 += Dt.cpres[(i + 1) * K + bj] - Dt.cpres[i * K + bj]; hf1 += Dt.cpres[(i + 1) * K + fj] - Dt.cpres[i * K + fj]; azD += s / K; });

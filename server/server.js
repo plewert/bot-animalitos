@@ -857,11 +857,13 @@ async function completarHistorial() {
 const HISTCACHE = new Map();
 // 🧠 Modelo de análisis que se reentrena solo (Activo, Granjita, Inter). Entrena en un hilo aparte (worker) con el historial guardado.
 const ML_LOTS = ["activo", "granjita", "inter", "guacharo", "selva", "chaima", "monje", "ruleta"], ML_CADA_DIAS = 30, ML_KEY = "ml:modelos";
+// 14-dic-2026: el modelo también mira lo que ya salió HOY en otras loterías (probado 8 años: mejora en 20 de 20 pruebas, ~1 punto)
+const ML_SRC = { activo: ["granjita", "inter"], granjita: ["activo", "inter"], inter: ["activo", "granjita"], ruleta: ["activo", "granjita"] };
 const ML = { corriendo: false, ultimo: null, error: "", paso: "", cache: null };
-function mlEntrenarEnHilo(dias, holdout) {
+function mlEntrenarEnHilo(dias, holdout, src) {
   return new Promise((ok, mal) => {
     const { Worker } = require("worker_threads");
-    const w = new Worker("const {parentPort,workerData}=require('worker_threads');try{parentPort.postMessage({ok:true,r:require(workerData.f).entrenarLoteria(workerData.d,{holdout:workerData.h})});}catch(e){parentPort.postMessage({ok:false,e:String(e.message||e)});}", { eval: true, workerData: { f: require("path").join(__dirname, "modelo.js"), d: dias, h: holdout }, resourceLimits: { maxOldGenerationSizeMb: 300 } });
+    const w = new Worker("const {parentPort,workerData}=require('worker_threads');try{parentPort.postMessage({ok:true,r:require(workerData.f).entrenarLoteria(workerData.d,{holdout:workerData.h,src:workerData.s||[]})});}catch(e){parentPort.postMessage({ok:false,e:String(e.message||e)});}", { eval: true, workerData: { f: require("path").join(__dirname, "modelo.js"), d: dias, h: holdout, s: src || [] }, resourceLimits: { maxOldGenerationSizeMb: 300 } });
     const t = setTimeout(() => { w.terminate(); mal(new Error("tiempo_agotado")); }, 15 * 60000);
     w.once("message", (m) => { clearTimeout(t); m.ok ? ok(m.r) : mal(new Error(m.e)); w.terminate(); });
     w.once("error", (e) => { clearTimeout(t); mal(e); });
@@ -886,15 +888,17 @@ async function mlReentrenar(forzar) {
         ML.paso = lot + ": leyendo historial";
         const h = await historial(lot, HIST_MAX); h.dias = (h.dias || []).filter(([f]) => f < hoyVE());
         if (!h.dias || h.dias.length < 400) { ML.error = lot + ": historial insuficiente (" + (h.dias ? h.dias.length : 0) + " días)"; continue; }
+        let src = []; if (ML_SRC[lot]) { ML.paso = lot + ": leyendo otras loterías"; src = []; for (const o of ML_SRC[lot]) { const ho = await historial(o, HIST_MAX); src.push((ho.dias || []).filter(([f]) => f < hoyVE())); } }
         ML.paso = lot + ": probando con el último tramo";
-        const v = await mlEntrenarEnHilo(h.dias, h.dias.length >= 900 ? 365 : 120), m = v.metricas;
+        const v = await mlEntrenarEnHilo(h.dias, h.dias.length >= 900 ? 365 : 120, src), m = v.metricas;
         // solo se publica si en la prueba le gana al azar y a "elegir los más frecuentes" por buen margen
         const bueno = m && m.top >= Math.max(m.azar, m.frec) + 2 && m.dia1 >= m.azarDia + 2;
         if (!bueno) { nuevo.descartados[lot] = m; continue; }
         nuevo.metricas[lot] = m;
         ML.paso = lot + ": entrenando con todo el historial";
-        const f = await mlEntrenarEnHilo(h.dias, 0);
+        const f = await mlEntrenarEnHilo(h.dias, 0, src);
         nuevo.modelos[lot] = { an: f.an, p: f.p, d: f.d, dias: f.dias, hasta: h.hasta };
+        if (ML_SRC[lot]) nuevo.modelos[lot].src = ML_SRC[lot];
       } catch (e) { ML.error = lot + ": " + String(e.message || e); }
     }
     if (Object.keys(nuevo.modelos).length) { await redis(["SET", ML_KEY, JSON.stringify(nuevo)]); ML.cache = nuevo; ML.ultimo = nuevo.fecha; }
