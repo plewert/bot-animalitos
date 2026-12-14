@@ -387,7 +387,7 @@
   .sgdm{margin-left:auto;font-style:normal;font-weight:700;white-space:nowrap;font-size:14px}.sgdm.ok{color:#2dff8a}.sgdm.no{color:#ff6b7a;opacity:.85}.sgdm.wt{color:var(--muted);font-weight:400;font-size:12px}
   .sgdc:empty{display:none}.sgdc{border:1.5px solid rgba(45,255,138,.55);border-radius:14px;padding:10px 12px;margin:6px 0 10px;background:rgba(45,255,138,.07);max-width:520px}
   .sgdc .t{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.sgdc .n{display:flex;align-items:baseline;gap:8px;margin-top:2px}.sgdc .n b{font-size:30px;color:#2dff8a}.sgdc .n span{font-size:14px;color:#c9d6ee}
-  .sgdc .bar{display:flex;gap:3px;margin-top:7px}.sgdc .bar i{flex:1;height:9px;border-radius:3px;background:#2a3550}.sgdc .bar i.ok{background:#2dff8a}.sgdc .bar i.no{background:#ff6b7a}
+  .sgdc .bar{display:flex;gap:3px;margin-top:7px}.sgdc .bar i{flex:1;height:9px;border-radius:3px;background:#2a3550}.sgdc .bar i.ok{background:#2dff8a}.sgdc .bar i.ok2{background:#2dff8a;opacity:.45;box-shadow:inset 0 0 0 1px #2dff8a}.sgdc .bar i.no{background:#ff6b7a}
   .sgdc .ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sgdc .ch span{background:#1a2747;border-radius:99px;padding:3px 10px;font-size:12px}
   .auto .ver{color:var(--muted)}
 
@@ -1279,7 +1279,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612141000";
+const BUILD="202612141015";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -3677,7 +3677,7 @@ function sgdCardIn(){ const l=L(), a=sgdGet(l); if(!a||!a.tot) return "";
   const ot=LOTS.filter(o=>o.id!==l.id).map(o=>[o,sgdGet(o)]).filter(([o,b])=>b&&b.tot);
   return `<div class="t"><span>📡 Señal de hoy · ${esc(l.name)}</span></div>
     <div class="n"><b>${a.hits} de ${a.tot}</b><span>aciertos · ${pc}%${fal?" · calculando "+fal:""}</span></div>
-    <div class="bar">${a.rows.map(r=>`<i class="${r?(r.hit?"ok":"no"):""}"></i>`).join("")}</div>
+    <div class="bar">${a.rows.map(r=>`<i class="${r?(r.hit?"ok":(r.ph||r.eh)?"ok2":"no"):""}"></i>`).join("")}</div>${a.rows.some(r=>r&&!r.hit&&(r.ph||r.eh))?'<div class="ch"><span>🟩 verde claro = no estaba en la Señal pero sí en el Pronóstico o con ⭐⭐</span></div>':""}
     ${(a.pt||a.et)?`<div class="ch">${a.pt?`<span>🎯 Pronóstico ${a.ph} de ${a.pt}</span>`:""}${a.et?`<span>⭐ Estrellas (⭐⭐ o más) ${a.eh} de ${a.et}</span>`:""}</div>`:""}
     ${ot.length?`<div class="ch">${ot.map(([o,b])=>`<span>${esc(o.name)} ${b.hits} de ${b.tot}</span>`).join("")}</div>`:""}`; }
 function sgdCard(){ return `<div class="sgdc">${sgdCardIn()}</div>`; }
