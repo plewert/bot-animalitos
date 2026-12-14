@@ -1222,7 +1222,9 @@ const LOTS=[
  {id:"ruleta",name:"Ruleta Activa",short:"38 animales",color:"#f43f5e",A:STD,order:ord(36),roulette:true,
    guides:[{id:"comb",name:"Combinaciones",type:"chain",data:DATA.activo}]},
  {id:"inter",name:"Lotto Internacional",short:"38 animales",color:"#ff3df2",A:STD,order:ord(36),roulette:true,
-   guides:[{id:"comb",name:"Combinaciones",type:"chain",data:DATA.inter}]}
+   guides:[{id:"comb",name:"Combinaciones",type:"chain",data:DATA.inter}]},
+ {id:"mega",name:"Mega Animal",short:"38 animales",color:"#60a5fa",A:STD,order:ord(36),roulette:true,
+   guides:[{id:"comb",name:"Combinaciones",type:"chain",data:DATA.activo}]}
 ];
 const REDS=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 const $=id=>document.getElementById(id);
@@ -1286,7 +1288,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612141245";
+const BUILD="202612141330";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -1456,7 +1458,7 @@ const PRIMER=8, ULTIMO=19; // sorteos de 8:00 a. m. a 7:00 p. m., cada hora
 const fmtH=d=>{const a=d.getHours(),m=d.getMinutes();return ((a%12)||12)+":"+String(m).padStart(2,"0")+(a<12?" a. m.":" p. m.");};
 // minuto de cada sorteo: Lotto Internacional sortea a la media hora (8:30 a. m. a 7:30 p. m.)
 function minLot(st){ try{ const id=typeof st==="string"?st:Object.keys(ST.lots).find(k=>ST.lots[k]===st); return id==="inter"?30:id==="selva"?15:id==="monje"?5:0; }catch(e){ return 0; } }
-function primLot(id){ return id==="ruleta"?9:8; }   /* 🎡 Ruleta Activa empieza a las 9:00 a. m. */
+function primLot(id){ return id==="ruleta"||id==="mega"?9:8; }   /* 🎡 Ruleta Activa empieza a las 9:00 a. m. */
 const ultLot=id=>id==="selva"?20:ULTIMO; // Selva Plus: 13 sorteos, hasta las 8:15 p. m.
 function ventana(st){
   const h=st.hist; if(!h.length) return null;
@@ -1546,7 +1548,7 @@ const fmtD=ds=>{const [y,m,d]=ds.split("-");return d+"/"+m+"/"+y;};
 // datos de lotoven.com/animalito/lottoactivo/estadisticas/ tomados el 14/11/2026
 const SEED_DATE="2026-11-14";
 const SEED={activo:{"03":"2026-10-25","08":"2026-11-01","34":"2026-11-05","19":"2026-11-08","17":"2026-11-08","06":"2026-11-09","10":"2026-11-10","12":"2026-11-10","21":"2026-11-10","31":"2026-11-11","30":"2026-11-11","33":"2026-11-11","01":"2026-11-11","22":"2026-11-11","0":"2026-11-11","29":"2026-11-12","15":"2026-11-12","28":"2026-11-12","00":"2026-11-12","24":"2026-11-12","11":"2026-11-12","07":"2026-11-13","20":"2026-11-13","32":"2026-11-13","25":"2026-11-13","23":"2026-11-13","35":"2026-11-13","26":"2026-11-13","04":"2026-11-13","09":"2026-11-13","16":"2026-11-13","02":"2026-11-14","13":"2026-11-14","27":"2026-11-14","36":"2026-11-14","18":"2026-11-14","05":"2026-11-14","14":"2026-11-14"}};
-const STATS_URL={activo:"lotoven.com/animalito/lottoactivo/estadisticas",granjita:"la página de estadísticas de La Granjita",guacharo:"la página de estadísticas del Guácharo",chaima:"lotoven.com/animalito/lotochaima/estadisticas",selva:"lotoven.com/animalito/selvaplus/estadisticas",monje:"la página de estadísticas de Monje Millonario",ruleta:"lotoven.com/animalito/ruletaactiva/estadisticas",inter:"la página de estadísticas de Lotto Internacional"};
+const STATS_URL={activo:"lotoven.com/animalito/lottoactivo/estadisticas",granjita:"la página de estadísticas de La Granjita",guacharo:"la página de estadísticas del Guácharo",chaima:"lotoven.com/animalito/lotochaima/estadisticas",selva:"lotoven.com/animalito/selvaplus/estadisticas",monje:"la página de estadísticas de Monje Millonario",ruleta:"lotoven.com/animalito/ruletaactiva/estadisticas",inter:"la página de estadísticas de Lotto Internacional",mega:"lotoven.com/animalito/megaanimal40/estadisticas"};
 function jLevel(st,n){const ds=st.last[n]; if(!ds) return 0; const d=daysSince(ds); return d>=12?2:(d>=5?1:0);}
 function renderJaulas(){
   const l=L(), st=S();
@@ -1587,7 +1589,7 @@ $("jparse").onclick=()=>{
 
 /* pestañas */
 const tabs=$("tabs");
-const TAB_CORTO={activo:"Lotto Activo",granjita:"Granjita",guacharo:"Guácharo",chaima:"Chaima",selva:"Selva Plus",monje:"Monje Millonario",ruleta:"Ruleta Activa",inter:"Lotto Inter"};
+const TAB_CORTO={activo:"Lotto Activo",granjita:"Granjita",guacharo:"Guácharo",chaima:"Chaima",selva:"Selva Plus",monje:"Monje Millonario",ruleta:"Ruleta Activa",inter:"Lotto Inter",mega:"Mega Animal"};
 LOTS.forEach(l=>{const b=document.createElement("button"); b.className="tab"; b.style.setProperty("--tc",l.color); b.dataset.id=l.id;
   b.innerHTML=`<span class="tl">${l.name}</span><span class="ts">${TAB_CORTO[l.id]||l.name}</span><small>${l.short}</small>`; b.onclick=()=>{ST.cur=l.id;save();try{history.replaceState(null,"","#"+l.id)}catch(e){};build();}; tabs.appendChild(b);});
 
@@ -2305,7 +2307,7 @@ function proxSorteo(l){
   d.setDate(d.getDate()+1); d.setHours(primLot(l.id),min,0,0); return {d,hoy:false};
 }
 function pintarCuenta(){
-  const CD_NOM={activo:"ACTIVO",granjita:"GRANJITA",guacharo:"GUÁCHARO",chaima:"CHAIMA",selva:"SELVA",monje:"MONJE",ruleta:"RULETA",inter:"INTER"};
+  const CD_NOM={activo:"ACTIVO",granjita:"GRANJITA",guacharo:"GUÁCHARO",chaima:"CHAIMA",selva:"SELVA",monje:"MONJE",ruleta:"RULETA",inter:"INTER",mega:"MEGA"};
   const box=document.getElementById("cdown"); if(!box) return;
   box.innerHTML=LOTS.map(l=>{ const p=proxSorteo(l), ms=p.d-Date.now(), m=Math.ceil(ms/60000);
     const t=!p.hoy?"Mañana":m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min";
@@ -2492,7 +2494,7 @@ function patCalc(l){
 }
 /* ===== 🔀 Cruces entre loterías: un animal sale en una lotería y después en otra el mismo día ===== */
 var CRU_CACHE={};
-const CRU_IC={activo:"🎯",granjita:"🌾",guacharo:"🦅",chaima:"🐙",selva:"🌴",monje:"🧙",ruleta:"🎡",inter:"🌎"};
+const CRU_IC={activo:"🎯",granjita:"🌾",guacharo:"🦅",chaima:"🐙",selva:"🌴",monje:"🧙",ruleta:"🎡",inter:"🌎",mega:"🦁"};
 function cruNom(id){ const l=LOTS.find(x=>x.id===id); return l?l.name:id; }
 function cruCalc(){
   const D={}; let key="";
@@ -4470,7 +4472,7 @@ const QR_GRUPO="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgCAIAAADyti
 try{ const gi=document.getElementById("gqrImg"); if(gi) gi.src=QR_GRUPO; }catch(e){}
 /* 💬 Chat general: salas por lotería, mensajes de 24 h, solo escriben los que tienen código activo */
 (function(){
-  const SALAS=[["todos","Todos"],["activo","Lotto Activo"],["granjita","Granjita"],["guacharo","Guácharo"],["chaima","Chaima"],["selva","Selva Plus"],["monje","Monje Millonario"],["ruleta","Ruleta Activa"],["inter","Inter"]];
+  const SALAS=[["todos","Todos"],["activo","Lotto Activo"],["granjita","Granjita"],["guacharo","Guácharo"],["chaima","Chaima"],["selva","Selva Plus"],["monje","Monje Millonario"],["ruleta","Ruleta Activa"],["inter","Inter"],["mega","Mega Animal"]];
   const NKEY="bot-chat-apodo", VKEY="bot-chat-visto", MIOS=new Set();
   let sala="todos", abierto=false, M={}, ult={}, tPoll=null, enviando=false;
   try{ JSON.parse(sessionStorage.getItem("bot-chat-mios")||"[]").forEach(x=>MIOS.add(x)); }catch(e){}
