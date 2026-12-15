@@ -56,6 +56,7 @@ const FUENTES = {
     nombre: "Mega Animal",         // 14-dic-2026: 38 animales como Lotto Activo; sorteos cada hora desde las 9 a. m. (lotoven: Mega Animal 40)
     estadisticas: "https://lotoven.com/animalito/megaanimal40/estadisticas/",
     resultados: "https://lotoven.com/animalito/megaanimal40/resultados/",
+    respaldo: "https://loteriadehoy.com/animalito/megaanimal40/resultados/",   // 15-dic-2026: lotoven se atrasa con Mega Animal (ver respaldoMega)
   },
   inter: {
     nombre: "Lotto Internacional",
@@ -199,8 +200,8 @@ async function datos(lot, que) {
   try { principal = await datosLotoven(lot, que); } catch (e) { err = e; }
   if (principal && !atrasado(principal)) return principal;
   let resp = null;
-  try { resp = await datosRespaldo(lot); } catch (e) {}
-  if (resp && resp.total > (principal ? principal.total : 0)) return resp;
+  try { resp = await datosRespaldo(lot, principal); } catch (e) {}
+  if (resp && resp.total > (principal ? principal.total : 0) && !contradice(resp, principal)) return resp;
   if (principal) return principal;
   throw err || new Error("Sin resultados");
 }
@@ -269,10 +270,45 @@ async function respaldoLDH(lot) {
   if (esDeOtroDia(aTexto(html))) return { lot, que: "resultados", activo: true, hoy: hoyVE(), total: 0, datos: [], fuente: "loteriadehoy", mensaje: "Muestra otro día" };
   return resultadosDeHtml(html, lot, "loteriadehoy");
 }
-async function datosRespaldo(lot) {
+// 🛟 15-dic-2026 · Mega Animal: lotoven se queda atrás (hoy solo hasta las 12:00 mientras otras páginas ya tenían las 4:00 p. m.).
+// Se leen otras páginas donde Mega Animal 40 es una sección y se toma la que traiga más sorteos de hoy.
+const MEGA_ALT = [
+  { fuente: "tuazar", url: "https://resultados.tuazar.com/loteria/animalitos/resultados/" },
+  { fuente: "animalitoshoy", url: "https://animalitoshoy.com/" },
+  { fuente: "tuanimalitohoy", url: "https://tuanimalitohoy.com/" },
+];
+function seccionMega(html) {
+  const lineas = aTexto(html).split("\n"), esIni = (l) => /^(resultados )?(de )?mega animal( 40)?( hoy)?$/.test(sinAcento(l).replace(/[:#*]/g, "").trim());
+  const esOtro = (l) => { const t = titulo(l); return !!t && !/^mega animal/.test(t); };
+  let mejor = null;
+  for (let i = 0; i < lineas.length; i++) {
+    if (!esIni(lineas[i])) continue;
+    let j = i + 1; while (j < lineas.length && !esIni(lineas[j]) && !esOtro(lineas[j]) && j - i < 120) j++;
+    const trozo = lineas.slice(i + 1, j).join("\n");
+    if (!mejor || trozo.length > mejor.length) mejor = trozo;
+  }
+  return mejor;
+}
+async function respaldoMega(lot, principal) {
+  if (lot !== "mega") throw new Error("Sin respaldo");
   let mejor = null, err = null;
-  for (const fn of [respaldoGD, respaldoLDH]) {
-    try { const r = await fn(lot); if (r.total > 0) return r; mejor = mejor || r; } catch (e) { err = e; }
+  for (const f of MEGA_ALT) {
+    try {
+      const html = await leer(f.url, true);
+      if (esDeOtroDia(aTexto(html).split("\n").slice(0, 120).join(" "))) continue;
+      const sec = seccionMega(html); if (!sec) continue;
+      const r = resultadosDeHtml(sec, lot, f.fuente);
+      if (r.total > 0 && !contradice(r, principal) && (!mejor || r.total > mejor.total)) mejor = r;
+    } catch (e) { err = e; }
+  }
+  if (mejor) return mejor; throw err || new Error("Sin respaldo");
+}
+// ¿El respaldo contradice a la fuente principal en alguna hora que tienen las dos? Entonces no se confía en él.
+const contradice = (a, b) => { if (!a || !b || !a.datos || !b.datos) return false; const m = new Map(b.datos.map((x) => [x.hora, x.num])); return a.datos.some((x) => m.has(x.hora) && m.get(x.hora) !== x.num); };
+async function datosRespaldo(lot, principal) {
+  let mejor = null, err = null;
+  for (const fn of [respaldoMega, respaldoGD, respaldoLDH]) {
+    try { const r = await fn(lot, principal); if (r.total > 0) return r; mejor = mejor || r; } catch (e) { err = e; }
   }
   if (mejor) return mejor; throw err || new Error("Sin respaldo");
 }
