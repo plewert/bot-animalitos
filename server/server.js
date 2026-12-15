@@ -2458,6 +2458,20 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/copas") { try { return enviar(res, 200, await cpRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/futbol") { try { return enviar(res, 200, await futRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
     if (u.pathname === "/api/modelo") { try { const m = await mlCargar(); return enviar(res, 200, m ? { ok: true, ...m } : { ok: false, motivo: "sin_modelo" }); } catch (e) { return enviar(res, 503, { ok: false }); } }
+    // ⭐ Animal del día fijo para todos los aparatos: el primero que lo calcula lo guarda (SET NX) y los demás leen ese mismo
+    if (u.pathname === "/api/adia") {
+      try {
+        const LOTS_OK = ["activo", "granjita", "inter", "ruleta", "guacharo", "chaima", "selva", "monje"];
+        const post = req.method === "POST"; const b = post ? await leerCuerpo(req) : {};
+        const lot = String(post ? b.lot : u.searchParams.get("lot") || ""), d = String(post ? b.d : u.searchParams.get("d") || "");
+        if (!LOTS_OK.includes(lot) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return enviar(res, 400, { ok: false, motivo: "datos" });
+        const hoyC = new Date().toLocaleDateString("en-CA", { timeZone: ZONA }), dif = Math.abs(Date.parse(d + "T12:00:00Z") - Date.parse(hoyC + "T12:00:00Z")) / 86400000;
+        if (!(dif <= 1)) return enviar(res, 400, { ok: false, motivo: "fecha" });
+        const key = "adia:" + lot + ":" + d;
+        if (post) { const n = String(b.n == null ? "" : b.n); if (!/^\d{1,3}$/.test(n)) return enviar(res, 400, { ok: false, motivo: "animal" }); await redis(["SET", key, n, "NX", "EX", "172800"]); }
+        const v = await redis(["GET", key]); return enviar(res, 200, { ok: true, n: v || null });
+      } catch (e) { return enviar(res, 503, { ok: false, motivo: String(e.message) === "no_config" ? "no_config" : "error" }); }
+    }
     if (u.pathname === "/api/modelo/estado") { const m = await mlCargar().catch(() => null); return enviar(res, 200, { ok: true, corriendo: ML.corriendo, paso: ML.paso, error: ML.error, fecha: m ? m.fecha : null, metricas: m ? m.metricas : null, descartados: m ? m.descartados : null }); }
     if (u.pathname === "/api/historial/estado") return enviar(res, 200, { ok: true, corriendo: HIST.corriendo, hechos: HIST.hechos, faltan: HIST.faltan, errores: HIST.errores, ultimo: HIST.ultimo });
     if (u.pathname === "/admin") return enviar(res, 200, ADMIN_HTML, "text/html; charset=utf-8");
