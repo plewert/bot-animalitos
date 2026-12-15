@@ -1401,7 +1401,7 @@ async function tpRespuesta(q) {
 }
 
 // 🎟️ TRIPLE ZULIA en el bot: Señal de 10 terminales + 10 triples fuertes (centena × terminal), con lo probado en /api/triples
-const TZS = { zulia: { c: null, t: 0, act: 0, actOcupado: false, err: "" }, tachira: { c: null, t: 0, act: 0, actOcupado: false, err: "" } };
+const TZS = { zulia: { c: null, t: 0, act: 0, actOcupado: false, err: "" }, tachira: { c: null, t: 0, act: 0, actOcupado: false, err: "" }, chance: { c: null, t: 0, act: 0, actOcupado: false, err: "" } };
 const TZ = TZS.zulia;
 async function tzActualizar(lot = "zulia") {
   const TZ = TZS[lot];   // baja la semana actual (y la anterior los lunes) y la guarda
@@ -1427,12 +1427,14 @@ function tzListas(totT, dig) {
   return { ter: ter.slice(0, 10), tri: ct.slice(0, 10).map(x => x[0]) };
 }
 async function tzRespuesta(lot = "zulia") {
-  const TZ = TZS[lot], NOM = lot === "tachira" ? "Táchira" : "Zulia";
+  const TZ = TZS[lot], NOM = lot === "tachira" ? "Táchira" : lot === "chance" ? "Chance" : "Zulia", CH = lot === "chance", Q = 27;
   if (!TZ.actOcupado && Date.now() - TZ.act > 15 * 60000) { try { await tzActualizar(lot); } catch (e) { TZ.err = String(e.message || e); } }
   if (TZ.c && Date.now() - TZ.t < 5 * 60000) return TZ.c;
   const S = await tpSorteos(lot, 8);
   if (S.length < 400) { if (!TP.corriendo) tpHistorial(8).catch(e => { TP.err = String(e.message || e); }); return { ok: true, preparando: true, nota: "Todavía no hay historial del " + NOM + ". El servidor lo está bajando (puede tardar un rato). Vuelve más tarde." }; }
-  const totT = {}, dig = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const totT = {}, dig = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ultT = {};
+  // Chance: los 10 terminales más salidos, sin los que salieron en los últimos 27 sorteos (probado 2022-2026: 35,5% contra 27,1% de azar)
+  const lista = i => CH ? { ter: Object.keys(totT).sort((a, b) => totT[b] - totT[a]).filter(t => ultT[t] == null || i - 1 - ultT[t] >= Q).slice(0, 10), tri: [] } : tzListas(totT, dig);
   const hoy = hoyVE(), d7 = futSumDias(hoy, -6);
   let n = 0, ok = 0, nT = 0, okT = 0; const sem = { n: 0, ok: 0, tn: 0, tok: 0 }, dia = { n: 0, ok: 0 };
   const det = [];
@@ -1445,20 +1447,20 @@ async function tzRespuesta(lot = "zulia") {
     if (sg && i >= 300) { sgN++; if (sigAtr(i).some(x => x[0] === sg)) sgOk++; }
     if (sg) ultS[sg] = i;
     if (i >= 300) {
-      const L = tzListas(totT, dig), hitT = ts.filter(t => L.ter.includes(t)), hitTr = [A, B, C].filter(v => L.tri.includes(v));
+      const L = lista(i), hitT = ts.filter(t => L.ter.includes(t)), hitTr = [A, B, C].filter(v => L.tri.includes(v));
       n++; if (hitT.length) ok++; nT++; if (hitTr.length) okT++;
       if (f >= d7) { sem.n++; if (hitT.length) sem.ok++; sem.tn++; if (hitTr.length) sem.tok++; det.push({ f, h, n: [A, B, C], s: sg, okT: hitT, okTr: hitTr }); }
       if (f === hoy) { dia.n++; if (hitT.length) dia.ok++; }
     }
-    ts.forEach(t => totT[t] = (totT[t] || 0) + 1); [A, B, C].forEach(v => { if (/^\d{3}$/.test(v)) dig[+v[0]]++; });
+    ts.forEach(t => { totT[t] = (totT[t] || 0) + 1; ultT[t] = i; }); [A, B, C].forEach(v => { if (/^\d{3}$/.test(v)) dig[+v[0]]++; });
   });
-  const L = tzListas(totT, dig), esp = S.length * 3 / 100;
+  const L = lista(S.length), esp = S.length * 3 / 100;
   const dobles = ["00", "11", "22", "33", "44", "55", "66", "77", "88", "99"].map(t => [t, totT[t] || 0]).filter(x => x[1] < esp * 0.7).sort((a, b) => a[1] - b[1]);
   TZ.c = { ok: true, at: Date.now(), desde: S[0][0], sorteos: S.length, normal: Math.round(esp),
     terminales: L.ter.map(t => [t, totT[t]]), triples: L.tri, dobles,
     total: { n, ok, pct: Math.round(ok / n * 1000) / 10, azar: 27.1 }, totalTriples: { n: nT, ok: okT, pct: Math.round(okT / nT * 1000) / 10, azar: 3.0 },
-    semana: sem, hoy: dia, ultimos: det.slice(-21), err: TZ.err || "",
-    signos: sgN > 200 ? { prox: sigAtr(S.length).map(([k, g]) => [k, TP_SIG[k], g]), hoy: sigHoy, nombres: TP_SIG, prueba: String(Math.round(sgOk / sgN * 1000) / 10).replace(".", ",") + "% (azar 25%)" } : null };
+    semana: sem, hoy: dia, ultimos: det.slice(CH ? -33 : -21), modo: lot, quita: CH ? Q : 0, err: TZ.err || "",
+    signos: (sgN > 200 && !CH) ? { prox: sigAtr(S.length).map(([k, g]) => [k, TP_SIG[k], g]), hoy: sigHoy, nombres: TP_SIG, prueba: String(Math.round(sgOk / sgN * 1000) / 10).replace(".", ",") + "% (azar 25%)" } : null };
   TZ.t = Date.now();
   return TZ.c;
 }
@@ -2449,6 +2451,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/hockey") { try { return enviar(res, 200, await bbRespuesta("hockey")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/beisbol") { try { return enviar(res, 200, await bbRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/triples-extra") { try { return enviar(res, 200, await tpExtraRespuesta(u.searchParams)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
+    if (u.pathname === "/api/chance") { try { return enviar(res, 200, await tzRespuesta("chance")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/tachira") { try { return enviar(res, 200, await tzRespuesta("tachira")); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/zulia") { try { return enviar(res, 200, await tzRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/triples") { try { return enviar(res, 200, await tpRespuesta(u.searchParams)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
@@ -2533,7 +2536,7 @@ if (require.main === module) {
   setTimeout(vigilar, 20000); setInterval(vigilar, 2 * 60000);
   setTimeout(() => trdVigilar().catch(() => {}), 40000); setInterval(() => trdVigilar().catch(() => {}), 10 * 60000);   // 📈 Trading
   setInterval(() => aviGuardar().catch(() => {}), 3 * 60000); process.once("SIGTERM", () => { aviGuardar(true).finally(() => process.exit(0)); });   // ✈️ Aviator
-  setInterval(() => { const hh = +horaVE().split(":")[0]; if (hh >= 12 && hh <= 20) { tzActualizar("zulia").catch(() => {}); tzActualizar("tachira").catch(() => {}); } }, 15 * 60000);   // 🎟️ Triple Zulia y Táchira
+  setInterval(() => { const hh = +horaVE().split(":")[0]; if (hh >= 9 && hh <= 20) { if (hh >= 12) tzActualizar("zulia").catch(() => {}); tzActualizar("chance").catch(() => {}); } }, 15 * 60000);   // 🎟️ Triple Zulia y Táchira
   setTimeout(() => mlReentrenar(false).catch(() => {}), 10 * 60000); setInterval(() => mlReentrenar(false).catch(() => {}), 12 * 3600000);   // 🧠 reentrena cada 30 días
   setTimeout(completarHistorial, 60000); setInterval(completarHistorial, 6 * 3600000);
   setTimeout(() => bbCargar().catch(() => {}), 120000); setInterval(() => bbCargar().catch(() => {}), 90 * 60000);
