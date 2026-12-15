@@ -1472,7 +1472,7 @@ function tpExtra(S) {
   const M = {}, add = (k, n, ok) => { const o = M[k] = M[k] || { n: 0, ok: 0 }; o.n += n; o.ok += ok; };
   const C = { glob: {}, hora: {}, dia: {}, horaDia: {}, sigAnt: {}, sigHora: {} }, SUC = {}, SC = { glob: {}, hora: {}, dia: {}, sigAnt: {}, horaDia: {} };
   const bump = (o, key, v) => { const x = o[key] = o[key] || {}; x[v] = (x[v] || 0) + 1; };
-  const POR = {};
+  const totS2 = {}, POR = {}, ultT = {}, totT = {}, ultS = {}, diasAnio = {};
   S.forEach((x, i) => {
     const [f, h, A, B, C3, sg] = x, ter = [A, B, C3].map(v => v.slice(1)), d = dow(f), P = i ? S[i - 1] : null;
     const ctx = { glob: "g", hora: h, dia: d, horaDia: h + "|" + d, sigAnt: P ? P[5] : "", sigHora: (P ? P[5] : "") + "|" + h };
@@ -1489,6 +1489,17 @@ function tpExtra(S) {
         add("repite_algun_terminal_del_anterior", 1, [P[2], P[3], P[4]].some(q => ter.includes(q.slice(1))) ? 1 : 0);
       }
       add("azar_10_terminales", 1, 0);
+      // 🔒 más salidos de todo el historial, saltando los que salieron en los últimos q sorteos (por año)
+      const ordT = TER.slice().sort((a, b) => (totT[b] || 0) - (totT[a] || 0));
+      for (const q of [0, 9, 18, 27, 36, 54]) {
+        const LQ = ordT.filter(t => q === 0 || ultT[t] == null || i - 1 - ultT[t] >= q).slice(0, 10), ok = hit(LQ) ? 1 : 0;
+        add("quita" + q, 1, ok); add("quita" + q + "_" + an, 1, ok);
+      }
+      if (sg) {   // 3 signos más atrasados, por año
+        const at = SIG.map(k => [k, ultS[k] == null ? 9999 : i - 1 - ultS[k]]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+        const ok = at.includes(sg) ? 1 : 0; add("signoAtrasados", 1, ok); add("signoAtrasados_" + an, 1, ok);
+        const fr = SIG.slice().sort((a, b) => (totS2[b] || 0) - (totS2[a] || 0)).slice(0, 3), ok2 = fr.includes(sg) ? 1 : 0; add("signoMasSalidos", 1, ok2); add("signoMasSalidos_" + an, 1, ok2);
+      }
       if (sg) for (const k in SC) {
         const key = k === "glob" ? "g" : k === "hora" ? h : k === "dia" ? d : k === "sigAnt" ? (P ? P[5] : "") : h + "|" + d;
         const c = SC[k][key]; if (!c || Object.keys(c).length < 3) continue;
@@ -1496,6 +1507,8 @@ function tpExtra(S) {
       }
     }
     for (const k in ctx) for (const t of ter) bump(C[k], ctx[k], t);
+    ter.forEach(t => { ultT[t] = i; totT[t] = (totT[t] || 0) + 1; }); if (sg) { ultS[sg] = i; totS2[sg] = (totS2[sg] || 0) + 1; }
+    { const an0 = f.slice(0, 4); diasAnio[an0] = diasAnio[an0] || { d: new Set(), n: 0 }; diasAnio[an0].d.add(f); diasAnio[an0].n++; }
     if (P) [P[2], P[3], P[4]].map(q => q.slice(1)).forEach(pt => ter.forEach(t => bump(SUC, pt, t)));
     if (sg) for (const k in SC) { const key = k === "glob" ? "g" : k === "hora" ? h : k === "dia" ? d : k === "sigAnt" ? (P ? P[5] : "") : h + "|" + d; bump(SC[k], key, sg); }
   });
@@ -1505,6 +1518,7 @@ function tpExtra(S) {
   // ¿cuántas veces sale cada hora? y chi-cuadrado simple de terminales por franja (¿alguna franja tiene terminales distintos?)
   const porHora = {}; S.forEach(x => { porHora[x[1]] = (porHora[x[1]] || 0) + 1; });
   out.sorteosPorHora = porHora;
+  out.sorteosPorDiaPorAnio = {}; for (const a in diasAnio) out.sorteosPorDiaPorAnio[a] = Math.round(diasAnio[a].n / diasAnio[a].d.size * 10) / 10;
   return out;
 }
 async function tpExtraRespuesta(q) {
