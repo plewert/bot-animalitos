@@ -1290,7 +1290,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612150900";
+const BUILD="202612151330";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -1299,6 +1299,8 @@ var CRU_W=0, PAR_W=4; /* 14-dic (b550): los cruces ya no suman a la Señal (a pe
 /* 10-dic-2026: ciclo a la mitad de lo que era (×0,5 del sencillo). Probado 2 años: 27,30% -> 27,99%. Para volver: CIC_X=1 */
 /* 13-dic (b490): ⭐ favoritos del modelo en la Señal: los primeros del 🧠 Modelo de análisis suman +1 (Activo, Granjita e Inter: top 5). Probado fuera de muestra (último año): 17,53 % contra 17,10 % sin favoritos. Para quitarlo: ML_FAV=[] */
 var ML_FAV={activo:[1,1,1,1,1],granjita:[1,1,1,1,1],inter:[1,1,1,1,1],guacharo:[1,1,1,1,1,1,1,1],chaima:[1,1,1,1,1,1,1,1],ruleta:[1,1,1,1,1],mega:[1,1,1,1,1]}, SELVA_ML=false; /* 13-dic (b500): favoritos en Guácharo y Chaima (top 8 +1: Guácharo 13,5 % vs 12,8 %; Chaima 22,0 % vs 17,7 % en prueba corta) y Selva Plus con los 8 del modelo (23,2 % vs 21,7 %). Para quitar: ML_FAV={} y SELVA_ML=false */
+/* 15-dic-2026: SEÑAL DE PAREJAS FUERTES + CICLO DOBLE (Activo, Granjita, Inter y Ruleta): suma "salió X veces tras el último" (8 años), el ciclo al doble y la jaula; sin guía ni favoritos del modelo. Probado 2 años (34.280 sorteos): 23,39 % contra 22,92 % de la Señal anterior; mejora en las 4. Para volver a la anterior: SG_PAR_ON=false */
+var SG_PAR_ON=true; function SG_PAR(l){ return SG_PAR_ON&&!!l&&["activo","granjita","inter","ruleta"].includes(l.id); }
 var CIC_X=0.25; /* 13-dic: ciclo a ×0,5 como en la versión 10-dic (27,99 %) */
 /* 10-dic-2026: +1 al animal al que le falta 1 para completar una tripleta de hoy (ya salieron 2 de 3). Probado 2 años: +20 aciertos (poco). Para quitarlo: TRI_W=0 */
 var TRI_W=0, TRI_C={k:null,v:null};
@@ -2889,7 +2891,7 @@ function otroPen(l,st){ return null; /* 6-dic: hermanas quitado a pedido */ try{
 /* 1-dic-2026: Señal equilibrada por cantidad de animales (probado 3 años): 38 animales→8, Chaima 57→10, Guácharo 77→16, Selva 101→16 */
 /* 2-dic-2026: la Guía ya no suma puntos en la Señal de Activo, Granjita e Inter (probado 3 años: Granjita +42, Activo +13, Inter +5).
    La Guía se ve aparte en el cuadro "📖 De la Guía". Para volver a como estaba: poner 2 en esas tres. */
-/* 3-dic-2026: como de 10 a 12: la Guía no suma en Activo, Granjita, Inter y Ruleta (se ve en su cuadro); en las demás +2 */ var PEN_OTRA=3; /* 14-dic (b550): lo que ya salió hoy en la otra lotería resta 3 (antes 12). Para volver: PEN_OTRA=12 */ function GUIA_PT(l){ return 5; } /* 14-dic (b550): la guía vuelve a sumar +5 por fila en todas las loterías. Para quitarla en Activo/Granjita/Inter/Ruleta: devolver 0 ahí */   /* dentro de la función: se puede usar desde el arranque */
+/* 3-dic-2026: como de 10 a 12: la Guía no suma en Activo, Granjita, Inter y Ruleta (se ve en su cuadro); en las demás +2 */ var PEN_OTRA=3; /* 14-dic (b550): lo que ya salió hoy en la otra lotería resta 3 (antes 12). Para volver: PEN_OTRA=12 */ function GUIA_PT(l){ return SG_PAR(l)?0:5; } /* 14-dic (b550): la guía vuelve a sumar +5 por fila en todas las loterías. Para quitarla en Activo/Granjita/Inter/Ruleta: devolver 0 ahí */   /* dentro de la función: se puede usar desde el arranque */
 /* 📡 11-dic-2026: Señal del 16 de noviembre (sus 6 datos, con la misma cantidad de animales de hoy). Para volver a la de antes: SENAL_V16=false */
 /* (SENAL_V16 se declara al principio de la página, antes de todo) */
 /* 13-dic-2026: 5 animales en Activo, Granjita, Inter y Ruleta; 8 en Guácharo, Chaima, Selva Plus y Monje */ function SG_N(l){ return l&&(l.id==="guacharo"||l.id==="monje"||l.id==="selva"||l.id==="chaima")?8:7; } /* 13-dic (b520): 7 animales en Activo, Granjita, Inter y Ruleta (antes 5). Para volver: cambiar el 7 por 5 */   /* 13-dic: Activo, Granjita, Inter y Ruleta Activa pasan de 8 a 5 animales en la Señal */
@@ -2970,7 +2972,7 @@ function restasHtml(l,st,last){ try{
     ${fila("±4 y ±5",pm)}
     ${fila("Neutros",neus)}</div>`; }catch(e){ return ""; } }
 function senalCalc0(l,st,last,P){
-  const CRZ=crucePor(l,st)||{}; const TRIM=triFalta1(l,st); let MLF=null, MLW=ML_FAV[l.id]; try{ if(MLW&&MLW.length){ const d=mlDraw(l,st); if(d) MLF=d.slice(0,MLW.length).map(o=>o.n); } }catch(e){}
+  const CRZ=crucePor(l,st)||{}; const TRIM=triFalta1(l,st); let MLF=null, MLW=SG_PAR(l)?null:ML_FAV[l.id]; try{ if(MLW&&MLW.length){ const d=mlDraw(l,st); if(d) MLF=d.slice(0,MLW.length).map(o=>o.n); } }catch(e){}
   const PENS=otroPen(l,st), PEN=PENS?new Set(PENS.split(",")):null, PENL=PEN?((LOTS.find(x=>x.id===HERMANA[l.id])||{}).name||""):"";
   if(l.id==="selva") return senalSelva(l,st);
   /* 13-dic-2026: Granjita usa la Señal de antes (con el cruce con Activo: probado 3 años, 19.1% vs 16.7% con 5 animales). Para volver: quitar la condición */ if(SENAL_V16) return senalV16(l,st,last,P);
@@ -2996,7 +2998,7 @@ function senalCalc0(l,st,last,P){
     const r=top.indexOf(n);
     if(on("sal")&&!SEN_OFF.sal&&r>=0){ const p=r<3?1.5:1; /* salidor a la mitad: probado 3 años, casi no ayuda (como de 10 a 12) */ f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
     if(parL&&n!==last){ const z=parL(n); if(z.L<=0.7){ f.push(["↘ Casi no sale tras el "+last+" ("+z.a+": "+z.c+" veces, lo normal "+Math.round(z.e)+")",-PAR_W]); sc-=PAR_W; } }
-    if(on("ac")&&!SEN_OFF.ac&&acM[n]){ const q=acE>=2?acM[n]/acE:0, p=acE>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(acM[n],3);
+    if(on("ac")&&(!SEN_OFF.ac||SG_PAR(l))&&acM[n]){ const q=acE>=2?acM[n]/acE:0, p=acE>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(acM[n],3);
       if(p){ f.push(["✓ Salió "+acM[n]+(acM[n]===1?" vez":" veces")+" tras el "+last+(acE>=2?" ("+acTag+"lo normal: "+Math.round(acE)+")":""),p]); sc+=p; } }
     if(PEN&&PEN.has(n)){ f.push([HERM_DIA[l.id]?"🔀 Ya salió hoy en "+PENL+": casi no se repite el mismo día":"🔀 Acaba de salir en "+PENL+": casi nunca se repite enseguida",-PEN_OTRA]); sc-=PEN_OTRA; }
     /* 🎰 Tablero (probado 2022-2026): lo pegado al último que salió sale un poco menos, lo lejano un poco más. Solo loterías de 38 */
@@ -3012,7 +3014,7 @@ function senalCalc0(l,st,last,P){
     }
     if(MLF){ const q=MLF.indexOf(n); if(q>=0){ f.push(["⭐ Favorito del modelo (#"+(q+1)+")",MLW[q]]); sc+=MLW[q]; } }
     const lv=jLevel(st,n);
-    { let cy=null; try{ cy=cycInfo(l,st,n); }catch(e){} if(cy){ const cp=cy.lab.startsWith("🔒")?cy.p:cy.p*2; /* ciclo ×2 en la señal: probado 3 años, mejora las 5 loterías */ const cq=cp*CIC_X; f.push([cy.lab,cq]); sc+=cq; } }
+    { let cy=null; try{ cy=cycInfo(l,st,n); }catch(e){} if(cy){ const cp=cy.lab.startsWith("🔒")?cy.p:cy.p*2; /* ciclo ×2 en la señal: probado 3 años, mejora las 5 loterías */ const cq=cp*(SG_PAR(l)?1:CIC_X); f.push([cy.lab,cq]); sc+=cq; } }
     if(on("jaula")&&lv){ f.push(["🔒 "+(lv===2?"Jaula fuerte":"Jaula")+" "+daysSince(st.last[n])+"d",-3]); sc-=3; }
     return {n,sc,f};
   });
