@@ -1234,7 +1234,7 @@ async function grVentana(desde, hasta) {
 // ===================== 🎟️ TRIPLES (Zulia y Táchira) — PRUEBA =====================
 // Baja el historial de lotoven.com (semana por semana), lo guarda en Redis por mes ("tp:<lot>:<AAAA-MM>")
 // y mide si una "Señal" de terminales o de signos le gana al azar. Todavía NO sale en el panel.
-const TP_FUENTE = { zulia: "https://lotoven.com/loteria/triplezulia/", tachira: "https://lotoven.com/loteria/tripletachira/" };
+const TP_FUENTE = { zulia: "https://lotoven.com/loteria/triplezulia/", tachira: "https://lotoven.com/loteria/tripletachira/", chance: "https://lotoven.com/loteria/triplechance/" };
 const TP = { corriendo: false, prog: "", err: "", semanas: 0, dias: 0, formato: "", res: {} };
 const TP_SIG = { ari: "Aries", tau: "Tauro", gem: "Géminis", can: "Cáncer", leo: "Leo", vir: "Virgo", lib: "Libra", esc: "Escorpio", sag: "Sagitario", cap: "Capricornio", acu: "Acuario", pis: "Piscis" };
 function tpTexto(h) { return String(h).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(); }
@@ -1476,7 +1476,7 @@ function tpExtra(S) {
   S.forEach((x, i) => {
     const [f, h, A, B, C3, sg] = x, ter = [A, B, C3].map(v => v.slice(1)), d = dow(f), P = i ? S[i - 1] : null;
     const ctx = { glob: "g", hora: h, dia: d, horaDia: h + "|" + d, sigAnt: P ? P[5] : "", sigHora: (P ? P[5] : "") + "|" + h };
-    if (i >= 1000) {
+    if (i >= Math.min(1000, Math.floor(S.length / 3))) {
       const an = f.slice(0, 4), hit = L => ter.some(t => L.includes(t));
       for (const k in ctx) {
         const c = C[k][ctx[k]]; if (!c || Object.keys(c).length < 5) continue;
@@ -1509,7 +1509,7 @@ function tpExtra(S) {
 }
 async function tpExtraRespuesta(q) {
   const out = { ok: true };
-  for (const lot of (q.get("lot") ? [q.get("lot")] : ["tachira", "zulia"])) { const S = await tpSorteos(lot, 8); out[lot] = S.length > 1200 ? tpExtra(S) : "pocos datos"; }
+  for (const lot of (q.get("lot") ? [q.get("lot")] : ["chance", "tachira", "zulia"])) { const S = await tpSorteos(lot, 8); out[lot] = S.length > 600 ? tpExtra(S) : "pocos datos"; }
   return out;
 }
 
