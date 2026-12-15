@@ -1290,7 +1290,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612142300";
+const BUILD="202612150900";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -3869,6 +3869,25 @@ document.addEventListener("click",e=>{
   b.onclick=()=>poner(!lk);
 })();
 
+/* 🧠 Módulo de análisis inteligente (deportes) — estilos compartidos */
+window.anaCss=function(){ if(document.getElementById("anaCss")) return; const st=document.createElement("style"); st.id="anaCss"; st.textContent=`
+  .ana{margin:8px 0 2px;padding:9px 11px;border-radius:12px;background:rgba(168,85,247,.10);border:1px solid rgba(168,85,247,.42);font-size:13.5px;line-height:1.45;color:#e6ecff}
+  .ana .anc{display:inline-block;font:800 10.5px Orbitron,sans-serif;letter-spacing:.06em;padding:3px 10px;border-radius:99px;border:1.5px solid;margin-bottom:6px}
+  .ana .anc.alta{color:#2dff8a;border-color:#2dff8a;background:rgba(45,255,138,.12)}
+  .ana .anc.media{color:#ffd23f;border-color:#ffd23f;background:rgba(255,210,63,.12)}
+  .ana .anc.baja{color:#f59e0b;border-color:#f59e0b;background:rgba(245,158,11,.12)}
+  .ana .pq{color:#c084fc;font:800 11px Orbitron,sans-serif;letter-spacing:.06em;margin-right:4px}
+  .agl{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 2px}.agl div{flex:1;min-width:98px;border:1px solid var(--line);border-radius:10px;padding:5px 7px;background:#0a1124;font-size:12px;line-height:1.35;text-align:center}.agl div.m{border-color:#ffd23f}.agl b{display:block;color:#ffd23f;font:800 12px Orbitron,sans-serif}.agl small{color:var(--muted);font-size:10.5px;display:block;margin-top:3px}
+  .ana .aw{color:#f59e0b;margin-top:4px;font-size:12.5px}.ana .ao{color:#8fe9b0;margin-top:4px;font-size:12.5px}
+  .anat{margin:10px 0 12px;border:1.5px solid rgba(168,85,247,.55);border-radius:16px;padding:12px 14px;background:linear-gradient(180deg,rgba(168,85,247,.16),rgba(10,16,36,.6))}
+  .anat h3{margin:0 0 8px;font:900 14px Orbitron,sans-serif;color:#c084fc;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .anat h3 small{font:800 10px Orbitron,sans-serif;color:#ffd23f;border:1px solid #ffd23f;border-radius:99px;padding:2px 8px}
+  .anat p{margin:5px 0;font-size:14px;line-height:1.45}.anat p.an{font-size:12.5px;color:var(--muted)}
+  .anat .ar{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}
+  .anat .ab{flex:1;min-width:130px;background:#0a1124;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+  .anat .ab b{display:block;font:900 24px Inter,sans-serif;color:#2dff8a}.anat .ab.lo b{color:#f59e0b}.anat .ab small{color:var(--muted);font-size:11.5px;line-height:1.3;display:block}
+`; document.head.appendChild(st); };
+window.anaCss();
 /* ⚽ Pestaña Fútbol: pronósticos del día (no es en vivo). Datos: servidor /api/futbol (football-data.org) */
 (function futbol(){
   const tabsEl=$("tabs"); if(!tabsEl) return;
@@ -3989,6 +4008,25 @@ document.addEventListener("click",e=>{
   const tx=(pr,p)=>PK[pr.k].replace("{h}",esc(p.h)).replace("{a}",esc(p.a));
   function cab(p){ const fin=!!p.res; return `<div class="fcp"><span><i class="fdot" style="background:${CCOL[p.c]||"#8a9bbd"}"></i>${nomC(p.c)}</span><span>${fin?"Final":/IN_PLAY|PAUSED/.test(p.st)?"⏳ En juego":"⏰ "+hora(p.t)}</span></div>`; }
   function equipos(p,mid){ return `<div class="fvs"><div class="ftm">${escu(p.h)}<span>${esc(p.h)}</span></div><div class="fmid">${mid}</div><div class="ftm">${escu(p.a)}<span>${esc(p.a)}</span></div></div>`; }
+  /* 🧠 análisis inteligente por partido */
+  function anaF(p,seguro,mx,fv,px,ov){ const pr=p.pr, p1=pr.p[0], p2=pr.p[2];
+    const c=seguro?(mx>=65?"alta":"media"):(pr.kp>=80?"alta":pr.kp>=74?"media":"baja");
+    const cn={alta:"CONFIANZA ALTA",media:"CONFIANZA MEDIA",baja:"PARTIDO PAREJO"}[c];
+    const fn=fv==="1"?esc(p.h):fv==="2"?esc(p.a):"Empate";
+    let w=seguro?`${fn} gana con ${mx}%; el empate pesa ${px}%.`:mx>=50?`${fn} es favorito (${mx}%), pero el empate pesa ${px}%: por eso se sugiere ${tx(pr,p)}.`:`Muy parejo (${p1}% · ${px}% · ${p2}%): no hay un ganador claro.`;
+    let gl=""; if(ov!=null){ w+=` Goles: ${ov>=55?"se esperan muchos":ov<=45?"se esperan pocos":"cantidad media"}.`;
+      let lo=.1,hi=8; for(let i=0;i<40;i++){ const m=(lo+hi)/2, e=Math.exp(-m); if(1-e*(1+m+m*m/2)<ov/100) lo=m; else hi=m; }
+      const la=(lo+hi)/2, ea=Math.exp(-la), a15=Math.round((1-ea*(1+la))*100), a35=Math.round((1-ea*(1+la+la*la/2+la*la*la/6))*100);
+      const cel=(l,a,m)=>`<div${m?' class="m"':""}><b>${l} goles</b>Alta ${a}%<br>Baja ${100-a}%</div>`;
+      gl=`<div class="agl">${cel("1,5",a15)}${cel("2,5",ov,1)}${cel("3,5",a35)}</div><div class="fnt" style="margin:2px 0 0">Alta = más de esa cantidad · Baja = menos. El 2,5 es el que calcula el bot; el 1,5 y el 3,5 son estimados a partir de él.</div>`; }
+    return `<div class="ana"><span class="anc ${c}">🧠 ${cn}</span><div><b class="pq">POR QUÉ</b> ${w}</div>${gl}</div>`; }
+  function anaFp(p){ const pr=p.pr, [p1,px,p2]=pr.p, mx=Math.max(p1,px,p2), fv=p1===mx?"1":p2===mx?"2":"X"; return anaF(p,pr.k.length===1,mx,fv,px,pr.o!=null?pr.o:null); }
+  function anaTopF(L,est,s){ const con=L.filter(p=>p.pr); if(!con.length) return "";
+    const sg=con.filter(p=>p.pr.k.length===1).length, alta=con.filter(p=>p.pr.o!=null&&p.pr.o>=55).length, pct=(a,b)=>Math.round(a/b*100); let b="";
+    if(s.n>=20) b+=`<div class="ab"><b>${pct(s.ok,s.n)}%</b><small>pronósticos acertados · últimos días (${s.ok} de ${s.n})</small></div>`;
+    if(s.ns>=15) b+=`<div class="ab"><b>${pct(s.oks,s.ns)}%</b><small>ganador directo (1 o 2) · ${s.oks} de ${s.ns}</small></div>`;
+    if(s.ng>=20) b+=`<div class="ab ${pct(s.okg,s.ng)<58?"lo":""}"><b>${pct(s.okg,s.ng)}%</b><small>Alta/Baja de goles · ${s.okg} de ${s.ng}</small></div>`;
+    return `<div class="anat"><h3>🧠 ANÁLISIS INTELIGENTE <small>NUEVO</small></h3><p><b>${con.length}</b> partidos · <b>${sg}</b> con ganador directo ⭐ · <b>${alta}</b> con muchos goles esperados</p>${est?`<p>Mejor del día: <b>${esc(est.h)} vs ${esc(est.a)}</b> · ${tx(est.pr,est)} ${est.pr.kp}%</p>`:""}${b?`<div class="ar">${b}</div>`:""}<p class="an">Cada partido trae su confianza y el "por qué". Si está parejo, el bot lo avisa en vez de forzar un pronóstico. Es estadística, no garantía.</p></div>`; }
   function partido(p){
     const pr=p.pr, fin=!!p.res, seguro=pr&&pr.k.length===1;
     if(fin){
@@ -4019,6 +4057,7 @@ document.addEventListener("click",e=>{
       const cel=(ic,nm,v)=>`<div class="fxc${v?"":" no"}"><small>${ic} ${nm}</small><b>${v?lin(v):"Sin pronóstico"}</b>${v?`<i>${v.p}%</i>`:""}</div>`;
       h+=`<div class="fxs"><div class="fxt">📊 TARJETAS · CÓRNERS · FALTAS</div><div class="fxr">${cel("🟨","Tarjetas",pr.x.tj)}${cel("🚩","Córners",pr.x.co)}${cel("⚠️","Faltas",pr.x.fa)}</div></div>`;
     }
+    h+=anaF(p,seguro,mx,fv,px,ov);
     return h+`<button class="fcpy" type="button" data-fc="${FCP.push(p)-1}">⧉ Copiar pronóstico</button></div>`;
   }
   function estrella(p){ const pr=p.pr; return `<div class="fsec">⭐ Jugada estrella del día</div><div class="fstar">${cab(p)}${equipos(p,`<small>vs</small><b>${hora(p.t)}</b>`)}
@@ -4027,7 +4066,7 @@ document.addEventListener("click",e=>{
       if(pr.x&&(pr.x.tj||pr.x.co||pr.x.fa)){ const lin=v=>(v.l[0]==="+"?"Más de ":"Menos de ")+v.l.slice(1).replace(".",",");
         const cel=(ic,nm,v)=>`<div class="fxc${v?"":" no"}"><small>${ic} ${nm}</small><b>${v?lin(v):"Sin pronóstico"}</b>${v?`<i>${v.p}%</i>`:""}</div>`;
         h+=`<div class="fxs"><div class="fxt">📊 TARJETAS · CÓRNERS · FALTAS</div><div class="fxr">${cel("🟨","Tarjetas",pr.x.tj)}${cel("🚩","Córners",pr.x.co)}${cel("⚠️","Faltas",pr.x.fa)}</div></div>`; }
-      return h; })()}<button class="fcpy" type="button" data-fc="${FCP.push(p)-1}" data-st="1">⧉ Copiar jugada estrella</button></div>`; }
+      return h; })()}${anaFp(p)}<button class="fcpy" type="button" data-fc="${FCP.push(p)-1}" data-st="1">⧉ Copiar jugada estrella</button></div>`; }
   let VISTA=null, FCP=[];
   function pintar(){
     if(!document.body.classList.contains("futon")) return;
@@ -4056,6 +4095,7 @@ document.addEventListener("click",e=>{
     } else {
       const L=prox.filter(p=>ok(p)&&(VISTA==="hoy"?diaK(p.t)===hoyK:VISTA==="man"?diaK(p.t)===manK:diaK(p.t)>manK));
       const est=L.filter(p=>p.pr&&p.pr.k.length===1).sort((a,b)=>b.pr.kp-a.pr.kp)[0];
+      h+=anaTopF(L,est,s);
       if(est) h+=estrella(est);
       if(!L.length) h+=`<div class="fmsg">No hay partidos ${VISTA==="hoy"?"hoy":VISTA==="man"?"mañana":"en los próximos días"}${COMP!=="todas"?" en esta liga":""}.</div>`;
       let dia="";
@@ -4144,6 +4184,23 @@ function deporte(C){
   const f5Txt=(p,b)=>{ const pr=p.pr, x=b?["",""]:["<b>","</b>"]; return C.f5+": "+x[0]+p.h+" "+pr.f5[0]+"%"+x[1]+" · Empate "+pr.f5[1]+"% · "+x[0]+p.a+" "+pr.f5[2]+"%"+x[1]; };
   function cab(p){ return `<div class="fcp"><span><i class="fdot" style="background:${LCOL[p.lg]||"#8a9bbd"}"></i>${LNOM[p.lg]||p.lg}</span><span>${p.res?"Final":p.st==="LIVE"?"⏳ En juego":"⏰ "+hora(p.t)}</span></div>`; }
   function equipos(p,mid){ return `<div class="fvs"><div class="ftm">${escu(p.h)}<span>${esc(p.h)}</span></div><div class="fmid">${mid}</div><div class="ftm">${escu(p.a)}<span>${esc(p.a)}</span></div></div>`; }
+  /* 🧠 análisis inteligente por juego */
+  const relL=lg=>{ const v=((DATA&&DATA.ligas)||{})[lg], s=v&&v.prueba; return s&&s.n60>=30?{r:s.w60/s.n60,w:s.w60,n:s.n60,t:s.tot>=30?s.totOk/s.tot:null}:null; };
+  function anaD(p,f){ const pr=p.pr, c=f.pc>=65?"alta":f.pc>=55?"media":"baja", cn={alta:"CONFIANZA ALTA",media:"CONFIANZA MEDIA",baja:"SIN VENTAJA CLARA"}[c];
+    const o=f.n===p.h?p.a:p.h, d=Math.abs(pr.xh-pr.xa), rl=relL(p.lg), ln=LNOM[p.lg]||p.lg;
+    let w=c==="baja"?`Parejo: ${esc(p.h)} ${pr.ph}% · ${esc(p.a)} ${pr.pa}%. No conviene forzarlo.`:`${esc(f.n)} tiene ${f.pc}% contra ${100-f.pc}% de ${esc(o)}.`;
+    w+=d>=.3?` Se esperan ${n1(pr.xh)} – ${n1(pr.xa)} ${U}: ventaja de ${n1(Math.round(d*10)/10)} para ${esc(pr.xh>pr.xa?p.h:p.a)}.`:` Los dos esperan casi lo mismo (${n1(pr.xh)} – ${n1(pr.xa)} ${U}).`;
+    let x=pr.tot?`<div class="agl"><div class="m"><b>${n1(pr.tot.l)} ${U}</b>Alta ${pr.tot.o}%<br>Baja ${100-pr.tot.o}%</div></div>`:""; if(rl){ const R=Math.round(rl.r*100);
+      x+=rl.r<.57?`<div class="aw">⚠️ En ${esc(ln)}, con 60% o más el bot acertó ${R}% (${rl.w} de ${rl.n}): ventaja pequeña.</div>`:`<div class="ao">✓ En ${esc(ln)}, con 60% o más el bot acertó ${R}% (${rl.w} de ${rl.n}).</div>`;
+      if(rl.t!=null&&rl.t<.56) x+=`<div class="aw">Alta/Baja: solo referencia, acierta ${Math.round(rl.t*100)}% (casi como el azar).</div>`; }
+    return `<div class="ana"><span class="anc ${c}">🧠 ${cn}</span><div><b class="pq">POR QUÉ</b> ${w}</div>${x}</div>`; }
+  function anaTopD(L){ const con=L.filter(p=>p.pr); if(!con.length) return "";
+    const k60=con.filter(p=>Math.max(p.pr.ph,p.pr.pa)>=60).length, best=con.slice().sort((a,b)=>Math.max(b.pr.ph,b.pr.pa)-Math.max(a.pr.ph,a.pr.pa))[0], bf=fav(best);
+    const lgs=[...new Set(con.map(p=>p.lg))]; let b="";
+    lgs.forEach(lg=>{ const r=relL(lg); if(r) b+=`<div class="ab ${r.r<.57?"lo":""}"><b>${Math.round(r.r*100)}%</b><small>${esc(LNOM[lg]||lg)}: el bot ganó con 60% o más (${r.w} de ${r.n})</small></div>`; });
+    const rt=lgs.map(relL).filter(r=>r&&r.t!=null); let n2="";
+    if(rt.length){ const m=Math.round(rt.reduce((a,r)=>a+r.t,0)/rt.length*100); n2=`<p class="an">El Alta/Baja de ${U} ha acertado ~${m}% en las pruebas${m<56?": es solo una referencia, casi sin ventaja.":"."}</p>`; }
+    return `<div class="anat"><h3>🧠 ANÁLISIS INTELIGENTE <small>NUEVO</small></h3><p><b>${con.length}</b> juegos · <b>${k60}</b> con 60% o más</p><p>Mejor del día: <b>${esc(bf.n)}</b> ${bf.pc}% (${esc(best.h)} vs ${esc(best.a)})</p>${b?`<div class="ar">${b}</div>`:""}${n2}<p class="an">Cada juego trae su confianza y el "por qué". Si está parejo, el bot lo avisa. Es estadística, no garantía.</p></div>`; }
   function juego(p){
     const pr=p.pr;
     if(p.res){
@@ -4161,6 +4218,7 @@ function deporte(C){
       <div class="flab"><span>Gana ${esc(p.h)}</span><span>Gana ${esc(p.a)}</span></div>
       <div class="ftg"><span class="${f.pc>=60?"t1":"t2"}">${f.pc>=60?"⭐":E} Gana ${esc(f.n)} ${f.pc}%</span><span class="t3">${esc(totTxt(pr))}</span><span class="t2">${C.rl}: ${esc(rlTxt(p))}</span></div>
       <div class="bb5">${f5Txt({h:esc(p.h),a:esc(p.a),pr})}</div>`;
+    h+=anaD(p,f);
     return h+`<button class="fcpy" type="button" data-bc="${BCP.push(p)-1}">⧉ Copiar pronóstico</button></div>`;
   }
   function estrella(p){ const pr=p.pr, f=fav(p); return `<div class="fsec">⭐ Jugada estrella del día</div><div class="fstar">${cab(p)}${equipos(p,`<small>vs</small><b>${hora(p.t)}</b>`)}
@@ -4208,6 +4266,7 @@ function deporte(C){
     } else {
       const L=prox.filter(p=>okL(p)&&diaK(p.t)===(VISTA==="hoy"?hoyK:manK));
       const est=L.filter(p=>p.pr&&Math.max(p.pr.ph,p.pr.pa)>=58).sort((a,b)=>Math.max(b.pr.ph,b.pr.pa)-Math.max(a.pr.ph,a.pr.pa))[0];
+      h+=anaTopD(L);
       if(est) h+=estrella(est);
       if(!L.length) h+=`<div class="fmsg">No hay juegos ${VISTA==="hoy"?"hoy":"mañana"}${LIGA!=="todas"?" en esta liga":""}.${!js.length?" "+C.vacio:""}</div>`;
       L.filter(p=>p!==est).forEach(p=>h+=juego(p));
@@ -4830,6 +4889,10 @@ body.inapp .chtop{display:none}
     ["beisbol","hockey","nba","nfl"].forEach(dk=>{ const j=DATA[dk]; if(!j||!j.juegos) return; j.juegos.forEach(p=>{ if(p.res||!p.pr||p.st==="LIVE"||p.st==="FT") return;
       const hw=p.pr.ph>=p.pr.pa; out.push({d:dk,lg:LNOM[p.lg]||p.lg,col:LCOL[p.lg]||"#8a9bbd",t:p.t,par:p.h+" vs "+p.a,pick:"Gana "+(hw?p.h:p.a),pc:hw?p.pr.ph:p.pr.pa}); }); });
     return out.filter(x=>x.pc>=MIN&&new Date(x.t).getTime()>Date.now()-15*60000).sort((a,b)=>b.pc-a.pc||(a.t<b.t?-1:1)); }
+  function anaTopS(hay){ const rel60=dk=>{ const j=DATA[dk]; if(!j||!j.ligas) return null; let w=0,n=0; Object.values(j.ligas).forEach(v=>{ const s=v&&v.prueba; if(s&&s.n60){ w+=s.w60; n+=s.n60; } }); return n>=30?{r:w/n,w,n}:null; };
+    let b=""; hay.forEach(dk=>{ if(dk==="futbol"){ const s=(DATA.futbol&&DATA.futbol.stats)||{}; if(s.ns>=15){ const r=s.oks/s.ns; b+=`<div class="ab ${r<.57?"lo":""}"><b>${Math.round(r*100)}%</b><small>⚽ Fútbol: ganador directo · ${s.oks} de ${s.ns} (últimos días)</small></div>`; } return; }
+      const r=rel60(dk); if(r) b+=`<div class="ab ${r.r<.57?"lo":""}"><b>${Math.round(r.r*100)}%</b><small>${DEPS[dk][0]} ${DEPS[dk][1]}: el bot ganó con 60% o más · ${r.w} de ${r.n}</small></div>`; });
+    return `<div class="anat"><h3>🧠 ANÁLISIS INTELIGENTE <small>NUEVO</small></h3><p><b>${LISTA.length}</b> juegos con ${MIN}% o más · ${hay.length} deportes</p>${b?`<div class="ar">${b}</div>`:""}<p class="an">Esto es lo que ha acertado el bot en el pasado con cada deporte. En los que sale en naranja el pronóstico es solo referencia. Es estadística, no garantía.</p></div>`; }
   function txtCopia(){ const L=LISTA.slice(0,8); if(!L.length) return "";
     let t="⭐ *Lo más seguro · "+(DIA===fK.format(new Date())?"Hoy":"Mañana")+"*\n\n";
     L.forEach((x,i)=>t+=(i+1)+". "+DEPS[x.d][0]+" "+x.par+" ("+x.lg+" · "+hora(x.t)+")\n   ✅ "+x.pick+" · "+x.pc+"%\n");
@@ -4849,6 +4912,7 @@ body.inapp .chtop{display:none}
     if(DEP==="todos"&&LISTA.length>10){ // que no sea todo fútbol: los 10 más seguros + los 2 mejores de cada otro deporte
       const top=LISTA.slice(0,10); Object.keys(DEPS).forEach(k=>{ LISTA.filter(x=>x.d===k&&!top.includes(x)).slice(0,Math.max(0,2-top.filter(x=>x.d===k).length)).forEach(x=>top.push(x)); });
       LISTA=top.sort((a,b)=>b.pc-a.pc||(a.t<b.t?-1:1)); }
+    if(LISTA.length) h+=anaTopS(hay);
     if(!LISTA.length) h+=`<div class="semsg">No hay juegos con ${MIN}% o más ${DIA===hoyK?"hoy":"mañana"}${DEP!=="todos"?" en este deporte":""}.</div>`;
     LISTA.slice(0,16).forEach((x,i)=>{ h+=`<div class="seg${i===0?" top":""}"><div class="n">${i+1}</div><div class="e">${DEPS[x.d][0]}</div><div class="m"><div class="l"><i style="background:${x.col}"></i>${esc(x.lg)} · ${hora(x.t)}</div><div class="t">${esc(x.par)}</div><div class="k">${x.pc>=70?"⭐ ":""}${esc(x.pick)}</div><div class="br"><i style="width:${x.pc}%"></i></div></div><div class="p">${x.pc}%</div></div>`; });
     if(LISTA.length>=3){ const c=LISTA.slice(0,3), pr=Math.round(c.reduce((a,x)=>a*x.pc/100,1)*100);
