@@ -1290,7 +1290,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612151330";
+const BUILD="202612151700";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -2409,7 +2409,9 @@ function vfInfo(last){
   if(PLUMAS.includes(last)) X(CACHOS,"🐂","vfv","🐂 Cachos","salió pluma");
   return out;
 }
+/* 15-dic-2026: recuadros Felinos/Veneno/Agua/Verdes/Cachos/Plumas quitados del panel. Para volver: VF_PANEL=true (y subir el build) */ var VF_PANEL=false;
 function vfHtml(l,last,corto){
+  if(!VF_PANEL) return "";
   const vs=last!=null?vfInfo(last):[]; if(!vs.length) return "";
   return vs.map((v,i)=>{ const ns=v.nums.filter(n=>l.A[n]);
   return `<div class="vfbox ${v.cls}${corto?" mini":""}" data-ico="${v.ico}"><div class="vft">${v.tit} <small>(${v.sub})</small><button class="vfcp" type="button" data-last="${last}" data-i="${i}">⧉ Copiar</button></div>`+
@@ -3053,7 +3055,7 @@ function congelar(tag,l,st,last,P,extra,fn){
   return o;
 }
 function pronCalc(l,st,last,P){ return congelar("p",l,st,last,P,huella(l,st),()=>pronCalc0(l,st,last,P)); }
-var PRON_N=8; /* 14-dic (b550): el Pronóstico muestra 8 animales (antes 3). Para volver: PRON_N=3 */
+var PRON_VF=0; var PRON_N=8; /* 14-dic (b550): el Pronóstico muestra 8 animales (antes 3). Para volver: PRON_N=3 */
 function pronCalc0(l,st,last,P){
   const off=sgOff(), on=k=>!off.includes(k), dos=x=>String(x).padStart(2,"0");
   const px=proxSorteo(l), hk=dos(px.d.getHours())+":"+dos(px.d.getMinutes());
@@ -3070,7 +3072,7 @@ function pronCalc0(l,st,last,P){
     if(on("guia")&&c&&!v){ sc+=2*c; t.push(["g","📖 En tu guía"+(c>1?" ×"+c:""),2*c]); }
     if(on("vol")&&v){ sc+=2; t.push(["v","⇄ Volteo",2]); }
     (PH.get(n)||[]).slice(0,2).forEach(([tx])=>{ sc+=2; t.push(["q",tx,2]); });
-    if(on("vf")) vf.filter(g=>g.nums.includes(n)).forEach(g=>{ sc+=2; t.push(["x",g.tit.replace(/s$/,"")+" ("+g.sub+")",2]); });
+    /* 15-dic-2026: Veneno/felinos y demás grupos ya no dan puntos en el Pronóstico. Para volver: PRON_VF=2 */ if(PRON_VF&&on("vf")) vf.filter(g=>g.nums.includes(n)).forEach(g=>{ sc+=PRON_VF; t.push(["x",g.tit.replace(/s$/,"")+" ("+g.sub+")",PRON_VF]); });
     const r=top.indexOf(n); if(on("sal")&&r>=0){ sc+=r<3?3:2; t.push(["c","📈 Salidor",r<3?3:2]); }
     if(on("ac")&&acEsp>=2&&ac[n]){ const q=ac[n]/acEsp; if(q>=1.4){ sc+=q>=1.8?3:2; t.push(["p","🔁 Pareja fuerte del "+last,q>=1.8?3:2]); } }
     /* "⏰ Salidor a esta hora" quitado: en la prueba de 2 años restaba aciertos */
@@ -3793,14 +3795,31 @@ function mlHtml(l,st,last,P){ try{
     <div class="f1">Coinciden con la Señal: <b>${co} de ${NT}</b> · cada uno tiene entre ${lo.toFixed(1)}% y ${hi.toFixed(1)}% (al azar sería ${(100/M.an.length).toFixed(1)}%).</div>
     <div class="f2">${((window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].ml)||"En pruebas de 1 año acertó entre el 25% y el 27% de los sorteos con sus 8 animales; al azar sería 21%.")} No garantiza resultados: juega solo lo que puedas perder.</div></div>`; }catch(e){ return ""; } }
 /* ⭐ Animal del día = el animal con más probabilidad de salir en el día según el modelo; se calcula al empezar el día y queda fijo */
-function adiaGet(l,st){ const td=today(); if(l.id==="mega") return {n:null,it:(st.dia&&st.dia.fecha===td?st.dia.items:[]).filter(x=>l.A[x.num])}; /* Mega: su modelo del día no le gana al azar */ let M={}; try{ M=JSON.parse(localStorage.getItem("bot-adia2")||"{}"); }catch(e){}
+/* 15-dic-2026: el animal del día queda fijo en el SERVIDOR (el primer aparato que lo calcula lo guarda; PC y teléfono usan el mismo). Si el servidor no responde, sigue como antes (memoria de este aparato). */
+var ADIA_SV={};
+function adiaLeer(){ let M={}; try{ M=JSON.parse(localStorage.getItem("bot-adia2")||"{}"); }catch(e){} return M; }
+function adiaPon(k,n){ const M=adiaLeer(); M[k]=n; try{ localStorage.setItem("bot-adia2",JSON.stringify(M)); }catch(e){} }
+async function adiaSync(l,k,td){
+  try{ const r=await fetch(API_URL+"/api/adia?lot="+encodeURIComponent(l.id)+"&d="+td,{cache:"no-store",signal:AbortSignal.timeout(8000)}); const j=await r.json();
+    if(j&&j.ok&&j.n){ adiaPon(k,String(j.n)); ADIA_SV[k]="ok"; } else if(j&&j.ok){ ADIA_SV[k]="vacio"; } else ADIA_SV[k]="fallo";
+  }catch(e){ ADIA_SV[k]="fallo"; }
+  try{ renderADia(); }catch(e){} }
+async function adiaPost(l,k,td,n){
+  ADIA_SV[k]="ok";
+  try{ const r=await fetch(API_URL+"/api/adia",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lot:l.id,d:td,n}),signal:AbortSignal.timeout(8000)}); const j=await r.json();
+    if(j&&j.ok&&j.n&&String(j.n)!==String(n)){ adiaPon(k,String(j.n)); try{ renderADia(); }catch(e){} } }catch(e){ ADIA_SV[k]="fallo"; } }
+function adiaGet(l,st){ const td=today(); if(l.id==="mega") return {n:null,it:(st.dia&&st.dia.fecha===td?st.dia.items:[]).filter(x=>l.A[x.num])}; /* Mega: su modelo del día no le gana al azar */ let M=adiaLeer();
   Object.keys(M).forEach(k=>{ if(!k.endsWith("|"+td)) delete M[k]; });
   const k=l.id+"|"+td, it=(st.dia&&st.dia.fecha===td?st.dia.items:[]).filter(x=>l.A[x.num]);
   if(!(window.ML_MODELOS&&ML_MODELOS[l.id])) return {n:null,it};
+  const sv=ADIA_SV[k];
+  if(sv===undefined){ ADIA_SV[k]="pend"; adiaSync(l,k,td); }
+  if(sv===undefined||sv==="pend") return {n:M[k]||null,it};
   const ini=(st.hoy&&st.hoy.fecha===td)?st.hoy.ini:st.hist.length, nHoy=st.hist.length-ini;
   if(!M[k]&&esperaHist(l)!=="wait"&&nHoy===it.length){
     try{ const r=mlDia(l,stHasta(l,st,0)); if(r&&r.length) M[k]=r[0].n; }catch(e){} }
   try{ localStorage.setItem("bot-adia2",JSON.stringify(M)); }catch(e){}
+  if(M[k]&&sv==="vacio") adiaPost(l,k,td,M[k]);
   return {n:M[k]||null,it}; }
 function renderADia(){ const box=$("adiaBox"); if(box) box.innerHTML=adiaHtml(L(),S()); }
 function adiaHtml(l,st){ try{
