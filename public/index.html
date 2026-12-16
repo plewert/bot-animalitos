@@ -755,6 +755,23 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 .sgp .pq.dn{border:1px solid rgba(255,90,90,.55)} .sgp .pq.dn small{color:#ff7a7a;font-weight:800}
 .sgp .pq .e{font-size:17px}
 .sgr.sggu{border-color:rgba(255,210,63,.7);background:rgba(255,210,63,.07)}.sgtg{color:#ffd23f;font-size:.8em;font-weight:700}
+.sup{margin:12px 0 4px;padding:10px 12px;border-radius:14px;border:1px solid rgba(46,242,255,.45);background:rgba(14,28,66,.55)}
+.sup .h{display:flex;justify-content:space-between;align-items:center;font:800 13px Orbitron,sans-serif;color:#2ef2ff;letter-spacing:.06em}
+.sup .h small{font:600 12px Rajdhani,sans-serif;color:#c9d6ee;letter-spacing:0}
+.sup .t{font:600 13px Rajdhani,sans-serif;color:#c9d6ee;margin:6px 0 8px;line-height:1.25}
+.sup .cols{display:flex;justify-content:flex-end;gap:0;font:600 11px Rajdhani,sans-serif;color:#9fb0d0;margin:0 0 4px}
+.sup .cols span,.sup .ck{width:46px;text-align:center}
+.sup .sr{display:flex;align-items:center;gap:8px;padding:7px 8px;margin:5px 0;border-radius:12px;border:1px solid rgba(80,110,170,.55);background:rgba(16,36,80,.6)}
+.sup .sr.tres{border:2px solid #ffd23f;background:rgba(24,70,60,.55)}
+.sup .sr .e{font-size:22px;width:28px;text-align:center}
+.sup .sr .nm{flex:1;min-width:0;font:700 15px Rajdhani,sans-serif;color:#fff;line-height:1.1}
+.sup .sr.tres .nm{color:#3df08a}
+.sup .sr .nm small{display:block;font:600 12px Rajdhani,sans-serif;color:#9fb0d0}
+.sup .sr .bd{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:9px;background:#ffd23f;color:#141a32;font:800 11px Orbitron,sans-serif;letter-spacing:.04em}
+.sup .ck i{display:inline-block;width:20px;height:20px;border-radius:50%;box-sizing:border-box;border:2px solid #50608c;vertical-align:middle}
+.sup .ck i.on{background:#3df08a;border-color:#3df08a;position:relative}
+.sup .ck i.on:after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #0a1e1e;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.sup .pie{font:600 11px Rajdhani,sans-serif;color:#9fb0d0;margin-top:6px;opacity:.85}
 .sgg{margin:12px 0 4px;padding:10px 12px;border-radius:14px;border:1px dashed rgba(255,210,63,.65);background:rgba(255,210,63,.07)}
 .sgg .h{display:flex;justify-content:space-between;align-items:center;font:800 13px Orbitron,sans-serif;color:#ffd23f;letter-spacing:.06em}
 .sgg .h small{font:600 12px Rajdhani,sans-serif;color:#c9d6ee;letter-spacing:0}
@@ -1292,7 +1309,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612160805";
+const BUILD="202612161400";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -1702,6 +1719,7 @@ function render(){
       ${ventanaHtml(st)}
       ${patAlerta(l,st,last)}<div class="pkhead"><span>🎯 Animales para jugar</span><button class="pkcp" type="button">⧉ Copiar</button></div>
       ${senalHtml(l,st,last,P)}
+      ${superHtml(l,st,last,P)}
       ${mlHtml(l,st,last,P)}
       ${recHtml(l,st,last,arr,P)}
       ${pronHtml(l,st,last,P)}
@@ -3816,6 +3834,24 @@ function mlVeredicto(l,st,v){ v=v==="B"?"B":"A"; const vacio={html:"",hit:false,
   const html=ult.pos>=0?`<div class="vd ok">✅ <b>ACERTÓ</b> · a las ${fmtH12(h)} salió ${nm} y estaba en ${v==="B"?"el Modelo B":"el modelo"} (puesto ${ult.pos+1})<small>Hoy ${v==="B"?"el Modelo B":"el modelo"} acertó ${ok} de ${n} sorteo${n===1?"":"s"}</small></div>`
     :`<div class="vd no">A las ${fmtH12(h)} salió ${nm}: no estaba entre los ${v==="B"?"del Modelo B":"del modelo"}<small>Hoy ${v==="B"?"el Modelo B":"el modelo"} acertó ${ok} de ${n} sorteo${n===1?"":"s"}</small></div>`;
   window.__MLM=null; MLV={}; return MLV[key]={html,hit:ult.pos>=0,ok,n}; }catch(e){ window.__MLM=null; return vacio; } }
+/* 16-dic-2026: SÚPER SEÑAL — debajo de la Señal. Junta Señal + Pronóstico + Módulo: en dorado los animales que están en las 3 listas.
+   Prueba con 7.064 sorteos que el Módulo no había visto: los que coinciden en las 3 acertaron 1,48 veces el azar (las listas completas, 1,25 a 1,33). Son pocos y no es seguro.
+   Solo en Activo, Granjita, Inter y Ruleta (las que se probaron). No cambia la Señal ni su orden. Para quitarla: SUPER_SENAL=false */
+var SUPER_SENAL=true;
+function superHtml(l,st,last,P){ try{
+  if(!SUPER_SENAL||!SG_PAR(l)||esperaHist(l)==="wait") return "";
+  const S=senalCalc(l,st,last,P).map(x=>x.n).slice(0,8); if(!S.length) return "";
+  const dM=mlDraw(l,st); if(!dM||!dM.length) return ""; const M=dM.slice(0,8).map(o=>o.n);
+  const Pr=pronCalc(l,st,last,P).R.slice(0,8).map(x=>x.n);
+  const F=S.map((n,i)=>({n,i,s:1,p:Pr.includes(n)?1:0,m:M.includes(n)?1:0})); F.forEach(x=>{ x.c=x.s+x.p+x.m; });
+  F.sort((a,b)=>b.c-a.c||a.i-b.i);
+  const k3=F.filter(x=>x.c===3).length, dot=v=>`<span class="ck"><i class="${v?"on":""}"></i></span>`;
+  return `<div class="sup"><div class="h"><span>🤝 SÚPER SEÑAL</span><small>Señal + Pronóstico + Módulo</small></div>
+    <div class="t">${k3?`En dorado: los <b>${k3}</b> que están en las 3 listas a la vez.`:"Hoy ninguno está en las 3 listas a la vez."} En las pruebas con sorteos pasados acertaron más que el resto, pero son pocos y no es seguro.</div>
+    <div class="cols"><span>Señal</span><span>Pron.</span><span>Módulo</span></div>
+    ${F.map(x=>{ const a=l.A[x.n]||["",""]; return `<div class="sr${x.c===3?" tres":""}"><span class="e">${a[1]||"🐾"}</span><div class="nm"><b>${x.n}</b> ${esc(a[0])}${x.c===3?`<br><span class="bd">LOS 3 COINCIDEN</span>`:`<small>${x.c} de 3</small>`}</div>${dot(x.s)}${dot(x.p)}${dot(x.m)}</div>`; }).join("")}
+    <div class="pie">Es solo información: no cambia la Señal. Las estadísticas no garantizan resultados.</div></div>`;
+}catch(e){ return ""; } }
 function mlHtml(l,st,last,P){ try{
   const M=window.ML_MODELOS&&ML_MODELOS[l.id]; if(!M||esperaHist(l)==="wait") return ""; const NT=(window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].n)||(M.an.length>60?7:8), hasB=!!(window.ML_MODELOS_B&&ML_MODELOS_B[l.id]&&ML_MODELOS_B[l.id].pp), v=(hasB&&window.ML_VAR==="B")?"B":"A", top=(mlDrawV(l,st,v)||[]).slice(0,NT); if(top.length<NT) return "";
   let sg=[]; try{ sg=senalCalc(l,st,last,P).map(r=>r.n); }catch(e){} const co=top.filter(o=>sg.includes(o.n)).length, mx=top[0].p;
