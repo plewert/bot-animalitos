@@ -965,7 +965,10 @@ function mlbEnHilo(dias, src, pares) {
 }
 async function mlbCargar() { if (MLB.cache) return MLB.cache; try { const v = await redis(["GET", MLB_KEY]); if (v) MLB.cache = JSON.parse(v); } catch (e) {} return MLB.cache; }
 async function mlbDias(lot, conHoy) { const h = await historial(lot, HIST_MAX); return (h.dias || []).filter(([f]) => conHoy || f < hoyVE()); }
+/* 16-dic-2026: el Modelo B queda APAGADO por seguridad (si el servidor se queda sin memoria al entrenarlo se reinicia en bucle). Para encenderlo: variable MLB_ON=1 en Render */
+const MLB_ON = process.env.MLB_ON === "1";
 async function mlbCiclo() {
+  if (!MLB_ON) { MLB.error = "apagado (MLB_ON no es 1)"; return; }
   MLB.intentos = (MLB.intentos || 0) + 1; MLB.ultimo = new Date().toISOString();
   if (!R_URL || !R_TOK) { MLB.error = "sin_redis"; return; }
   if (MLB.corriendo || ML.corriendo) { MLB.error = "ocupado"; return; }
