@@ -152,4 +152,6 @@ function entrenarLoteria(dias, o = {}) {
   }
   return res;
 }
-module.exports = { entrenarLoteria, evalArb, prepararDatos };
+/* 15-dic: utilidades para el Modelo B (modo prueba). No cambian nada del modelo actual. */
+function fijarSrc(src, STD) { _cct = -1; _SRC = (src || []).map((dd) => { const M = new Map(); dd.forEach(([f, it]) => { const L = []; (it || []).forEach((x) => { const jj = STD.indexOf(String(x[1])); if (jj >= 0) L.push([+x[0].slice(0, 2) * 60 + +x[0].slice(3, 5), jj]); }); M.set(f, L); }); return M; }); while (_SRC.length < 2) _SRC.push(new Map()); }
+module.exports = { entrenarLoteria, evalArb, prepararDatos, barrer, filaSorteo, entrenarGB, fijarSrc, FS, P_SOR };

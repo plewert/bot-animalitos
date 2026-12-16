@@ -950,6 +950,70 @@ async function mlReentrenar(forzar) {
   finally { ML.corriendo = false; ML.paso = ""; }
 }
 
+// 🧪 15-dic-2026: MODELO B (modo prueba). Mismo modelo + parejas que se atraen. No se muestra en la página ni cambia la Señal:
+// cada sorteo nuevo se puntúa con el modelo actual (A) y con el B, y se anota quién lo tenía entre sus 8 primeros.
+// Ver el marcador: /api/modelo/prueba  (o /api/modelo/prueba?ver=1 para verlo en tabla)
+const MLB_LOTS = ["activo", "granjita", "inter", "ruleta"], MLB_KEY = "mlb:modelo", MLB = { corriendo: false, cache: null, error: "", paso: "" };
+function mlbEnHilo(dias, src, pares) {
+  return new Promise((ok, mal) => {
+    const { Worker } = require("worker_threads");
+    const w = new Worker("const {parentPort,workerData}=require('worker_threads');try{parentPort.postMessage({ok:true,r:require(workerData.f).entrenarB(workerData.d,{src:workerData.s,pares:workerData.p})});}catch(e){parentPort.postMessage({ok:false,e:String(e.message||e)});}", { eval: true, workerData: { f: require("path").join(__dirname, "modeloB.js"), d: dias, s: src, p: pares } });
+    const t = setTimeout(() => { w.terminate(); mal(new Error("tiempo_agotado")); }, 15 * 60000);
+    w.once("message", (m) => { clearTimeout(t); m.ok ? ok(m.r) : mal(new Error(m.e)); w.terminate(); });
+    w.once("error", (e) => { clearTimeout(t); mal(e); });
+  });
+}
+async function mlbCargar() { if (MLB.cache) return MLB.cache; try { const v = await redis(["GET", MLB_KEY]); if (v) MLB.cache = JSON.parse(v); } catch (e) {} return MLB.cache; }
+async function mlbDias(lot, conHoy) { const h = await historial(lot, HIST_MAX); return (h.dias || []).filter(([f]) => conHoy || f < hoyVE()); }
+async function mlbCiclo() {
+  if (!R_URL || !R_TOK || MLB.corriendo || ML.corriendo) return;
+  const A = await mlCargar(); if (!A || !A.modelos) return;
+  MLB.corriendo = true; MLB.error = "";
+  try {
+    let B = await mlbCargar(); const nuevo = { t: Date.now(), fecha: hoyVE(), modelos: Object.assign({}, B ? B.modelos : {}) }; let cambio = false;
+    // 1) el Modelo B se reentrena cuando el modelo actual se reentrenó (así los dos aprenden de lo mismo)
+    for (const lot of MLB_LOTS) {
+      const a = A.modelos[lot], b = nuevo.modelos[lot]; if (!a) continue;
+      if (b && b.deA === A.fecha) continue;
+      try {
+        MLB.paso = lot + ": entrenando Modelo B";
+        const dias = await mlbDias(lot, false); if (dias.length < 400) continue;
+        const src = []; for (const o of (ML_SRC[lot] || [])) src.push(await mlbDias(o, false));
+        const pares = []; for (const o of MLB_LOTS) if (o !== lot) pares.push(await mlbDias(o, false));
+        const r = await mlbEnHilo(dias, src, pares);
+        nuevo.modelos[lot] = { an: r.an, p: r.p, pp: r.pp, dias: r.dias, fecha: hoyVE(), deA: A.fecha }; cambio = true;
+      } catch (e) { MLB.error = lot + ": " + String(e.message || e); }
+    }
+    if (cambio) { await redis(["SET", MLB_KEY, JSON.stringify(nuevo)]); MLB.cache = nuevo; }
+    B = nuevo;
+    // 2) anota los sorteos nuevos (solo los posteriores a la fecha en que se entrenó el B: ninguno de los dos los vio)
+    const { puntuar } = require("./modeloB.js");
+    for (const lot of MLB_LOTS) {
+      const a = A.modelos[lot], b = B.modelos[lot]; if (!a || !b) continue;
+      try {
+        MLB.paso = lot + ": anotando sorteos";
+        const key = "mlb:p:" + lot, flat = (await redis(["HGETALL", key])) || [], ya = new Set(); for (let i = 0; i < flat.length; i += 2) ya.add(flat[i]);
+        const dias = await mlbDias(lot, true), src = []; for (const o of (a.src || [])) src.push(await mlbDias(o, true));
+        const desde = b.fecha > (A.fecha || "") ? b.fecha : A.fecha;
+        for (const [k, y, ra, rb] of puntuar(dias, src, a, b, desde, ya)) await redis(["HSETNX", key, k, y + "," + ra + "," + rb]);
+      } catch (e) { MLB.error = lot + ": " + String(e.message || e); }
+    }
+  } catch (e) { MLB.error = String(e.message || e); }
+  finally { MLB.corriendo = false; MLB.paso = ""; }
+}
+async function mlbMarcador() {
+  const { resumir } = require("./modeloB.js"), out = { ok: true, nota: "Modelo A = el actual. Modelo B = con parejas. Acierto = el animal que salió estaba entre los 8 primeros.", lots: {} }, todo = {};
+  for (const lot of MLB_LOTS) {
+    const flat = (await redis(["HGETALL", "mlb:p:" + lot])) || [], regs = {}; for (let i = 0; i < flat.length; i += 2) { regs[flat[i]] = flat[i + 1]; todo[flat[i] + "#" + lot] = flat[i + 1]; }
+    out.lots[lot] = resumir(regs);
+  }
+  out.total = resumir(todo); out.error = MLB.error || undefined; return out;
+}
+function mlbHtml(m) {
+  const fila = (n, r) => `<tr><td>${n}</td><td>${r.n}</td><td>${r.pctA} %</td><td>${r.pctB} %</td><td>${r.soloB} / ${r.soloA}</td></tr>`;
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba Modelo A / B</title><body style="font-family:sans-serif;background:#10142b;color:#eee;padding:16px"><h2>🧪 Prueba: Modelo A (actual) contra Modelo B (con parejas)</h2><p>Acierto = el animal que salió estaba entre los 8 primeros. Solo cuentan sorteos que ninguno de los dos había visto.</p><table border="1" cellpadding="8" style="border-collapse:collapse"><tr><th>Lotería</th><th>Sorteos</th><th>A</th><th>B</th><th>Solo B / Solo A</th></tr>${MLB_LOTS.map((l) => fila(l, m.lots[l])).join("")}${fila("<b>TOTAL</b>", m.total)}</table><p><b>${m.total.lectura}</b></p><p style="opacity:.7">Una diferencia de medio punto necesita muchos sorteos para notarse (varios meses). No garantiza resultados.</p></body>`;
+}
+
 async function historial(lot, nd = HIST_DIAS) {
   const ck = lot + ":" + nd, c = HISTCACHE.get(ck); if (c && Date.now() - c.t < 10 * 60000) return c.d;
   const fechas = []; for (let i = nd; i >= 0; i--) fechas.push(fechaMenos(i));
@@ -2508,6 +2572,7 @@ const server = http.createServer(async (req, res) => {
         const v = await redis(["GET", key]); return enviar(res, 200, { ok: true, n: v || null });
       } catch (e) { return enviar(res, 503, { ok: false, motivo: String(e.message) === "no_config" ? "no_config" : "error" }); }
     }
+    if (u.pathname === "/api/modelo/prueba") { try { const m = await mlbMarcador(); return u.searchParams.get("ver") ? enviar(res, 200, mlbHtml(m), "text/html; charset=utf-8") : enviar(res, 200, m); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }
     if (u.pathname === "/api/modelo/estado") { const m = await mlCargar().catch(() => null); return enviar(res, 200, { ok: true, corriendo: ML.corriendo, paso: ML.paso, error: ML.error, fecha: m ? m.fecha : null, metricas: m ? m.metricas : null, descartados: m ? m.descartados : null }); }
     if (u.pathname === "/api/historial/estado") return enviar(res, 200, { ok: true, corriendo: HIST.corriendo, hechos: HIST.hechos, faltan: HIST.faltan, errores: HIST.errores, ultimo: HIST.ultimo });
     if (u.pathname === "/admin") return enviar(res, 200, ADMIN_HTML, "text/html; charset=utf-8");
@@ -2587,6 +2652,7 @@ if (require.main === module) {
   setTimeout(() => trdVigilar().catch(() => {}), 40000); setInterval(() => trdVigilar().catch(() => {}), 10 * 60000);   // 📈 Trading
   setInterval(() => aviGuardar().catch(() => {}), 3 * 60000); process.once("SIGTERM", () => { aviGuardar(true).finally(() => process.exit(0)); });   // ✈️ Aviator
   setInterval(() => { const hh = +horaVE().split(":")[0]; if (hh >= 9 && hh <= 20) { if (hh >= 12) tzActualizar("zulia").catch(() => {}); tzActualizar("chance").catch(() => {}); } }, 15 * 60000);   // 🎟️ Triple Zulia y Táchira
+  setTimeout(() => mlbCiclo().catch(() => {}), 16 * 60000); setInterval(() => mlbCiclo().catch(() => {}), 10 * 60000);   // 🧪 Modelo B (modo prueba)
   setTimeout(() => mlReentrenar(false).catch(() => {}), 10 * 60000); setInterval(() => mlReentrenar(false).catch(() => {}), 12 * 3600000);   // 🧠 reentrena cada 30 días
   setTimeout(completarHistorial, 60000); setInterval(completarHistorial, 6 * 3600000);
   setTimeout(() => bbCargar().catch(() => {}), 120000); setInterval(() => bbCargar().catch(() => {}), 90 * 60000);
