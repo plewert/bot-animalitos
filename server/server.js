@@ -966,8 +966,10 @@ function mlbEnHilo(dias, src, pares) {
 async function mlbCargar() { if (MLB.cache) return MLB.cache; try { const v = await redis(["GET", MLB_KEY]); if (v) MLB.cache = JSON.parse(v); } catch (e) {} return MLB.cache; }
 async function mlbDias(lot, conHoy) { const h = await historial(lot, HIST_MAX); return (h.dias || []).filter(([f]) => conHoy || f < hoyVE()); }
 async function mlbCiclo() {
-  if (!R_URL || !R_TOK || MLB.corriendo || ML.corriendo) return;
-  const A = await mlCargar(); if (!A || !A.modelos) return;
+  MLB.intentos = (MLB.intentos || 0) + 1; MLB.ultimo = new Date().toISOString();
+  if (!R_URL || !R_TOK) { MLB.error = "sin_redis"; return; }
+  if (MLB.corriendo || ML.corriendo) { MLB.error = "ocupado"; return; }
+  const A = await mlCargar(); if (!A || !A.modelos) { MLB.error = "sin_modelo_A"; return; }
   MLB.corriendo = true; MLB.error = "";
   try {
     let B = await mlbCargar(); const nuevo = { t: Date.now(), fecha: hoyVE(), modelos: Object.assign({}, B ? B.modelos : {}) }; let cambio = false;
@@ -977,12 +979,12 @@ async function mlbCiclo() {
       if (b && b.deA === A.fecha) continue;
       try {
         MLB.paso = lot + ": entrenando Modelo B";
-        const dias = await mlbDias(lot, false); if (dias.length < 400) continue;
+        const dias = await mlbDias(lot, false); if (dias.length < 400) { MLB.error = lot + ": historial insuficiente (" + dias.length + ")"; continue; }
         const src = []; for (const o of (ML_SRC[lot] || [])) src.push(await mlbDias(o, false));
         const pares = []; for (const o of MLB_LOTS) if (o !== lot) pares.push(await mlbDias(o, false));
         const r = await mlbEnHilo(dias, src, pares);
         nuevo.modelos[lot] = { an: r.an, p: r.p, pp: r.pp, dias: r.dias, fecha: hoyVE(), deA: A.fecha }; if (ML_SRC[lot]) nuevo.modelos[lot].src = ML_SRC[lot]; cambio = true;
-      } catch (e) { MLB.error = lot + ": " + String(e.message || e); }
+      } catch (e) { MLB.error = lot + ": " + String(e.message || e); console.log("[mlb] error", MLB.error); }
     }
     if (cambio) { await redis(["SET", MLB_KEY, JSON.stringify(nuevo)]); MLB.cache = nuevo; }
     B = nuevo;
@@ -2572,6 +2574,7 @@ const server = http.createServer(async (req, res) => {
         const v = await redis(["GET", key]); return enviar(res, 200, { ok: true, n: v || null });
       } catch (e) { return enviar(res, 503, { ok: false, motivo: String(e.message) === "no_config" ? "no_config" : "error" }); }
     }
+    if (u.pathname === "/api/modelob/estado") { const b = await mlbCargar().catch(() => null), A = await mlCargar().catch(() => null); return enviar(res, 200, { ok: true, corriendo: MLB.corriendo, paso: MLB.paso, error: MLB.error || "", intentos: MLB.intentos || 0, ultimo: MLB.ultimo || null, modeloA: A ? Object.keys(A.modelos || {}) : null, fechaA: A ? A.fecha : null, modeloB: b ? Object.keys(b.modelos || {}) : null, fechaB: b ? b.fecha : null }); }
     if (u.pathname === "/api/modelob") { try { const b = await mlbCargar(); return enviar(res, 200, b ? { ok: true, fecha: b.fecha, t: b.t, modelos: b.modelos } : { ok: false, motivo: "sin_modelo" }); } catch (e) { return enviar(res, 503, { ok: false }); } }
     if (u.pathname === "/api/modelo/prueba") { try { const m = await mlbMarcador(); return u.searchParams.get("ver") ? enviar(res, 200, mlbHtml(m), "text/html; charset=utf-8") : enviar(res, 200, m); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }
     if (u.pathname === "/api/modelo/estado") { const m = await mlCargar().catch(() => null); return enviar(res, 200, { ok: true, corriendo: ML.corriendo, paso: ML.paso, error: ML.error, fecha: m ? m.fecha : null, metricas: m ? m.metricas : null, descartados: m ? m.descartados : null }); }
@@ -2653,7 +2656,7 @@ if (require.main === module) {
   setTimeout(() => trdVigilar().catch(() => {}), 40000); setInterval(() => trdVigilar().catch(() => {}), 10 * 60000);   // 📈 Trading
   setInterval(() => aviGuardar().catch(() => {}), 3 * 60000); process.once("SIGTERM", () => { aviGuardar(true).finally(() => process.exit(0)); });   // ✈️ Aviator
   setInterval(() => { const hh = +horaVE().split(":")[0]; if (hh >= 9 && hh <= 20) { if (hh >= 12) tzActualizar("zulia").catch(() => {}); tzActualizar("chance").catch(() => {}); } }, 15 * 60000);   // 🎟️ Triple Zulia y Táchira
-  setTimeout(() => mlbCiclo().catch(() => {}), 16 * 60000); setInterval(() => mlbCiclo().catch(() => {}), 10 * 60000);   // 🧪 Modelo B (modo prueba)
+  setTimeout(() => mlbCiclo().catch((e) => { MLB.error = "ciclo: " + String(e && e.message || e); }), 90 * 1000); setInterval(() => mlbCiclo().catch(() => {}), 10 * 60000);   // 🧪 Modelo B (modo prueba)
   setTimeout(() => mlReentrenar(false).catch(() => {}), 10 * 60000); setInterval(() => mlReentrenar(false).catch(() => {}), 12 * 3600000);   // 🧠 reentrena cada 30 días
   setTimeout(completarHistorial, 60000); setInterval(completarHistorial, 6 * 3600000);
   setTimeout(() => bbCargar().catch(() => {}), 120000); setInterval(() => bbCargar().catch(() => {}), 90 * 60000);
