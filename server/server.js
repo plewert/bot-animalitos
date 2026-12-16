@@ -981,7 +981,7 @@ async function mlbCiclo() {
         const src = []; for (const o of (ML_SRC[lot] || [])) src.push(await mlbDias(o, false));
         const pares = []; for (const o of MLB_LOTS) if (o !== lot) pares.push(await mlbDias(o, false));
         const r = await mlbEnHilo(dias, src, pares);
-        nuevo.modelos[lot] = { an: r.an, p: r.p, pp: r.pp, dias: r.dias, fecha: hoyVE(), deA: A.fecha }; cambio = true;
+        nuevo.modelos[lot] = { an: r.an, p: r.p, pp: r.pp, dias: r.dias, fecha: hoyVE(), deA: A.fecha }; if (ML_SRC[lot]) nuevo.modelos[lot].src = ML_SRC[lot]; cambio = true;
       } catch (e) { MLB.error = lot + ": " + String(e.message || e); }
     }
     if (cambio) { await redis(["SET", MLB_KEY, JSON.stringify(nuevo)]); MLB.cache = nuevo; }
@@ -2572,6 +2572,7 @@ const server = http.createServer(async (req, res) => {
         const v = await redis(["GET", key]); return enviar(res, 200, { ok: true, n: v || null });
       } catch (e) { return enviar(res, 503, { ok: false, motivo: String(e.message) === "no_config" ? "no_config" : "error" }); }
     }
+    if (u.pathname === "/api/modelob") { try { const b = await mlbCargar(); return enviar(res, 200, b ? { ok: true, fecha: b.fecha, t: b.t, modelos: b.modelos } : { ok: false, motivo: "sin_modelo" }); } catch (e) { return enviar(res, 503, { ok: false }); } }
     if (u.pathname === "/api/modelo/prueba") { try { const m = await mlbMarcador(); return u.searchParams.get("ver") ? enviar(res, 200, mlbHtml(m), "text/html; charset=utf-8") : enviar(res, 200, m); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }
     if (u.pathname === "/api/modelo/estado") { const m = await mlCargar().catch(() => null); return enviar(res, 200, { ok: true, corriendo: ML.corriendo, paso: ML.paso, error: ML.error, fecha: m ? m.fecha : null, metricas: m ? m.metricas : null, descartados: m ? m.descartados : null }); }
     if (u.pathname === "/api/historial/estado") return enviar(res, 200, { ok: true, corriendo: HIST.corriendo, hechos: HIST.hechos, faltan: HIST.faltan, errores: HIST.errores, ultimo: HIST.ultimo });
