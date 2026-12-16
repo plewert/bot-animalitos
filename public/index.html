@@ -773,6 +773,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 .mlb h4{margin:0;font-size:14px;letter-spacing:.4px;color:#2ef2ff}
 .mlb .tg{font-size:10px;font-weight:800;color:#f5c842;border:1px solid #f5c84255;border-radius:8px;padding:2px 7px;white-space:nowrap}
 .mlb p{margin:6px 0 2px;font-size:11.5px;color:#9fb3c8;line-height:1.4}
+.mlb .mvs{display:flex;gap:6px;margin:8px 0 2px}.mlb .mvs button{flex:1;padding:8px;border-radius:10px;border:1px solid #2ef2ff44;background:#0b1328;color:#9fb3c8;font-weight:800;font-size:12px;cursor:pointer}.mlb .mvs button.on{background:#2ef2ff22;color:#2ef2ff;border-color:#2ef2ff}.mlb .mvt{font-size:11.5px;color:#f5c842;margin:4px 0 2px;font-weight:700}
 .mlb .rw{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;background:#ffffff08;border:1px solid #ffffff10;margin-top:6px}
 .mlb .rw.c{background:#2dff8a14;border-color:#2dff8a44}
 .mlb .rw .i{width:18px;color:#7d8fa5;font-size:12px;font-weight:800}
@@ -1290,7 +1291,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612151830";
+const BUILD="202612160005";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -1333,6 +1334,14 @@ async function revisarVersion(forzar){
 /* 🧠 Modelo reentrenado por el servidor: se baja una vez al abrir y se guarda; se usa desde el próximo día/recarga (el animal del día ya elegido hoy no cambia) */
 async function mlRemoto(){ try{ const r=await fetch(API_URL+"/api/modelo",{cache:"no-store",signal:AbortSignal.timeout(20000)}); const j=await r.json(); if(!j||!j.ok||!j.modelos||!(j.t>window.ML_T)) return; const ok={}; for(const k in j.modelos){ const x=j.modelos[k]; if(x&&x.an&&x.p&&x.d&&x.an.length>=30) ok[k]=x; } if(!Object.keys(ok).length) return; localStorage.setItem("bot-mlsrv",JSON.stringify({fecha:j.fecha,t:j.t,modelos:ok})); for(const k in ok) window.ML_MODELOS[k]=ok[k]; window.ML_FECHA=j.fecha; window.ML_T=j.t; try{ render(); }catch(e){} }catch(e){} }
 setTimeout(mlRemoto,6000); setInterval(mlRemoto,6*3600000);
+/* 🧪 16-dic-2026: MODELO B (en prueba) = el mismo modelo + parejas que se atraen. Se baja del servidor; si no hay, la flecha A/B no aparece. */
+window.ML_MODELOS_B=window.ML_MODELOS_B||{}; window.ML_VAR="A"; try{ window.ML_VAR=localStorage.getItem("bot-mlvar")==="B"?"B":"A"; }catch(e){}
+try{ const sb=JSON.parse(localStorage.getItem("bot-mlsrvb")||"null"); if(sb&&sb.modelos){ for(const k in sb.modelos){ const x=sb.modelos[k]; if(x&&x.an&&x.p&&x.pp) window.ML_MODELOS_B[k]=x; } } }catch(e){}
+async function mlbRemoto(){ try{ let at=0; try{ const sb=JSON.parse(localStorage.getItem("bot-mlsrvb")||"null"); at=sb&&sb.at||0; }catch(e){} if(Date.now()-at<5*3600000&&Object.keys(ML_MODELOS_B).length) return;
+  const r=await fetch(API_URL+"/api/modelob",{cache:"no-store",signal:AbortSignal.timeout(25000)}); const j=await r.json(); if(!j||!j.ok||!j.modelos) return; const ok={}; for(const k in j.modelos){ const x=j.modelos[k]; if(x&&x.an&&x.p&&x.pp&&x.an.length>=30) ok[k]=x; } if(!Object.keys(ok).length) return;
+  try{ localStorage.setItem("bot-mlsrvb",JSON.stringify({fecha:j.fecha,at:Date.now(),modelos:ok})); }catch(e){} for(const k in ok) window.ML_MODELOS_B[k]=ok[k]; try{ render(); }catch(e){} }catch(e){} }
+setTimeout(mlbRemoto,9000); setInterval(mlbRemoto,6*3600000);
+document.addEventListener("click",function(e){ const b=e.target&&e.target.closest&&e.target.closest(".mvs button"); if(!b) return; window.ML_VAR=b.dataset.v==="B"?"B":"A"; try{ localStorage.setItem("bot-mlvar",window.ML_VAR); }catch(x){} try{ render(); }catch(x){} });
 setTimeout(()=>revisarVersion(),1500); setInterval(()=>revisarVersion(),60000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) revisarVersion(true); });
 window.addEventListener("focus",()=>revisarVersion(true)); window.addEventListener("pageshow",e=>{ if(e.persisted) revisarVersion(true); });
@@ -3774,25 +3783,38 @@ function mlDraw(l,st){ /* probabilidad de cada animal para el próximo sorteo */
   const slot=Math.min(H.length-ini,11), wd=mlWd(td), out=[];
   for(let j=0;j<B.K;j++){ const x=[B.g[j],B.g2[j],B.c36[j],B.c120[j],B.c360[j],B.c1200[j],hoy[j],slot,wd]; if(SC){ x.push(SC.c[0][j],SC.c[1][j]); } out.push({n:M.an[j],p:mlEval(M.p,x)}); }
   out.sort((a,b)=>b.p-a.p); ML_CACHE={}; ML_CACHE[key]=out; return out; }
+var MLB_CACHE={};
+function mlDrawB(l,st){ /* Modelo B: lo mismo que mlDraw + 5 datos de parejas (el animal anterior y el de hace dos sorteos) */
+  const M=window.ML_MODELOS_B&&ML_MODELOS_B[l.id]; if(!M||!M.pp) return null; const td=today(), H=st.hist||[]; if(H.length<3) return null; if(!M._ix) M._ix=Object.fromEntries(M.an.map((a,i)=>[a,i]));
+  const ini=(st.hoy&&st.hoy.fecha===td)?st.hoy.ini:H.length; const SC=M.src?mlSrcCnt(M,l):null; const key=l.id+"|"+H.length+"|"+ini+"|"+H[H.length-1]+"|"+td+(SC?"|"+SC.key:""); if(MLB_CACHE[key]) return MLB_CACHE[key];
+  const a1=M._ix[H[H.length-1]], a2=M._ix[H[H.length-2]]; if(a1==null||a2==null) return null;
+  const B=mlBase(M,H), K=B.K, hoy=new Array(K).fill(0); H.slice(ini).forEach(a=>{ const j=M._ix[a]; if(j!=null) hoy[j]++; });
+  const slot=Math.min(H.length-ini,11), wd=mlWd(td), pp=M.pp, out=[];
+  for(let j=0;j<K;j++){ const p1=pp.l1[a1*K+j], p2=pp.l2[a2*K+j];
+    const x=[B.g[j],B.g2[j],B.c36[j],B.c120[j],B.c360[j],B.c1200[j],hoy[j],slot,wd,SC?SC.c[0][j]:0,SC?SC.c[1][j]:0,p1,pp.z1[a1*K+j],p2,pp.z2[a2*K+j],Math.log(p1)+Math.log(p2)];
+    out.push({n:M.an[j],p:mlEval(M.p,x)}); }
+  out.sort((a,b)=>b.p-a.p); MLB_CACHE={}; MLB_CACHE[key]=out; return out; }
+function mlDrawV(l,st,v){ return v==="B"?mlDrawB(l,st):mlDraw(l,st); }
 var MLV={};
 /* ✅ ¿Acertó el modelo? Para cada sorteo de hoy se recalcula lo que el modelo marcaba justo antes y se compara con lo que salió */
-function mlVeredicto(l,st){ const vacio={html:"",hit:false}; try{
-  const M=window.ML_MODELOS&&ML_MODELOS[l.id]; if(!M||esperaHist(l)==="wait") return vacio; const td=today();
+function mlVeredicto(l,st,v){ v=v==="B"?"B":"A"; const vacio={html:"",hit:false,ok:0,n:0}; try{
+  const M=v==="B"?(window.ML_MODELOS_B&&ML_MODELOS_B[l.id]):(window.ML_MODELOS&&ML_MODELOS[l.id]); if(!M||esperaHist(l)==="wait") return vacio; const td=today();
   const ini=(st.hoy&&st.hoy.fecha===td)?st.hoy.ini:st.hist.length, H=st.hist, n=H.length-ini;
   const it=(st.dia&&st.dia.fecha===td?st.dia.items:[]).filter(x=>l.A[x.num]); if(n<1||it.length!==n) return vacio;
-  const key=l.id+"|"+td+"|"+n+"|"+H[H.length-1]+"|"+(M.an&&M.an.length); if(MLV[key]) return MLV[key];
-  let ok=0, ult=null; for(let k=0;k<n;k++){ try{ const hh=(k===0?null:it[k-1]); window.__MLM=null; const px0=k<it.length?it[k]:null; /* el sorteo k+1 se jugó a la hora de it[k] */ if(px0){ const [a1,b1]=String(px0.hora).split(":").map(Number); window.__MLM=a1*60+(b1||0); } }catch(e){ window.__MLM=null; } const top=(mlDraw(l,stHasta(l,st,k))||[]).slice(0,(window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].n)||(M.an.length>60?7:8)).map(o=>o.n); const sal=H[ini+k]; const pos=top.indexOf(sal); if(pos>=0) ok++; if(k===n-1) ult={sal,pos}; }
+  const key=v+"|"+l.id+"|"+td+"|"+n+"|"+H[H.length-1]+"|"+(M.an&&M.an.length); if(MLV[key]) return MLV[key];
+  let ok=0, ult=null; for(let k=0;k<n;k++){ try{ const hh=(k===0?null:it[k-1]); window.__MLM=null; const px0=k<it.length?it[k]:null; /* el sorteo k+1 se jugó a la hora de it[k] */ if(px0){ const [a1,b1]=String(px0.hora).split(":").map(Number); window.__MLM=a1*60+(b1||0); } }catch(e){ window.__MLM=null; } const top=(mlDrawV(l,stHasta(l,st,k),v)||[]).slice(0,(window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].n)||(M.an.length>60?7:8)).map(o=>o.n); const sal=H[ini+k]; const pos=top.indexOf(sal); if(pos>=0) ok++; if(k===n-1) ult={sal,pos}; }
   const a=l.A[ult.sal]||["",""], h=it[n-1].hora, nm=`${a[1]||""} <b>${ult.sal}</b> ${esc(a[0])}`;
-  const html=ult.pos>=0?`<div class="vd ok">✅ <b>ACERTÓ</b> · a las ${fmtH12(h)} salió ${nm} y estaba en el modelo (puesto ${ult.pos+1})<small>Hoy el modelo acertó ${ok} de ${n} sorteo${n===1?"":"s"}</small></div>`
-    :`<div class="vd no">A las ${fmtH12(h)} salió ${nm}: no estaba entre los del modelo<small>Hoy el modelo acertó ${ok} de ${n} sorteo${n===1?"":"s"}</small></div>`;
-  window.__MLM=null; MLV={}; return MLV[key]={html,hit:ult.pos>=0}; }catch(e){ window.__MLM=null; return vacio; } }
+  const html=ult.pos>=0?`<div class="vd ok">✅ <b>ACERTÓ</b> · a las ${fmtH12(h)} salió ${nm} y estaba en ${v==="B"?"el Modelo B":"el modelo"} (puesto ${ult.pos+1})<small>Hoy ${v==="B"?"el Modelo B":"el modelo"} acertó ${ok} de ${n} sorteo${n===1?"":"s"}</small></div>`
+    :`<div class="vd no">A las ${fmtH12(h)} salió ${nm}: no estaba entre los ${v==="B"?"del Modelo B":"del modelo"}<small>Hoy ${v==="B"?"el Modelo B":"el modelo"} acertó ${ok} de ${n} sorteo${n===1?"":"s"}</small></div>`;
+  window.__MLM=null; MLV={}; return MLV[key]={html,hit:ult.pos>=0,ok,n}; }catch(e){ window.__MLM=null; return vacio; } }
 function mlHtml(l,st,last,P){ try{
-  const M=window.ML_MODELOS&&ML_MODELOS[l.id]; if(!M||esperaHist(l)==="wait") return ""; const NT=(window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].n)||(M.an.length>60?7:8), top=(mlDraw(l,st)||[]).slice(0,NT); if(top.length<NT) return "";
+  const M=window.ML_MODELOS&&ML_MODELOS[l.id]; if(!M||esperaHist(l)==="wait") return ""; const NT=(window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].n)||(M.an.length>60?7:8), hasB=!!(window.ML_MODELOS_B&&ML_MODELOS_B[l.id]&&ML_MODELOS_B[l.id].pp), v=(hasB&&window.ML_VAR==="B")?"B":"A", top=(mlDrawV(l,st,v)||[]).slice(0,NT); if(top.length<NT) return "";
   let sg=[]; try{ sg=senalCalc(l,st,last,P).map(r=>r.n); }catch(e){} const co=top.filter(o=>sg.includes(o.n)).length, mx=top[0].p;
   const rows=top.map((o,i)=>{ const a=l.A[o.n]||["",""], c=sg.includes(o.n); return `<div class="rw${c?" c":""}"><span class="i">${i+1}</span><span class="e">${a[1]||"🐾"}</span><div class="m"><div class="nm"><b>${o.n}</b> ${esc(a[0])}${c?"<i>✓ también en la Señal</i>":""}</div><div class="br"><span style="width:${Math.round(o.p/mx*100)}%"></span></div></div><b class="pc">${(o.p*100).toFixed(1)}%</b></div>`; }).join("");
-  const lo=Math.round(top[NT-1].p*1000)/10, hi=Math.round(top[0].p*1000)/10, vd=mlVeredicto(l,st);
+  const lo=Math.round(top[NT-1].p*1000)/10, hi=Math.round(top[0].p*1000)/10, vd=mlVeredicto(l,st,v), vdA=hasB?mlVeredicto(l,st,"A"):null, vdB=hasB?mlVeredicto(l,st,"B"):null;
   return `<div class="mlb${vd.hit?" hit":""}"><div class="mh"><h4>🧠 MODELO DE ANÁLISIS</h4><span class="tg">EN PRUEBA</span></div>
-    ${vd.html}<p>Los ${NT} animales con más probabilidad para el próximo sorteo, mirando cuánto llevan sin salir, si ya salieron hoy, su frecuencia reciente, la hora y el día.</p>${rows}
+    ${hasB?`<div class="mvs"><button type="button" data-v="A" class="${v==="A"?"on":""}">◀ Modelo A</button><button type="button" data-v="B" class="${v==="B"?"on":""}">Modelo B ▶</button></div>${vdA.n>0?`<div class="mvt">Hoy: A acertó ${vdA.ok} de ${vdA.n} · B acertó ${vdB.ok} de ${vdB.n}</div>`:""}`:""}
+    ${vd.html}<p>${v==="B"?"<b>Modelo B (nuevo, en prueba):</b> igual que el A, pero además mira qué animales se atraen entre sí (parejas). ":""}Los ${NT} animales con más probabilidad para el próximo sorteo, mirando cuánto llevan sin salir, si ya salieron hoy, su frecuencia reciente, la hora y el día.</p>${rows}
     <div class="f1">Coinciden con la Señal: <b>${co} de ${NT}</b> · cada uno tiene entre ${lo.toFixed(1)}% y ${hi.toFixed(1)}% (al azar sería ${(100/M.an.length).toFixed(1)}%).</div>
     <div class="f2">${((window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].ml)||"En pruebas de 1 año acertó entre el 25% y el 27% de los sorteos con sus 8 animales; al azar sería 21%.")} No garantiza resultados: juega solo lo que puedas perder.</div></div>`; }catch(e){ return ""; } }
 /* ⭐ Animal del día = el animal con más probabilidad de salir en el día según el modelo; se calcula al empezar el día y queda fijo */
