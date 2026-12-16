@@ -8,19 +8,19 @@ const M = require("./modelo.js");
 const { prepararDatos, barrer, filaSorteo, entrenarGB, evalArb, fijarSrc, FS, P_SOR } = M;
 const NP = 5, FSB = FS + NP, TOP = 8;
 
-/* tablas de atracción: listas = historiales (cada uno [[fecha,[[hora,num],...]],...]) de otras loterías */
-function tablasPares(listas, STD, fechaMax) {
-  const K = STD.length, ix = {}; STD.forEach((a, i) => { ix[a] = i; });
-  const C = [new Float64Array(K * K), new Float64Array(K * K)];
-  for (const dias of listas) {
-    const hist = [];
-    const ord = (dias || []).filter(([f]) => !fechaMax || f < fechaMax).slice().sort((a, b) => (a[0] < b[0] ? -1 : 1));
-    for (const [f, it] of ord) {
-      const ss = (it || []).slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-      for (const x of ss) { const j = ix[String(x[1])]; if (j == null) continue; for (let L = 0; L < 2; L++) if (hist.length > L) C[L][hist[hist.length - 1 - L] * K + j]++; hist.push(j); }
-    }
+/* tablas de atracción. Se cuentan UNA lotería a la vez (así no hace falta tener todos los historiales en memoria) */
+const stdDe = (dias) => [...new Set((dias || []).flatMap(([f, it]) => (it || []).map((x) => String(x[1]))))].sort();
+function paresNuevo(STD) { const K = STD.length, ix = {}; STD.forEach((a, i) => { ix[a] = i; }); return { K, ix, C: [new Float64Array(K * K), new Float64Array(K * K)] }; }
+function paresSumar(acc, dias, fechaMax) {
+  const { K, ix, C } = acc, hist = [];
+  const ord = (dias || []).filter(([f]) => !fechaMax || f < fechaMax).slice().sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  for (const [f, it] of ord) {
+    const ss = (it || []).slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    for (const x of ss) { const j = ix[String(x[1])]; if (j == null) continue; for (let L = 0; L < 2; L++) if (hist.length > L) C[L][hist[hist.length - 1 - L] * K + j]++; hist.push(j); }
   }
-  const out = {};
+}
+function paresFin(acc) {
+  const { K, C } = acc, out = {};
   for (let L = 0; L < 2; L++) {
     const P = C[L], fr = new Float64Array(K), bc = new Float64Array(K); let N = 0;
     for (let a = 0; a < K; a++) for (let b = 0; b < K; b++) { fr[a] += P[a * K + b]; bc[b] += P[a * K + b]; N += P[a * K + b]; }
@@ -30,6 +30,7 @@ function tablasPares(listas, STD, fechaMax) {
   }
   return out;
 }
+function tablasPares(listas, STD, fechaMax) { const a = paresNuevo(STD); for (const d of listas) paresSumar(a, d, fechaMax); return paresFin(a); }
 function filaB(Dt, t, g, g2, j, pp, out, o) {
   const K = Dt.K; filaSorteo(Dt, t, g, g2, j, out, o);
   const a1 = Dt.seq[t - 1], a2 = Dt.seq[t - 2], p1 = pp.l1[a1 * K + j], p2 = pp.l2[a2 * K + j];
@@ -40,7 +41,7 @@ function entrenarB(dias, o = {}) {
   const Dt = prepararDatos(dias), { K, nd, N } = Dt; if (nd < 400) throw new Error("poca_historia");
   fijarSrc(o.src, Dt.STD);
   const holdout = o.holdout || 0, corte = nd - holdout, paso = o.paso || 3, T0 = N > 6000 ? 1300 : 600;
-  const pp = tablasPares(o.pares || [], Dt.STD, holdout ? Dt.D[corte][0] : null);
+  const pp = o.pp || tablasPares(o.pares || [], Dt.STD, holdout ? Dt.D[corte][0] : null);
   const tr = [], te = []; for (let t = T0; t < N; t++) { const di = Dt.dayOf[t]; if (di < corte) { if (t % paso === 0) tr.push(t); } else if (holdout) te.push(t); }
   const X = new Float32Array(tr.length * K * FSB), y = new Uint8Array(tr.length * K), Xe = new Float32Array(te.length * K * FSB);
   const mT = new Map(tr.map((t, i) => [t, i])), mE = new Map(te.map((t, i) => [t, i]));
@@ -80,4 +81,4 @@ function resumir(regs) {
   const lectura = n < 1500 ? "Todavía son muy pocos sorteos para saber cuál es mejor." : Math.abs(z) < 2 ? "Hasta ahora no hay diferencia clara entre A y B." : (dif > 0 ? "Hasta ahora el Modelo B acierta más que el actual (diferencia clara)." : "Hasta ahora el modelo actual acierta más que el B (diferencia clara).");
   return { n, A: hA, B: hB, pctA: n ? +(100 * hA / n).toFixed(1) : 0, pctB: n ? +(100 * hB / n).toFixed(1) : 0, soloA, soloB, z: +z.toFixed(2), lectura, dias: Object.keys(porDia).sort().slice(-14).map((f) => ({ fecha: f, ...porDia[f] })) };
 }
-module.exports = { entrenarB, tablasPares, puntuar, resumir, TOP };
+module.exports = { entrenarB, tablasPares, stdDe, paresNuevo, paresSumar, paresFin, puntuar, resumir, TOP };
