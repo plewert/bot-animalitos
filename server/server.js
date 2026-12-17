@@ -1201,10 +1201,10 @@ document.getElementById("bus").oninput=pintar; if(C)cargar();
 // Descarga las temporadas 1 vez cada 12 horas y los partidos de -3 a +4 días cada 30 min (solo cuando alguien abre la pestaña).
 // Nada en vivo: solo pronósticos antes del partido y el resultado final después.
 const FD_KEY = process.env.FOOTBALL_DATA_KEY || "";
-const FUT_COMPS = { CL: "Champions", PL: "Premier League", PD: "LaLiga", SA: "Serie A", BL1: "Bundesliga", FL1: "Ligue 1", DED: "Eredivisie", PPL: "Portugal", BSA: "Brasil", GSL: "Grecia", TSL: "Turquía", ELC: "Championship (Inglaterra 2ª)", SPL: "Arabia Saudita",
+const FUT_COMPS = { CL: "Champions", PL: "Premier League", PD: "LaLiga", SA: "Serie A", BL1: "Bundesliga", FL1: "Ligue 1", DED: "Eredivisie", PPL: "Portugal", BSA: "Brasil", GSL: "Grecia", TSL: "Turquía", ELC: "Championship (Inglaterra 2ª)", SPL: "Arabia Saudita", JPN: "Japón (J1)", AUS: "Australia (A-League)", CHN: "China (Superliga)", KOR: "Corea (K League 1)",
   CDR: "Copa del Rey", CIT: "Coppa Italia", FAC: "FA Cup", EFL: "Copa de la Liga inglesa", DFB: "Copa de Alemania", CDF: "Copa de Francia" };
 const FUT_FD = ["CL", "PL", "PD", "SA", "BL1", "FL1", "DED", "PPL", "BSA", "ELC"];   // las que vienen de football-data.org
-const FUT_PRIOR = { PL: 0, PD: -0.08, SA: -0.08, BL1: -0.1, FL1: -0.18, PPL: -0.25, DED: -0.25, BSA: -0.2, GSL: -0.3, TSL: -0.28, ELC: -0.3, SPL: -0.3, OTRO: -0.4, COPA: -0.5 };   // COPA = equipo de división baja que solo aparece en copa (sin datos)
+const FUT_PRIOR = { PL: 0, PD: -0.08, SA: -0.08, BL1: -0.1, FL1: -0.18, PPL: -0.25, DED: -0.25, BSA: -0.2, GSL: -0.3, TSL: -0.28, ELC: -0.3, SPL: -0.3, JPN: -0.25, AUS: -0.3, CHN: -0.35, KOR: -0.3, OTRO: -0.4, COPA: -0.5 };   // COPA = equipo de división baja que solo aparece en copa (sin datos)
 const FUT_LR = 0.05, FUT_LR_LIGA = 0.03, FUT_LRC = 0.02;   // probado: en ligas funciona mejor cambiar más despacio; Champions igual
 const FUT = { matches: new Map(), teams: {}, full: {}, meta: {}, preds: {}, model: null, cargado: false, ocupado: false, winAt: 0, builtAt: 0, err: "" };
 
@@ -1250,6 +1250,7 @@ async function futCargar() {
     await grCargar();
     await trCargar();
     try { await ksaCargar(); } catch (e) {}
+    try { await asiaCargar(); } catch (e) {}
     futModelo();
   } catch (e) { FUT.err = String(e.message || e); }
 }
@@ -1764,6 +1765,65 @@ async function ksaVentana(desde, hasta) {
   return lista;
 }
 
+// ===================== 🌏 JAPÓN, AUSTRALIA, CHINA Y COREA (ESPN, sin clave) =====================
+// 17-dic-2026. Igual que Arabia Saudita: partidos de ahora desde ESPN; la primera vez baja el historial (1 sola vez por liga, en segundo plano) y lo guarda en Redis "fut:asia:<LIGA>".
+// Cada liga entra al modelo con su propia base de goles y su propio punto de partida (FUT_PRIOR). Si ESPN falla, las demás ligas siguen igual.
+const ASIA = {
+  JPN: { s: "jpn.1", pre: "jpn", desde: "2025-02-01" }, AUS: { s: "aus.1", pre: "aus", desde: "2025-08-01" },
+  CHN: { s: "chn.1", pre: "chn", desde: "2025-02-01" }, KOR: { s: "kor.1", pre: "kor", desde: "2025-02-01" } };
+const ASI = {}; for (const k in ASIA) ASI[k] = { extra: {}, fuente: "", err: "", at: 0, hist: 0, ocupado: false };
+function asiaArma(code) {
+  const pre = ASIA[code].pre;
+  return (d, st, hn, an, hg, ag) => {
+    const h = String(hn || "?").trim(), a = String(an || "?").trim(), dia = String(d).slice(0, 10);
+    const ih = pre + ":" + h, ia = pre + ":" + a;
+    FUT.teams[ih] = h; FUT.teams[ia] = a;
+    const fin = st === "FINISHED";
+    return { id: pre + "_" + dia + "_" + h.replace(/\s/g, "") + "_" + a.replace(/\s/g, ""), d, c: code, h: ih, a: ia, st,
+      hg: fin && hg != null && hg !== "" ? +hg : null, ag: fin && ag != null && ag !== "" ? +ag : null, stg: "" };
+  };
+}
+async function asiaCargar() {
+  for (const code in ASIA) {
+    const S = ASI[code];
+    try { const x = await futRedis(["GET", "fut:asia:" + code]); S.extra = x ? JSON.parse(x) : {}; } catch (e) { S.extra = {}; }
+    try { S.hist = +(await futRedis(["GET", "fut:asiah:" + code])) || 0; } catch (e) { S.hist = 0; }
+    for (const id in S.extra) { const m = S.extra[id]; FUT.matches.set(m.id, m); if (m.h) FUT.teams[m.h] = m.h.slice(m.h.indexOf(":") + 1); if (m.a) FUT.teams[m.a] = m.a.slice(m.a.indexOf(":") + 1); }
+  }
+}
+async function asiaGuardar(code) {
+  const S = ASI[code], ks = Object.keys(S.extra).sort((x, y) => (S.extra[x].d < S.extra[y].d ? -1 : 1));
+  ks.slice(0, Math.max(0, ks.length - 900)).forEach(k => delete S.extra[k]);
+  await futRedis(["SET", "fut:asia:" + code, JSON.stringify(S.extra)]);
+}
+async function asiaHistorial(code) {
+  const S = ASI[code]; if (S.ocupado) return; S.ocupado = true;
+  try {
+    const hoy = hoyVE(); let n = 0; const arma = asiaArma(code);
+    for (let d = ASIA[code].desde; d <= hoy; d = futSumDias(d, 31)) {
+      const h = futSumDias(d, 30) < hoy ? futSumDias(d, 30) : hoy;
+      const lista = (await cpEspnRaw(ASIA[code].s, d, h)).map(e => espnPartido(e, arma)).filter(Boolean);
+      for (const m of lista) if (m.st === "FINISHED" && m.hg != null && m.ag != null && !S.extra[m.id]) { S.extra[m.id] = m; FUT.matches.set(m.id, m); n++; }
+      await new Promise(r => setTimeout(r, 300));
+    }
+    if (n) { await asiaGuardar(code); futModelo(); }
+    S.hist = Date.now(); await futRedis(["SET", "fut:asiah:" + code, String(S.hist)]);
+  } catch (e) { S.err = "historial: " + (e.message || e); }
+  finally { S.ocupado = false; }
+}
+async function asiaVentana(code, desde, hasta) {
+  const S = ASI[code]; let lista = null;
+  try { lista = (await cpEspnRaw(ASIA[code].s, desde, hasta)).map(e => espnPartido(e, asiaArma(code))).filter(Boolean); S.fuente = "espn"; S.err = ""; }
+  catch (e) { S.err = "espn: " + e.message; }
+  S.at = Date.now();
+  if (!lista) throw new Error(S.err || code);
+  let cambio = false;
+  for (const m of lista) if (m.st === "FINISHED" && m.hg != null && !S.extra[m.id]) { S.extra[m.id] = m; cambio = true; }
+  if (cambio) await asiaGuardar(code);
+  if (!S.hist && !S.ocupado) asiaHistorial(code).catch(() => {});
+  return lista;
+}
+
 // Modelo: fuerza de ataque y defensa de cada equipo (Poisson), igual que en la prueba
 function futModelo() {
   const todos = [...FUT.matches.values()];
@@ -2113,6 +2173,16 @@ async function futVentana() {
       FUT.matches.set(c.id, c); lista.push(c);
     }
   } catch (e) { KSA.err = String(e.message || e); const v = (FUT.win || []).filter(m => m.c === "SPL"); v.forEach(c => lista.push(c)); }
+  for (const code in ASIA) try {   // 🌏 Japón, Australia, China y Corea (ESPN): si una falla, las demás ligas siguen igual
+    const S = ASI[code]; const prev0 = (FUT.win || []).filter(m => m.c === code);
+    let kk = prev0;
+    if (!S.at || Date.now() - S.at > 25 * 60000) kk = await asiaVentana(code, futSumDias(hoy, -3), futSumDias(hoy, 4));
+    for (const c of kk) {
+      const prev = FUT.matches.get(c.id);
+      if (c.st === "FINISHED" && (!prev || prev.st !== "FINISHED" || prev.hg !== c.hg || prev.ag !== c.ag)) nuevos = true;
+      FUT.matches.set(c.id, c); lista.push(c);
+    }
+  } catch (e) { ASI[code].err = String(e.message || e); (FUT.win || []).filter(m => m.c === code).forEach(c => lista.push(c)); }
   if (CP_PANEL) try {   // 🏆 copas (ESPN): si fallan, las ligas siguen igual
     for (const c of await cpVentana(futSumDias(hoy, -3), futSumDias(hoy, 4))) { FUT.matches.set(c.id, c); lista.push(c); }
   } catch (e) {}
@@ -2159,7 +2229,7 @@ async function futRespuesta() {
     if (p.k.length === 1) { ns++; if (a.r) oks++; }
     if (a.g != null) { ng++; if (a.g) okg++; }
   }
-  return { ok: true, at: FUT.winAt, comps: FUT_COMPS, gr: { fuente: GR.fuente, err: GR.err }, tr: { fuente: TR.fuente, err: TR.err }, ksa: { fuente: KSA.fuente, err: KSA.err, hist: KSA.hist }, preparando: !FUT.model || FUT.model.n < 50, stats: { n, ok, ns, oks, ng, okg }, partidos };
+  return { ok: true, at: FUT.winAt, comps: FUT_COMPS, gr: { fuente: GR.fuente, err: GR.err }, tr: { fuente: TR.fuente, err: TR.err }, ksa: { fuente: KSA.fuente, err: KSA.err, hist: KSA.hist }, asia: Object.fromEntries(Object.keys(ASI).map(k => [k, { fuente: ASI[k].fuente, err: ASI[k].err, hist: ASI[k].hist }])), preparando: !FUT.model || FUT.model.n < 50, stats: { n, ok, ns, oks, ng, okg }, partidos };
 }
 
 async function futTalVez() { await futCargar(); if (FD_KEY && Date.now() - FUT.builtAt > 12 * 3600000) await futTemporadas(); }
