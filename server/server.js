@@ -1201,10 +1201,10 @@ document.getElementById("bus").oninput=pintar; if(C)cargar();
 // Descarga las temporadas 1 vez cada 12 horas y los partidos de -3 a +4 días cada 30 min (solo cuando alguien abre la pestaña).
 // Nada en vivo: solo pronósticos antes del partido y el resultado final después.
 const FD_KEY = process.env.FOOTBALL_DATA_KEY || "";
-const FUT_COMPS = { CL: "Champions", PL: "Premier League", PD: "LaLiga", SA: "Serie A", BL1: "Bundesliga", FL1: "Ligue 1", DED: "Eredivisie", PPL: "Portugal", BSA: "Brasil", GSL: "Grecia", TSL: "Turquía", ELC: "Championship (Inglaterra 2ª)", SPL: "Arabia Saudita", JPN: "Japón (J1)", AUS: "Australia (A-League)", CHN: "China (Superliga)", KOR: "Corea (K League 1)",
+const FUT_COMPS = { CL: "Champions", PL: "Premier League", PD: "LaLiga", SA: "Serie A", BL1: "Bundesliga", FL1: "Ligue 1", DED: "Eredivisie", PPL: "Portugal", BSA: "Brasil", GSL: "Grecia", TSL: "Turquía", ELC: "Championship (Inglaterra 2ª)", SPL: "Arabia Saudita", JPN: "Japón (J1)", AUS: "Australia (A-League)", CHN: "China (Superliga)", KOR: "Corea (K League 1)", COL: "Colombia", ARG: "Argentina", MEX: "México (Liga MX)",
   CDR: "Copa del Rey", CIT: "Coppa Italia", FAC: "FA Cup", EFL: "Copa de la Liga inglesa", DFB: "Copa de Alemania", CDF: "Copa de Francia" };
 const FUT_FD = ["CL", "PL", "PD", "SA", "BL1", "FL1", "DED", "PPL", "BSA", "ELC"];   // las que vienen de football-data.org
-const FUT_PRIOR = { PL: 0, PD: -0.08, SA: -0.08, BL1: -0.1, FL1: -0.18, PPL: -0.25, DED: -0.25, BSA: -0.2, GSL: -0.3, TSL: -0.28, ELC: -0.3, SPL: -0.3, JPN: -0.25, AUS: -0.3, CHN: -0.35, KOR: -0.3, OTRO: -0.4, COPA: -0.5 };   // COPA = equipo de división baja que solo aparece en copa (sin datos)
+const FUT_PRIOR = { PL: 0, PD: -0.08, SA: -0.08, BL1: -0.1, FL1: -0.18, PPL: -0.25, DED: -0.25, BSA: -0.2, GSL: -0.3, TSL: -0.28, ELC: -0.3, SPL: -0.3, JPN: -0.25, AUS: -0.3, CHN: -0.35, KOR: -0.3, COL: -0.3, ARG: -0.25, MEX: -0.2, OTRO: -0.4, COPA: -0.5 };   // COPA = equipo de división baja que solo aparece en copa (sin datos)
 const FUT_LR = 0.05, FUT_LR_LIGA = 0.03, FUT_LRC = 0.02;   // probado: en ligas funciona mejor cambiar más despacio; Champions igual
 const FUT = { matches: new Map(), teams: {}, full: {}, meta: {}, preds: {}, model: null, cargado: false, ocupado: false, winAt: 0, builtAt: 0, err: "" };
 
@@ -1765,12 +1765,13 @@ async function ksaVentana(desde, hasta) {
   return lista;
 }
 
-// ===================== 🌏 JAPÓN, AUSTRALIA, CHINA Y COREA (ESPN, sin clave) =====================
+// ===================== 🌏 JAPÓN, AUSTRALIA, CHINA, COREA, COLOMBIA, ARGENTINA Y MÉXICO (ESPN, sin clave) =====================
 // 17-dic-2026. Igual que Arabia Saudita: partidos de ahora desde ESPN; la primera vez baja el historial (1 sola vez por liga, en segundo plano) y lo guarda en Redis "fut:asia:<LIGA>".
 // Cada liga entra al modelo con su propia base de goles y su propio punto de partida (FUT_PRIOR). Si ESPN falla, las demás ligas siguen igual.
 const ASIA = {
   JPN: { s: "jpn.1", pre: "jpn", desde: "2025-02-01" }, AUS: { s: "aus.1", pre: "aus", desde: "2025-08-01" },
-  CHN: { s: "chn.1", pre: "chn", desde: "2025-02-01" }, KOR: { s: "kor.1", pre: "kor", desde: "2025-02-01" } };
+  CHN: { s: "chn.1", pre: "chn", desde: "2025-02-01" }, KOR: { s: "kor.1", pre: "kor", desde: "2025-02-01" },
+  COL: { s: "col.1", pre: "col", desde: "2025-07-01" }, ARG: { s: "arg.1", pre: "arg", desde: "2025-07-01" }, MEX: { s: "mex.1", pre: "mex", desde: "2025-07-01" } };   // 17-dic-2026: se agregaron Colombia, Argentina y México
 const ASI = {}; for (const k in ASIA) ASI[k] = { extra: {}, fuente: "", err: "", at: 0, hist: 0, ocupado: false };
 function asiaArma(code) {
   const pre = ASIA[code].pre;
