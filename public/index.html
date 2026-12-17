@@ -1329,7 +1329,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612170130";
+const BUILD="202612170200";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -3918,6 +3918,32 @@ function mlVeredicto(l,st,v){ v=v==="B"?"B":"A"; const vacio={html:"",hit:false,
    Prueba con 7.064 sorteos que el Módulo no había visto: los que coinciden en las 3 acertaron 1,48 veces el azar (las listas completas, 1,25 a 1,33). Son pocos y no es seguro.
    Solo en Activo, Granjita, Inter y Ruleta (las que se probaron). No cambia la Señal ni su orden. Para quitarla: SUPER_SENAL=false */
 var SUPER_SENAL=true;
+/* ✅ 17-dic-2026: ACIERTO de la mezcla "Señal + Pronóstico": para cada sorteo de hoy se recalcula la lista que había justo antes y se compara con lo que salió (como la Señal B). Solo información: no cambia la lista. Para quitarlo: SUPER_ACIERTO=false */
+var SUPER_ACIERTO=true, SUH={};
+function superNums(l,st,last,P){ const S=senalCalc(l,st,last,P).map(x=>x.n).slice(0,8), Pr=pronCalc(l,st,last,P).R.slice(0,8).map(x=>x.n); if(!S.length||!Pr.length) return null;
+  let L=[]; S.slice(0,4).concat(Pr.slice(0,4)).forEach(n=>{ if(!L.includes(n)) L.push(n); }); Pr.slice(4).concat(S.slice(4)).forEach(n=>{ if(L.length<8&&!L.includes(n)) L.push(n); }); L=L.slice(0,8);
+  const F=L.map((n,i)=>({n,i,both:S.slice(0,4).includes(n)&&Pr.slice(0,4).includes(n)})); F.sort((a,b)=>(b.both?1:0)-(a.both?1:0)||a.i-b.i);
+  return {S,mix:F.map(x=>x.n)}; }
+function superKey(l,st){ const td=today(), H=st.hist, ini=(st.hoy&&st.hoy.fecha===td)?st.hoy.ini:H.length; return "u|"+l.id+"|"+td+"|"+(H.length-ini)+"|"+H[H.length-1]+"|"+BUILD; }
+function superHoy(l,st){ const vac={rows:[],okM:0,okS:0,n:0}; try{
+  const td=today(), H=st.hist, ini=(st.hoy&&st.hoy.fecha===td)?st.hoy.ini:H.length, n=H.length-ini;
+  const it=(st.dia&&st.dia.fecha===td?st.dia.items:[]).filter(x=>l.A[x.num]); if(n<1||it.length!==n) return vac;
+  const key=superKey(l,st); if(SUH[key]) return SUH[key];
+  const rows=[]; let okM=0, okS=0;
+  for(let k=0;k<n;k++){ const s2=stHasta(l,st,k), h2=s2.hist, last2=h2[h2.length-1]; if(last2==null||!l.A[last2]) continue; const sal=H[ini+k]; let o=null;
+    window.__STV=s2; try{ const P2=predict(GD(),last2,h2[h2.length-2]); o=superNums(l,s2,last2,P2); } finally{ window.__STV=null; }
+    if(!o) continue; const pm=o.mix.indexOf(sal), ps=o.S.indexOf(sal); if(pm>=0) okM++; if(ps>=0) okS++; rows.push({hora:it[k].hora,sal,pm,ps}); }
+  SUH={}; return SUH[key]={rows,okM,okS,n:rows.length}; }catch(e){ window.__STV=null; return vac; } }
+function superHoyHtml(l,o){ if(!o||!o.n) return "";
+  const u=o.rows[o.rows.length-1], a=l.A[u.sal]||["",""], nm=`${a[1]||""} <b>${u.sal}</b> ${esc(a[0])}`;
+  const res=u.pm>=0?`<div class="sbv ok">✅ <b>ACIERTO</b> · a las ${fmtH12(u.hora)} salió ${nm} y estaba en la mezcla (puesto ${u.pm+1})<small>Hoy la mezcla acertó ${o.okM} de ${o.n} · la Señal sola ${o.okS} de ${o.n}</small></div>`
+    :`<div class="sbv no">A las ${fmtH12(u.hora)} salió ${nm}: no estaba en la mezcla<small>Hoy la mezcla acertó ${o.okM} de ${o.n} · la Señal sola ${o.okS} de ${o.n}</small></div>`;
+  const tb=`<table class="sbt"><tr><th>Hora</th><th>Salió</th><th>Mezcla</th><th>Señal</th></tr>${o.rows.slice().reverse().slice(0,5).map(r=>{ const q=l.A[r.sal]||["",""];
+    return `<tr><td>${fmtH12(r.hora)}</td><td>${q[1]||""} <b>${r.sal}</b> ${esc(q[0])}</td><td class="${r.pm>=0?"ok":"no"}">${r.pm>=0?"✅ ACIERTO (#"+(r.pm+1)+")":"—"}</td><td class="${r.ps>=0?"ok":"no"}">${r.ps>=0?"✅":"—"}</td></tr>`; }).join("")}</table>`;
+  return res+tb; }
+function superAciertoHtml(l,st){ if(!SUPER_ACIERTO) return ""; try{ const key=superKey(l,st), c=SUH[key];
+  if(c) return superHoyHtml(l,c);
+  setTimeout(()=>{ try{ const o=superHoy(l,st), el=document.querySelector(".sup .suh"); if(el) el.innerHTML=superHoyHtml(l,o); }catch(e){} },40); return ""; }catch(e){ return ""; } }
 function superHtml(l,st,last,P){ try{
   if(!SUPER_SENAL||!SG_PAR(l)||esperaHist(l)==="wait") return "";
   const S=senalCalc(l,st,last,P).map(x=>x.n).slice(0,8); if(!S.length) return "";
@@ -3931,6 +3957,7 @@ function superHtml(l,st,last,P){ try{
   F.sort((a,b)=>(b.both?1:0)-(a.both?1:0)||a.i-b.i);
   const k2=F.filter(x=>x.both).length, hm=M.length>0, dot=v=>`<span class="ck"><i class="${v?"on":""}"></i></span>`;
   return `<div class="sup"><div class="h"><span>🤝 SEÑAL + PRONÓSTICO</span><small>${hm?"el Módulo solo marca":"mezcla de las 2 listas"}</small></div>
+    <div class="suh">${superAciertoHtml(l,st)}</div>
     <div class="t">${k2?`En dorado: los <b>${k2}</b> que coinciden en la Señal y el Pronóstico.`:"Hoy no coincide ninguno arriba."} Los huecos los llena el siguiente del Pronóstico.${hm?" Los verdes del Módulo son los que él también recomienda.":""} En pruebas con sorteos pasados acertó como la Señal sola; no es seguro.</div>
     <div class="cols"><span>Señal</span><span>Pron.</span>${hm?"<span>Módulo</span>":""}</div>
     ${F.map(x=>{ const a=l.A[x.n]||["",""]; return `<div class="sr${x.both?" tres":""}"><span class="e">${a[1]||"🐾"}</span><div class="nm"><b>${x.n}</b> ${esc(a[0])}${x.both?`<br><span class="bd">COINCIDEN</span>`:""}</div>${dot(x.s)}${dot(x.p)}${hm?dot(x.m):""}</div>`; }).join("")}
