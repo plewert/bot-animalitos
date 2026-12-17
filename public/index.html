@@ -832,6 +832,7 @@ html.singuia #pred>h2,html.singuia #pred .from{display:none}
 .adia .e{width:62px;height:62px;border-radius:14px;background:#ffffff0d;border:1px solid #f5c84244;display:flex;align-items:center;justify-content:center;font-size:36px;flex:none}
 .adia .n{font-size:22px;font-weight:900;color:#fff;line-height:1.1}.adia .n b{color:#f5c842}
 .adia .s{font-size:11.5px;color:#9fb3c8;margin-top:3px}
+.adia.a3 .e{width:46px;height:46px;font-size:27px;border-radius:12px}.adia.a3 .n{font-size:18px}.adia.a3 .r{margin-top:11px;padding-top:9px;border-top:1px solid #ffffff12}.adia.a3 .r:first-of-type{border-top:0}.adia.a3 .st{margin-top:6px}
 .adia .st{margin-top:9px;font-size:11.5px;font-weight:800;padding:6px 9px;border-radius:10px;display:inline-block}
 .adia .st.w{background:#f5c8421a;color:#f5c842;border:1px solid #f5c84244}
 .adia .st.ok{background:#2dff8a1a;color:#2dff8a;border:1px solid #2dff8a55}
@@ -1329,7 +1330,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612170530";
+const BUILD="202612170600";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -3997,18 +3998,25 @@ function mlHtml(l,st,last,P){ try{
     <div class="f2">${((window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].ml)||"En pruebas de 1 año acertó entre el 25% y el 27% de los sorteos con sus 8 animales; al azar sería 21%.")} No garantiza resultados: juega solo lo que puedas perder.</div></div>`; }catch(e){ return ""; } }
 /* ⭐ Animal del día = el animal con más probabilidad de salir en el día según el modelo; se calcula al empezar el día y queda fijo */
 /* 15-dic-2026: el animal del día queda fijo en el SERVIDOR (el primer aparato que lo calcula lo guarda; PC y teléfono usan el mismo). Si el servidor no responde, sigue como antes (memoria de este aparato). */
-var ADIA_SV={};
+var ADIA_SV={}, ADIA_XS={};
+/* 17-dic-2026: 3 ANIMALES DEL DÍA (el del día de siempre + los 2 siguientes del modelo), fijos todo el día. Solo donde el modelo le gana al azar. Para volver a 1: ADIA3=[] */
+var ADIA3=["activo","granjita","inter","ruleta","guacharo","chaima"];
+var ADIA3_TXT={activo:"En 300 días salió al menos uno de los 3 en el 77% de los días; al azar sería 66%.",granjita:"En 300 días salió al menos uno de los 3 en el 76% de los días; al azar sería 65%.",inter:"En 300 días salió al menos uno de los 3 en el 78% de los días; al azar sería 68%.",ruleta:"En 300 días salió al menos uno de los 3 en el 70% de los días; al azar sería 64%.",guacharo:"En 300 días salió al menos uno de los 3 en el 56% de los días; al azar sería 40%.",chaima:"En 300 días salió al menos uno de los 3 en el 74% de los días; al azar sería 51%."};
+function adiaXLeer(){ let M={}; try{ M=JSON.parse(localStorage.getItem("bot-adia3")||"{}"); }catch(e){} return M; }
+function adiaXPon(k,v){ const M=adiaXLeer(); M[k]=v; try{ localStorage.setItem("bot-adia3",JSON.stringify(M)); }catch(e){} }
+function adiaExtra(l,st,n){ try{ const r=mlDia(l,stHasta(l,st,0)); return r?r.filter(x=>x.n!==n).slice(0,2).map(x=>x.n):[]; }catch(e){ return []; } }
 function adiaLeer(){ let M={}; try{ M=JSON.parse(localStorage.getItem("bot-adia2")||"{}"); }catch(e){} return M; }
 function adiaPon(k,n){ const M=adiaLeer(); M[k]=n; try{ localStorage.setItem("bot-adia2",JSON.stringify(M)); }catch(e){} }
 async function adiaSync(l,k,td){
   try{ const r=await fetch(API_URL+"/api/adia?lot="+encodeURIComponent(l.id)+"&d="+td,{cache:"no-store",signal:AbortSignal.timeout(8000)}); const j=await r.json();
-    if(j&&j.ok&&j.n){ adiaPon(k,String(j.n)); ADIA_SV[k]="ok"; } else if(j&&j.ok){ ADIA_SV[k]="vacio"; } else ADIA_SV[k]="fallo";
+    if(j&&j.ok&&j.n){ adiaPon(k,String(j.n)); ADIA_SV[k]="ok"; if(j.x){ adiaXPon(k,String(j.x).split("-").join(",")); ADIA_XS[k]=1; } } else if(j&&j.ok){ ADIA_SV[k]="vacio"; } else ADIA_SV[k]="fallo";
   }catch(e){ ADIA_SV[k]="fallo"; }
   try{ renderADia(); }catch(e){} }
 async function adiaPost(l,k,td,n){
   ADIA_SV[k]="ok";
-  try{ const r=await fetch(API_URL+"/api/adia",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lot:l.id,d:td,n}),signal:AbortSignal.timeout(8000)}); const j=await r.json();
-    if(j&&j.ok&&j.n&&String(j.n)!==String(n)){ adiaPon(k,String(j.n)); try{ renderADia(); }catch(e){} } }catch(e){ ADIA_SV[k]="fallo"; } }
+  try{ const r=await fetch(API_URL+"/api/adia",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lot:l.id,d:td,n,x:((adiaXLeer()[k]||"").split(",").filter(Boolean).join("-"))}),signal:AbortSignal.timeout(8000)}); const j=await r.json();
+    if(j&&j.ok&&j.n&&String(j.n)!==String(n)){ adiaPon(k,String(j.n)); try{ renderADia(); }catch(e){} }
+    if(j&&j.ok&&j.x){ adiaXPon(k,String(j.x).split("-").join(",")); try{ renderADia(); }catch(e){} } ADIA_XS[k]=1; }catch(e){ ADIA_SV[k]="fallo"; } }
 function adiaGet(l,st){ const td=today(); if(l.id==="mega") return {n:null,it:(st.dia&&st.dia.fecha===td?st.dia.items:[]).filter(x=>l.A[x.num])}; /* Mega: su modelo del día no le gana al azar */ let M=adiaLeer();
   Object.keys(M).forEach(k=>{ if(!k.endsWith("|"+td)) delete M[k]; });
   const k=l.id+"|"+td, it=(st.dia&&st.dia.fecha===td?st.dia.items:[]).filter(x=>l.A[x.num]);
@@ -4020,11 +4028,24 @@ function adiaGet(l,st){ const td=today(); if(l.id==="mega") return {n:null,it:(s
   if(!M[k]&&esperaHist(l)!=="wait"&&nHoy===it.length){
     try{ const r=mlDia(l,stHasta(l,st,0)); if(r&&r.length) M[k]=r[0].n; }catch(e){} }
   try{ localStorage.setItem("bot-adia2",JSON.stringify(M)); }catch(e){}
+  let ex=[];
+  if(ADIA3.includes(l.id)&&M[k]){ const XX=adiaXLeer(); Object.keys(XX).forEach(q=>{ if(!q.endsWith("|"+td)) delete XX[q]; }); try{ localStorage.setItem("bot-adia3",JSON.stringify(XX)); }catch(e){}
+    if(!XX[k]&&esperaHist(l)!=="wait"&&nHoy===it.length){ const e2=adiaExtra(l,st,M[k]); if(e2.length===2) adiaXPon(k,e2.join(",")); }
+    ex=(adiaXLeer()[k]||"").split(",").filter(Boolean); if(ex.length===2&&!ADIA_XS[k]&&sv!=="vacio"&&sv!=="fallo"){ ADIA_XS[k]=0.5; adiaPost(l,k,td,M[k]); } }
   if(M[k]&&sv==="vacio") adiaPost(l,k,td,M[k]);
-  return {n:M[k]||null,it}; }
+  return {n:M[k]||null,it,ex}; }
+function adia3Html(l,o){ try{
+  const L3=[o.n].concat(o.ex), quedan=Math.max(0,12-o.it.length), dias=["dom","lun","mar","mié","jue","vie","sáb"], d=new Date(), fh=dias[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
+  const txt=["El de más chance hoy","Segundo con más chance","Tercero con más chance"]; let ok=0;
+  const rows=L3.map((n,i)=>{ const a=l.A[n]||["",""], sal=o.it.filter(x=>x.num===n); if(sal.length) ok++;
+    const est=sal.length?`<div class="st ok">✅ Salió a las ${fmtH12(sal[0].hora)}${sal.length>1?" · "+sal.length+" veces":""}</div>`:(quedan?`<div class="st w">⏳ Quedan ${quedan} sorteo${quedan===1?"":"s"}</div>`:`<div class="st no">Hoy no salió</div>`);
+    return `<div class="r"><div class="e">${a[1]||"🐾"}</div><div><div class="n"><b>${n}</b> ${esc(a[0])}</div><div class="s">${i+1}º · ${txt[i]}</div></div></div>${est}`; }).join("");
+  return `<div class="adia a3${ok?" hit":""}"><h4><span>⭐ 3 ANIMALES DEL DÍA · ${esc(l.name)}</span><small>hoy ${fh}</small></h4>${rows}
+    <div class="f"><b>Hoy salieron ${ok} de 3.</b> ${ADIA3_TXT[l.id]||""} Quedan fijos todo el día. No garantiza resultados.</div></div>`; }catch(e){ return ""; } }
 function renderADia(){ const box=$("adiaBox"); if(box) box.innerHTML=adiaHtml(L(),S()); }
 function adiaHtml(l,st){ try{
   const o=adiaGet(l,st); if(!o.n) return "";
+  if(ADIA3.includes(l.id)&&o.ex&&o.ex.length===2) return adia3Html(l,o);
   const n=o.n, a=l.A[n], sal=o.it.filter(x=>x.num===n), quedan=Math.max(0,12-o.it.length);
   const dias=["dom","lun","mar","mié","jue","vie","sáb"], d=new Date(), fh=dias[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
   const est=sal.length?`<div class="st ok">✅ Salió a las ${fmtH12(sal[0].hora)}${sal.length>1?" · "+sal.length+" veces":""}</div>`
