@@ -1329,7 +1329,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612170100";
+const BUILD="202612170130";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -3204,6 +3204,12 @@ function gfamPintar(){ const bx=$("gfamBox"); if(!bx) return; const l=L(), st=S(
   if(!l.roulette){ bx.innerHTML=tit+`<p class="note">Solo para Lotto Activo, La Granjita e Inter.</p>`; return; }
   if(last==null){ bx.innerHTML=tit+`<div class="empty">Toca el animal que acaba de salir en ${esc(l.name)}.</div>`; return; }
   const P=predict(GD(),last,h[h.length-2]); bx.innerHTML=tit+guiaFamHtml(l,st,last,P); }
+/* 💎 17-dic-2026: COMBINACIONES FUERTES (solo se muestran; no cambian puntos ni listas). Pares "animal → el que sale en el sorteo siguiente" que más se dieron en Activo, Granjita, Inter y Ruleta (hasta 2024)
+   y que siguieron saliendo más de lo normal en 2025-26 (15 de las 20 mejores). Salen como etiqueta en la Señal B y en el Modelo B. Para quitarlas: SB_COMB_ON=false */
+var SB_COMB_ON=true, SB_COMB={"31": ["09"], "10": ["08"], "28": ["12"], "34": ["06"], "23": ["01"], "26": ["10"], "01": ["29"], "13": ["21"], "27": ["22"], "33": ["04"], "32": ["14"], "18": ["03"], "35": ["33"], "06": ["27"], "05": ["36"]};
+function combFuerte(last,n){ return SB_COMB_ON&&!!(SB_COMB[last]&&SB_COMB[last].includes(String(n))); }
+function combLinea(l,last){ const a=SB_COMB_ON&&SB_COMB[last]; if(!a||!a.length||!l.A[last]) return ""; const L=a.filter(n=>l.A[n]); if(!L.length) return "";
+  return `<div class="t" style="font:600 13px Rajdhani,sans-serif;color:#7df0ff;margin:8px 0 0">💎 Combinaciones fuertes tras el ${l.A[last][1]} ${last}: <b>${L.map(n=>l.A[n][1]+" "+n+" "+esc(l.A[n][0])).join(", ")}</b> <span style="color:#9fb3c8">(salieron más de lo normal en 2025–26; no es seguro)</span></div>`; }
 /* 🧪 17-dic-2026: SEÑAL B (pestaña nueva, en prueba). Es la Señal de siempre, pero en lugar de las "parejas" (salió tras el último) usa los animales que se ATRAEN con el último,
    contados con las OTRAS 3 loterías de 38 animales (8 años, tablas del servidor). Probado con 24.000 sorteos que no había visto: Señal 26,9 % · Señal B 27,0 % (empate; azar 21,1 %).
    No cambia la Señal. Dice ✅ ACIERTO cuando el animal que sale estaba en la lista. Solo Activo, Granjita, Inter y Ruleta. Para quitarla: SENAL_B=false */
@@ -3254,7 +3260,7 @@ function sbPintar(){ const bx=$("sbBox"); if(!bx) return; const l=L(), st=S(), h
   let SA=new Set(); try{ SA=new Set(senalCalc(l,st,last,P).map(x=>x.n)); }catch(e){}
   bx.innerHTML=tit+`<div id="sbHoy"></div><div class="sbb"><div class="h"><span>🧪 SEÑAL B</span><small>tras ${l.A[last][1]} ${last}${typeof horaSalio==="function"?horaSalio(st):""}</small></div>
     <div class="t" style="font:600 13px Rajdhani,sans-serif;color:#c9d6ee;margin:3px 0 4px">Los ${R.length} con más puntos. Coinciden con la Señal: <b>${R.filter(x=>SA.has(x.n)).length} de ${R.length}</b>${R.every(x=>SA.has(x.n))?"":' (en <span style="color:#ffd23f">dorado</span>)'}.</div>
-    ${R.map((x,i)=>{ const co=SA.has(x.n)&&!R.every(y=>SA.has(y.n)); return `<div class="sbr${co?" co":""}"><span class="ri">${i+1}</span><span class="e">${l.A[x.n][1]}</span><div><div class="nm"><b>${x.n}</b>${esc(l.A[x.n][0])}${co?'<span class="tg">también en la Señal</span>':""}</div><small>${x.f.map(([t,p])=>t+" "+(p>0?"+":"")+p).join(" · ")}</small></div><span class="pt">${x.sc%1?x.sc.toFixed(1):x.sc}</span></div>`; }).join("")}</div>`;
+    ${R.map((x,i)=>{ const co=SA.has(x.n)&&!R.every(y=>SA.has(y.n)); return `<div class="sbr${co?" co":""}"><span class="ri">${i+1}</span><span class="e">${l.A[x.n][1]}</span><div><div class="nm"><b>${x.n}</b>${esc(l.A[x.n][0])}${co?'<span class="tg">también en la Señal</span>':""}${combFuerte(last,x.n)?'<span class="tg" style="color:#7df0ff;border-color:rgba(125,240,255,.6)">💎 combinación fuerte</span>':""}</div><small>${x.f.map(([t,p])=>t+" "+(p>0?"+":"")+p).join(" · ")}</small></div><span class="pt">${x.sc%1?x.sc.toFixed(1):x.sc}</span></div>`; }).join("")}${combLinea(l,last)}</div>`;
   setTimeout(()=>{ try{ const el=$("sbHoy"); if(el) el.innerHTML=sbHoyHtml(l,sbHoy(l,st)); }catch(e){} },40); }
 /* 10-dic-2026: cuadro aparte "Guía + familia": toda la guía del que salió + los de su familia (plumas, agua, verdes, felinos...) que la guía no trae, hasta completar 8. La Señal no cambia. */
 function guiaFam(l,st,last,P){ try{ if(!l.roulette||!P||!P.now||last==null||!l.A[last]) return null;
@@ -3933,11 +3939,11 @@ function superHtml(l,st,last,P){ try{
 function mlHtml(l,st,last,P){ try{
   const M=window.ML_MODELOS&&ML_MODELOS[l.id]; if(!M||esperaHist(l)==="wait") return ""; const NT=(window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].n)||(M.an.length>60?7:8), hasB=!!(window.ML_MODELOS_B&&ML_MODELOS_B[l.id]&&ML_MODELOS_B[l.id].pp), v=(hasB&&window.ML_VAR==="B")?"B":"A", top=(mlDrawV(l,st,v)||[]).slice(0,NT); if(top.length<NT) return "";
   let sg=[]; try{ sg=senalCalc(l,st,last,P).map(r=>r.n); }catch(e){} const co=top.filter(o=>sg.includes(o.n)).length, mx=top[0].p;
-  const rows=top.map((o,i)=>{ const a=l.A[o.n]||["",""], c=sg.includes(o.n); return `<div class="rw${c?" c":""}"><span class="i">${i+1}</span><span class="e">${a[1]||"🐾"}</span><div class="m"><div class="nm"><b>${o.n}</b> ${esc(a[0])}${c?"<i>✓ también en la Señal</i>":""}</div><div class="br"><span style="width:${Math.round(o.p/mx*100)}%"></span></div></div><b class="pc">${(o.p*100).toFixed(1)}%</b></div>`; }).join("");
+  const rows=top.map((o,i)=>{ const a=l.A[o.n]||["",""], c=sg.includes(o.n); return `<div class="rw${c?" c":""}"><span class="i">${i+1}</span><span class="e">${a[1]||"🐾"}</span><div class="m"><div class="nm"><b>${o.n}</b> ${esc(a[0])}${c?"<i>✓ también en la Señal</i>":""}${v==="B"&&combFuerte(last,o.n)?"<i style=\"color:#7df0ff\">💎 combinación fuerte</i>":""}</div><div class="br"><span style="width:${Math.round(o.p/mx*100)}%"></span></div></div><b class="pc">${(o.p*100).toFixed(1)}%</b></div>`; }).join("");
   const lo=Math.round(top[NT-1].p*1000)/10, hi=Math.round(top[0].p*1000)/10, vd=mlVeredicto(l,st,v), vdA=hasB?mlVeredicto(l,st,"A"):null, vdB=hasB?mlVeredicto(l,st,"B"):null;
   return `<div class="mlb${vd.hit?" hit":""}"><div class="mh"><h4>🧠 MODELO DE ANÁLISIS</h4><span class="tg">EN PRUEBA</span></div>
     ${hasB?`<div class="mvs"><button type="button" data-v="A" class="${v==="A"?"on":""}">◀ Modelo A</button><button type="button" data-v="B" class="${v==="B"?"on":""}">Modelo B ▶</button></div>${vdA.n>0?`<div class="mvt">Hoy: A acertó ${vdA.ok} de ${vdA.n} · B acertó ${vdB.ok} de ${vdB.n}</div>`:""}`:""}
-    ${vd.html}<p>${v==="B"?"<b>Modelo B (nuevo, en prueba):</b> igual que el A, pero además mira qué animales se atraen entre sí (parejas). ":""}Los ${NT} animales con más probabilidad para el próximo sorteo, mirando cuánto llevan sin salir, si ya salieron hoy, su frecuencia reciente, la hora y el día.</p>${rows}
+    ${vd.html}<p>${v==="B"?"<b>Modelo B (nuevo, en prueba):</b> igual que el A, pero además mira qué animales se atraen entre sí (parejas). ":""}Los ${NT} animales con más probabilidad para el próximo sorteo, mirando cuánto llevan sin salir, si ya salieron hoy, su frecuencia reciente, la hora y el día.</p>${rows}${v==="B"?combLinea(l,last):""}
     <div class="f1">Coinciden con la Señal: <b>${co} de ${NT}</b> · cada uno tiene entre ${lo.toFixed(1)}% y ${hi.toFixed(1)}% (al azar sería ${(100/M.an.length).toFixed(1)}%).</div>
     <div class="f2">${((window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].ml)||"En pruebas de 1 año acertó entre el 25% y el 27% de los sorteos con sus 8 animales; al azar sería 21%.")} No garantiza resultados: juega solo lo que puedas perder.</div></div>`; }catch(e){ return ""; } }
 /* ⭐ Animal del día = el animal con más probabilidad de salir en el día según el modelo; se calcula al empezar el día y queda fijo */
