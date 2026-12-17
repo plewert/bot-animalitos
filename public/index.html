@@ -778,6 +778,24 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 .sgg .t{font:600 13px Rajdhani,sans-serif;color:#c9d6ee;margin:3px 0 8px}
 .sgg .c{display:flex;gap:8px;flex-wrap:wrap}
 .sgg .gx{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:12px;border:1px solid rgba(255,210,63,.5);background:rgba(0,0,0,.25);font:700 15px Rajdhani,sans-serif}
+.sbb{margin:10px 0;padding:10px 12px;border-radius:14px;border:1px solid rgba(46,242,255,.6);background:rgba(46,242,255,.06)}
+.sbb .h{display:flex;justify-content:space-between;align-items:center;font:800 13px Orbitron,sans-serif;color:#2ef2ff;letter-spacing:.06em}
+.sbb .h small{font:600 12px Rajdhani,sans-serif;color:#c9d6ee;letter-spacing:0}
+.sbr{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-top:1px solid rgba(255,255,255,.08)}
+.sbr .ri{min-width:20px;font:800 14px Orbitron,sans-serif;color:#9fb3c8;padding-top:4px}
+.sbr .e{font-size:24px;line-height:1}
+.sbr .nm{font:700 16px Rajdhani,sans-serif;color:#fff} .sbr .nm b{font:800 17px Orbitron,sans-serif;color:#2ef2ff;margin-right:4px}
+.sbr .pt{margin-left:auto;font:800 18px Orbitron,sans-serif;color:#2dff8a;padding-top:2px}
+.sbr small{display:block;font:600 12px Rajdhani,sans-serif;color:#9fb3c8;line-height:1.35;margin-top:2px}
+.sbr.co{background:rgba(255,210,63,.07);border-radius:10px}
+.sbr .tg{font:700 11px Rajdhani,sans-serif;color:#ffd23f;border:1px solid rgba(255,210,63,.6);border-radius:8px;padding:0 6px;margin-left:4px}
+.sbv{margin:8px 0;padding:9px 11px;border-radius:12px;font:600 13.5px Rajdhani,sans-serif;line-height:1.4}
+.sbv.ok{background:rgba(45,255,138,.12);border:1px solid rgba(45,255,138,.6);color:#d7ffe9}
+.sbv.no{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);color:#d7e3f0}
+.sbv small{display:block;margin-top:3px;font-size:12px;color:#9fb3c8}
+.sbt{width:100%;border-collapse:collapse;font:600 13px Rajdhani,sans-serif;color:#c9d6ee;margin-top:6px}
+.sbt td,.sbt th{padding:4px 5px;border-top:1px solid rgba(255,255,255,.08);text-align:left} .sbt th{font:700 11px Rajdhani,sans-serif;color:#9fb3c8}
+.sbt .ok{color:#2dff8a;font-weight:800} .sbt .no{color:#8aa0b8}
 .sgg .gx .e{font-size:19px} .sgg .gx b{color:#ffd23f} .sgg .gx small{color:#ffd23f}
 .sgx{margin:10px 0 4px;border:1.5px dashed #ffd23f;background:rgba(255,210,63,.08);border-radius:14px;padding:9px 11px}.sgx .h{display:flex;justify-content:space-between;align-items:center;color:#ffd23f;font:800 15px "Rajdhani",sans-serif;letter-spacing:.03em}.sgx .h small{color:var(--muted);font:600 12px "Rajdhani",sans-serif}.sgx .r{display:flex;align-items:center;gap:10px;margin:6px 0 4px;font-size:17px}.sgx .r .e{font-size:28px}.sgx .r .xs{margin-left:auto;color:#ffd23f;letter-spacing:2px}.sgx .r .xs i{color:#5a6378;font-style:normal}.sgx p{margin:2px 0 0;color:var(--muted);font-size:12.5px;line-height:1.35}
 .rec-solo .prcp{display:block;width:100%;margin-top:9px;padding:8px;border-radius:99px;border:1px solid var(--grn);font:700 15px "Rajdhani",sans-serif;cursor:pointer;border-color:var(--grn);background:rgba(45,255,138,.12);color:#c9ffe0}
@@ -1142,6 +1160,7 @@ html.singuia #pred>h2,html.singuia #pred .from{display:none}
   </div>
 
   <div class="card" style="margin-top:16px" id="gfamCard" data-view="gfam"><div id="gfamBox"></div></div>
+  <div class="card" style="margin-top:16px" id="sbCard" data-view="senalb"><div id="sbBox"></div></div>
   <div class="card" style="margin-top:16px" id="cycCard" data-view="guia"><div id="cycBox"></div></div>
 <div class="card" style="margin-top:16px" id="revCard" data-view="guia"><div id="revBox"></div></div>
 
@@ -1168,6 +1187,7 @@ html.singuia #pred>h2,html.singuia #pred .from{display:none}
   <button data-v="jaulas"><span>🔒</span>Jaulas</button>
   <button data-v="cuentas"><span>📋</span>Hoy</button>
   <button data-v="gfam"><span>🧩</span>Guía+Fam</button>
+  <button data-v="senalb"><span>🧪</span>Señal B</button>
   <button data-v="guia"><span>📖</span>Guía</button>
 </nav>
 <script>/* 📡 interruptor de la Señal del 16 (true = la del 16; false = la de antes). Va aquí arriba para que exista antes de que la página empiece a dibujarse */
@@ -1309,7 +1329,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612161440";
+const BUILD="202612170040";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -1754,6 +1774,7 @@ function render(){
   try{renderHoy();}catch(e){}
   if(typeof renderMbar==="function") renderMbar();
   try{ gfamPintar(); }catch(e){}
+  try{ sbPintar(); }catch(e){}
   try{autoMsg();}catch(e){}
   if(typeof renderSal==="function"&&document.getElementById("sBody")) try{renderSal();}catch(e){}
 }
@@ -2082,7 +2103,8 @@ let VIEW="panel"; try{VIEW=localStorage.getItem("bot-view")||"panel";}catch(e){}
 function setView(v){VIEW=v; try{localStorage.setItem("bot-view",v)}catch(e){}
   document.querySelectorAll("[data-view]").forEach(el=>el.classList.toggle("vis",el.dataset.view===v));
   document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-  if(MQ.matches) window.scrollTo(0,0);}
+  if(MQ.matches) window.scrollTo(0,0);
+  try{ if(v==="senalb") sbPintar(); }catch(e){} }
 function placeFij(){ const f=$("fijWrap"), slot=$("fijSlotPc"), card=$("fijCard"); if(!f||!slot||!card) return;
   if(MQ.matches){ if(f.parentNode!==card) card.appendChild(f); } else { if(f.parentNode!==slot) slot.appendChild(f); } }
 function applyMQ(){document.body.classList.toggle("inapp",MQ.matches); placeFij(); setView(VIEW);}
@@ -3182,6 +3204,56 @@ function gfamPintar(){ const bx=$("gfamBox"); if(!bx) return; const l=L(), st=S(
   if(!l.roulette){ bx.innerHTML=tit+`<p class="note">Solo para Lotto Activo, La Granjita e Inter.</p>`; return; }
   if(last==null){ bx.innerHTML=tit+`<div class="empty">Toca el animal que acaba de salir en ${esc(l.name)}.</div>`; return; }
   const P=predict(GD(),last,h[h.length-2]); bx.innerHTML=tit+guiaFamHtml(l,st,last,P); }
+/* 🧪 17-dic-2026: SEÑAL B (pestaña nueva, en prueba). Es la Señal de siempre, pero en lugar de las "parejas" (salió tras el último) usa los animales que se ATRAEN con el último,
+   contados con las OTRAS 3 loterías de 38 animales (8 años, tablas del servidor). Probado con 24.000 sorteos que no había visto: Señal 26,9 % · Señal B 27,0 % (empate; azar 21,1 %).
+   No cambia la Señal. Dice ✅ ACIERTO cuando el animal que sale estaba en la lista. Solo Activo, Granjita, Inter y Ruleta. Para quitarla: SENAL_B=false */
+var SENAL_B=true, SB_N=8, SBH={};
+function sbOn(l){ return SENAL_B&&!!l&&PAR_ON(l); }
+function sbAtraccion(l){ try{
+  const FR={},BC={},C={}; let NN=0, okc=0;
+  LOTS.filter(o=>o.id!==l.id&&PAR_ON(o)).forEach(o=>{ const tb=parTabla(o); if(!tb||!tb.N||!tb.T) return; okc++;
+    Object.keys(tb.N).forEach(a=>{ FR[a]=(FR[a]||0)+tb.N[a]; NN+=tb.N[a]; });
+    Object.keys(tb.T).forEach(a=>{ const r=tb.T[a]; Object.keys(r).forEach(b=>{ (C[a]=C[a]||{})[b]=(C[a][b]||0)+r[b]; BC[b]=(BC[b]||0)+r[b]; }); }); });
+  return okc>=2&&NN>5000?{FR,BC,C,NN}:null; }catch(e){ return null; } }
+function sbLift(at,a,b){ const e=(at.FR[a]||0)*(at.BC[b]||0)/at.NN, c=(at.C[a]||{})[b]||0; return (c+5)/(e+5); }
+function sbCalc(l,st,last,P){ const at=sbAtraccion(l); if(!at||last==null||!l.A[last]) return null;
+  const fN={}, fT={}; fN[last]=l.order.length*10; fT[last]={}; l.order.forEach(n=>{ fT[last][n]=10*sbLift(at,last,n); });
+  const orig=parTabla; let R; parTabla=function(){ return {N:fN,T:fT}; };
+  try{ R=senalCalc0(l,st,last,P); } finally{ parTabla=orig; }
+  R=R.slice(0,SB_N).map(x=>Object.assign({},x,{f:x.f.map(([t,p])=>{
+    if(/^✓ Salió/.test(t)) return ["🧲 Se atrae con el "+last+" (x"+sbLift(at,last,x.n).toFixed(1)+" de lo normal)",p];
+    if(/^↘ Casi no sale tras/.test(t)) return ["↘ Casi no se atrae con el "+last,p]; return [t,p]; })}));
+  return R; }
+function sbHoy(l,st){ const vac={rows:[],okB:0,okA:0,n:0}; try{
+  const td=today(), H=st.hist, ini=(st.hoy&&st.hoy.fecha===td)?st.hoy.ini:H.length, n=H.length-ini;
+  const it=(st.dia&&st.dia.fecha===td?st.dia.items:[]).filter(x=>l.A[x.num]); if(n<1||it.length!==n) return vac;
+  const key=l.id+"|"+td+"|"+n+"|"+H[H.length-1]; if(SBH[key]) return SBH[key];
+  const rows=[]; let okB=0, okA=0;
+  for(let k=0;k<n;k++){ const s2=stHasta(l,st,k), h2=s2.hist, last2=h2[h2.length-1]; if(last2==null||!l.A[last2]) continue;
+    const P2=predict(GD(),last2,h2[h2.length-2]), sal=H[ini+k];
+    const B=(sbCalc(l,s2,last2,P2)||[]).map(x=>x.n); let A=[]; try{ A=senalCalc0(l,s2,last2,P2).slice(0,SB_N).map(x=>x.n); }catch(e){}
+    const pb=B.indexOf(sal), pa=A.indexOf(sal); if(pb>=0) okB++; if(pa>=0) okA++; rows.push({hora:it[k].hora,sal,pb,pa}); }
+  SBH={}; return SBH[key]={rows,okB,okA,n:rows.length}; }catch(e){ return vac; } }
+function sbHoyHtml(l,o){ if(!o||!o.n) return `<div class="sbv no">Todavía no hay sorteos de hoy para comparar.<small>Cuando salga un animal, aquí dirá si estaba en la Señal B.</small></div>`;
+  const u=o.rows[o.rows.length-1], a=l.A[u.sal]||["",""], nm=`${a[1]||""} <b>${u.sal}</b> ${esc(a[0])}`;
+  const res=u.pb>=0?`<div class="sbv ok">✅ <b>ACIERTO</b> · a las ${fmtH12(u.hora)} salió ${nm} y estaba en la Señal B (puesto ${u.pb+1})<small>Hoy la Señal B acertó ${o.okB} de ${o.n} · la Señal de siempre ${o.okA} de ${o.n}</small></div>`
+    :`<div class="sbv no">A las ${fmtH12(u.hora)} salió ${nm}: no estaba en la Señal B<small>Hoy la Señal B acertó ${o.okB} de ${o.n} · la Señal de siempre ${o.okA} de ${o.n}</small></div>`;
+  const tb=`<table class="sbt"><tr><th>Hora</th><th>Salió</th><th>Señal B</th><th>Señal</th></tr>${o.rows.slice().reverse().map(r=>{ const q=l.A[r.sal]||["",""];
+    return `<tr><td>${fmtH12(r.hora)}</td><td>${q[1]||""} <b>${r.sal}</b> ${esc(q[0])}</td><td class="${r.pb>=0?"ok":"no"}">${r.pb>=0?"✅ ACIERTO":"—"}</td><td class="${r.pa>=0?"ok":"no"}">${r.pa>=0?"✅":"—"}</td></tr>`; }).join("")}</table>`;
+  return res+tb; }
+function sbPintar(){ const bx=$("sbBox"); if(!bx) return; const l=L(), st=S(), h=st.hist, last=h[h.length-1];
+  const tit=`<h2 style="font-size:15px;margin:0 0 4px">🧪 Señal B · se atraen</h2><div class="t" style="opacity:.8;margin:2px 0 8px;font-size:12px;line-height:1.35">${esc(l.name)} · igual que la Señal, pero en lugar de las parejas usa los animales que se <b>atraen</b> con el último (calculado con las otras loterías). En prueba: va aparte y no cambia la Señal.</div>`;
+  if(!sbOn(l)){ bx.innerHTML=tit+`<p class="note">Solo para Lotto Activo, La Granjita, Inter y Ruleta Activa.</p>`; return; }
+  if(esperaHist(l)==="wait"){ bx.innerHTML=tit+cargandoBox(); return; }
+  if(last==null){ bx.innerHTML=tit+`<div class="empty">Toca el animal que acaba de salir en ${esc(l.name)}.</div>`; return; }
+  const P=predict(GD(),last,h[h.length-2]), R=sbCalc(l,st,last,P);
+  if(!R||!R.length){ bx.innerHTML=tit+`<p class="note">Todavía se están bajando las parejas de las otras loterías. Se actualiza solo en unos segundos.</p>`; window.__sbTry=(window.__sbTry||0)+1; if(window.__sbTry<=8) setTimeout(()=>{ try{ sbPintar(); }catch(e){} },3000); return; }
+  window.__sbTry=0;
+  let SA=new Set(); try{ SA=new Set(senalCalc(l,st,last,P).map(x=>x.n)); }catch(e){}
+  bx.innerHTML=tit+`<div id="sbHoy"></div><div class="sbb"><div class="h"><span>🧪 SEÑAL B</span><small>tras ${l.A[last][1]} ${last}${typeof horaSalio==="function"?horaSalio(st):""}</small></div>
+    <div class="t" style="font:600 13px Rajdhani,sans-serif;color:#c9d6ee;margin:3px 0 4px">Los ${R.length} con más puntos. Coinciden con la Señal: <b>${R.filter(x=>SA.has(x.n)).length} de ${R.length}</b>${R.every(x=>SA.has(x.n))?"":' (en <span style="color:#ffd23f">dorado</span>)'}.</div>
+    ${R.map((x,i)=>{ const co=SA.has(x.n)&&!R.every(y=>SA.has(y.n)); return `<div class="sbr${co?" co":""}"><span class="ri">${i+1}</span><span class="e">${l.A[x.n][1]}</span><div><div class="nm"><b>${x.n}</b>${esc(l.A[x.n][0])}${co?'<span class="tg">también en la Señal</span>':""}</div><small>${x.f.map(([t,p])=>t+" "+(p>0?"+":"")+p).join(" · ")}</small></div><span class="pt">${x.sc%1?x.sc.toFixed(1):x.sc}</span></div>`; }).join("")}</div>`;
+  setTimeout(()=>{ try{ const el=$("sbHoy"); if(el) el.innerHTML=sbHoyHtml(l,sbHoy(l,st)); }catch(e){} },40); }
 /* 10-dic-2026: cuadro aparte "Guía + familia": toda la guía del que salió + los de su familia (plumas, agua, verdes, felinos...) que la guía no trae, hasta completar 8. La Señal no cambia. */
 function guiaFam(l,st,last,P){ try{ if(!l.roulette||!P||!P.now||last==null||!l.A[last]) return null;
   const G=[...P.now.entries()].filter(([n])=>n!==last&&l.A[n]).sort((a,b)=>b[1]-a[1]||l.order.indexOf(a[0])-l.order.indexOf(b[0])).map(x=>x[0]);
