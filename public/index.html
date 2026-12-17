@@ -1329,7 +1329,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612170040";
+const BUILD="202612170100";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -3207,7 +3207,7 @@ function gfamPintar(){ const bx=$("gfamBox"); if(!bx) return; const l=L(), st=S(
 /* 🧪 17-dic-2026: SEÑAL B (pestaña nueva, en prueba). Es la Señal de siempre, pero en lugar de las "parejas" (salió tras el último) usa los animales que se ATRAEN con el último,
    contados con las OTRAS 3 loterías de 38 animales (8 años, tablas del servidor). Probado con 24.000 sorteos que no había visto: Señal 26,9 % · Señal B 27,0 % (empate; azar 21,1 %).
    No cambia la Señal. Dice ✅ ACIERTO cuando el animal que sale estaba en la lista. Solo Activo, Granjita, Inter y Ruleta. Para quitarla: SENAL_B=false */
-var SENAL_B=true, SB_N=8, SBH={};
+var SENAL_B=true, SB_N=8, SB_K=3, SBH={}; /* SB_K: los puntos de "se atrae" valen x3 (probado 24.000 sorteos: x1 27,0 % · x3 27,3 % · x5 27,1 %; la Señal de siempre no cambia). Para volver al valor normal: SB_K=1 */
 function sbOn(l){ return SENAL_B&&!!l&&PAR_ON(l); }
 function sbAtraccion(l){ try{
   const FR={},BC={},C={}; let NN=0, okc=0;
@@ -3218,11 +3218,13 @@ function sbAtraccion(l){ try{
 function sbLift(at,a,b){ const e=(at.FR[a]||0)*(at.BC[b]||0)/at.NN, c=(at.C[a]||{})[b]||0; return (c+5)/(e+5); }
 function sbCalc(l,st,last,P){ const at=sbAtraccion(l); if(!at||last==null||!l.A[last]) return null;
   const fN={}, fT={}; fN[last]=l.order.length*10; fT[last]={}; l.order.forEach(n=>{ fT[last][n]=10*sbLift(at,last,n); });
-  const orig=parTabla; let R; parTabla=function(){ return {N:fN,T:fT}; };
-  try{ R=senalCalc0(l,st,last,P); } finally{ parTabla=orig; }
-  R=R.slice(0,SB_N).map(x=>Object.assign({},x,{f:x.f.map(([t,p])=>{
-    if(/^✓ Salió/.test(t)) return ["🧲 Se atrae con el "+last+" (x"+sbLift(at,last,x.n).toFixed(1)+" de lo normal)",p];
-    if(/^↘ Casi no sale tras/.test(t)) return ["↘ Casi no se atrae con el "+last,p]; return [t,p]; })}));
+  const orig=parTabla, oAll=window.__ALL; let R; parTabla=function(){ return {N:fN,T:fT}; }; window.__ALL=true;
+  try{ R=senalCalc0(l,st,last,P); } finally{ parTabla=orig; window.__ALL=oAll; }
+  R=R.map(x=>{ let sc=x.sc; const f=x.f.map(([t,p])=>{
+    if(/^✓ Salió/.test(t)){ const q=p*SB_K; sc+=q-p; return ["🧲 Se atrae con el "+last+" (x"+sbLift(at,last,x.n).toFixed(1)+" de lo normal)",q]; }
+    if(/^↘ Casi no sale tras/.test(t)) return ["↘ Casi no se atrae con el "+last,p]; return [t,p]; });
+    return Object.assign({},x,{sc,f,lv:sc>=9?5:sc>=7?4:sc>=5?3:sc>=3?2:1}); })
+    .sort((a,b)=>b.sc-a.sc||l.order.indexOf(a.n)-l.order.indexOf(b.n)).slice(0,SB_N);
   return R; }
 function sbHoy(l,st){ const vac={rows:[],okB:0,okA:0,n:0}; try{
   const td=today(), H=st.hist, ini=(st.hoy&&st.hoy.fecha===td)?st.hoy.ini:H.length, n=H.length-ini;
@@ -3242,7 +3244,7 @@ function sbHoyHtml(l,o){ if(!o||!o.n) return `<div class="sbv no">Todavía no ha
     return `<tr><td>${fmtH12(r.hora)}</td><td>${q[1]||""} <b>${r.sal}</b> ${esc(q[0])}</td><td class="${r.pb>=0?"ok":"no"}">${r.pb>=0?"✅ ACIERTO":"—"}</td><td class="${r.pa>=0?"ok":"no"}">${r.pa>=0?"✅":"—"}</td></tr>`; }).join("")}</table>`;
   return res+tb; }
 function sbPintar(){ const bx=$("sbBox"); if(!bx) return; const l=L(), st=S(), h=st.hist, last=h[h.length-1];
-  const tit=`<h2 style="font-size:15px;margin:0 0 4px">🧪 Señal B · se atraen</h2><div class="t" style="opacity:.8;margin:2px 0 8px;font-size:12px;line-height:1.35">${esc(l.name)} · igual que la Señal, pero en lugar de las parejas usa los animales que se <b>atraen</b> con el último (calculado con las otras loterías). En prueba: va aparte y no cambia la Señal.</div>`;
+  const tit=`<h2 style="font-size:15px;margin:0 0 4px">🧪 Señal B · se atraen</h2><div class="t" style="opacity:.8;margin:2px 0 8px;font-size:12px;line-height:1.35">${esc(l.name)} · igual que la Señal, pero en lugar de las parejas usa los animales que se <b>atraen</b> con el último (calculado con las otras loterías), y esos puntos valen <b>×3</b> para que entren más. En prueba: va aparte y no cambia la Señal.</div>`;
   if(!sbOn(l)){ bx.innerHTML=tit+`<p class="note">Solo para Lotto Activo, La Granjita, Inter y Ruleta Activa.</p>`; return; }
   if(esperaHist(l)==="wait"){ bx.innerHTML=tit+cargandoBox(); return; }
   if(last==null){ bx.innerHTML=tit+`<div class="empty">Toca el animal que acaba de salir en ${esc(l.name)}.</div>`; return; }
