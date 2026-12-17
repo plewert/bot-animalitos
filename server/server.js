@@ -1885,7 +1885,7 @@ function futPred(m) {
   const low = Object.keys(pr).reduce((x, y) => (pr[y] < pr[x] ? y : x));
   let k, kp;
   if (pr[top] >= 0.6) { k = top; kp = pr[top]; } else { k = low === "2" ? "1X" : low === "1" ? "X2" : "12"; kp = 1 - pr[low]; }
-  const g = ov >= 0.55 ? "+" : ov <= 0.45 ? "-" : "=";
+  const g = m.c === "CIT" ? "=" : ov >= 0.55 ? "+" : ov <= 0.45 ? "-" : "=";   // 17-dic-2026: Coppa Italia sin altas/bajas (prueba: 50 %, como una moneda)
   const r = n => Math.round(n * 100);
   let x = null; try { x = fxExtra(m); } catch (e) {}
   const u = cp && (String(m.h).startsWith("cup:") || String(m.a).startsWith("cup:")) ? 1 : 0;   // hay un equipo de división baja sin datos
@@ -1907,7 +1907,7 @@ const COPAS = {
   CDR: { s: "esp.copa_del_rey", liga: "PD" }, CIT: { s: "ita.coppa_italia", liga: "SA" },
   FAC: { s: "eng.fa", liga: "PL" }, EFL: { s: "eng.league_cup", liga: "PL" },
   DFB: { s: "ger.dfb_pokal", liga: "BL1" }, CDF: { s: "fra.coupe_de_france", liga: "FL1" } };
-const CP_PANEL = false;   // ⚠️ se prende después de la prueba (/api/copas)
+const CP_PANEL = true;   // 17-dic-2026: prendido (prueba /api/copas: 1.391 partidos, ganador 76,6 % contra 73,9 % de las ligas). Para apagar: false
 const COPA = { e400: {}, win: {}, at: {}, err: {}, map: {}, sinDatos: {}, hist: null, histOcupado: false, histProg: "", prueba: null };
 const CP_QUITA = new Set(["fc", "cf", "ac", "sc", "ss", "as", "afc", "rc", "rcd", "cd", "ud", "sd", "ca", "club", "de", "del", "la", "el", "le", "the", "1", "vfb", "vfl", "tsg", "sv", "fk", "sk", "ogc", "stade", "olympique", "ec", "calcio", "ssc", "bc", "acf", "cfc", "1907", "1909", "1910", "1846", "1901", "1913", "04", "05", "29", "y", "and", "balompie", "football", "futbol", "hotspur"]);
 const CP_ALIAS = { cologne: "koln", munich: "munchen", rennes: "rennais", brest: "brestois", milano: "milan", internazionale: "inter", wolves: "wolverhampton", spurs: "tottenham", man: "manchester", utd: "united", atleti: "atletico", nottm: "nottingham", gladbach: "monchengladbach", mgladbach: "monchengladbach", leverkusen: "leverkusen", hellas: "verona", bilbao: "athletic", betis: "betis", olympiacos: "olympiakos" };
