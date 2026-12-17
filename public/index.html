@@ -1329,7 +1329,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612170300";
+const BUILD="202612170400";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -4198,7 +4198,7 @@ window.anaCss();
   const GL={"+":"Más de 2,5 goles","-":"Menos de 2,5 goles","=":"Goles parejos"};
 
   /* 🎨 Diseño nuevo del panel de fútbol (escudos con iniciales, barras, jugada estrella) */
-  const CCOL={CL:"#3b82f6",PL:"#8b5cf6",PD:"#ef4444",SA:"#2563eb",BL1:"#dc2626",FL1:"#0ea5e9",DED:"#f97316",PPL:"#16a34a",BSA:"#eab308",GSL:"#0d5eaf",TSL:"#e30a17",ELC:"#1e40af",SPL:"#15803d",JPN:"#be123c",AUS:"#0f766e",CHN:"#dc2626",KOR:"#1d4ed8",CDR:"#b91c1c",CIT:"#1d4ed8",FAC:"#7c3aed",EFL:"#0f766e",DFB:"#b45309",CDF:"#1e40af"};
+  const CCOL={CL:"#3b82f6",PL:"#8b5cf6",PD:"#ef4444",SA:"#2563eb",BL1:"#dc2626",FL1:"#0ea5e9",DED:"#f97316",PPL:"#16a34a",BSA:"#eab308",GSL:"#0d5eaf",TSL:"#e30a17",ELC:"#1e40af",SPL:"#15803d",JPN:"#be123c",AUS:"#0f766e",CHN:"#dc2626",KOR:"#1d4ed8",COL:"#ca8a04",ARG:"#0284c7",MEX:"#059669",CDR:"#b91c1c",CIT:"#1d4ed8",FAC:"#7c3aed",EFL:"#0f766e",DFB:"#b45309",CDF:"#1e40af"};
   const QUITA=/^(fc|cf|ac|sc|ss|as|afc|rc|rcd|cd|ud|sd|ca|club|sporting|real|de|del|la|el|1\.|vfb|vfl|tsg|sv|fk|sk|ogc|stade|olympique|ec|se|cr|sl|sc|us|ssc|bv|psv)$/i;
   function sigla(n){ const w=String(n||"").replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(Boolean); const k=w.filter(x=>!QUITA.test(x)); const t=(k[0]||w[0]||"?");
     return (t.length>=3?t.slice(0,3):(w[0]||t).length>=3?w[0].slice(0,3):(t+(k[1]||w[1]||"")).slice(0,3)).toUpperCase(); }
@@ -5077,7 +5077,7 @@ body.inapp .chtop{display:none}
   const fD=new Intl.DateTimeFormat("es-VE",{timeZone:FZ,weekday:"long",day:"numeric",month:"short"});
   const hora=t=>fH.format(new Date(t)).replace(/\s*a\.?\s*m\.?/i," am").replace(/\s*p\.?\s*m\.?/i," pm");
   const DEPS={futbol:["⚽","Fútbol"],beisbol:["⚾","Béisbol"],hockey:["🏒","Hockey"],nba:["🏀","NBA"],nfl:["🏈","NFL"]};
-  const LCOL={lvbp:"#ffd23f",mlb:"#3b82f6",nhl:"#38bdf8",nba:"#f97316",nfl:"#22c55e",CL:"#1e3a8a",PL:"#a855f7",PD:"#ef4444",SA:"#22c55e",BL1:"#e11d48",FL1:"#38bdf8",DED:"#f97316",PPL:"#16a34a",BSA:"#facc15",GSL:"#0d5eaf",TSL:"#e30a17",ELC:"#1e40af",SPL:"#15803d",JPN:"#be123c",AUS:"#0f766e",CHN:"#dc2626",KOR:"#1d4ed8"};
+  const LCOL={lvbp:"#ffd23f",mlb:"#3b82f6",nhl:"#38bdf8",nba:"#f97316",nfl:"#22c55e",CL:"#1e3a8a",PL:"#a855f7",PD:"#ef4444",SA:"#22c55e",BL1:"#e11d48",FL1:"#38bdf8",DED:"#f97316",PPL:"#16a34a",BSA:"#facc15",GSL:"#0d5eaf",TSL:"#e30a17",ELC:"#1e40af",SPL:"#15803d",JPN:"#be123c",AUS:"#0f766e",CHN:"#dc2626",KOR:"#1d4ed8",COL:"#ca8a04",ARG:"#0284c7",MEX:"#059669"};
   const LNOM={lvbp:"LVBP",mlb:"MLB",nhl:"NHL",nba:"NBA",nfl:"NFL"};
   function juntar(){ const out=[];
     const f=DATA.futbol; if(f&&f.partidos) f.partidos.forEach(p=>{ if(p.st==="FINISHED"||p.res||!p.pr||p.st==="IN_PLAY"||p.st==="PAUSED") return; const pr=p.pr, k=pr.k;
