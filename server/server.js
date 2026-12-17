@@ -2667,8 +2667,9 @@ const server = http.createServer(async (req, res) => {
         const hoyC = new Date().toLocaleDateString("en-CA", { timeZone: ZONA }), dif = Math.abs(Date.parse(d + "T12:00:00Z") - Date.parse(hoyC + "T12:00:00Z")) / 86400000;
         if (!(dif <= 1)) return enviar(res, 400, { ok: false, motivo: "fecha" });
         const key = "adia:" + lot + ":" + d;
-        if (post) { const n = String(b.n == null ? "" : b.n); if (!/^\d{1,3}$/.test(n)) return enviar(res, 400, { ok: false, motivo: "animal" }); await redis(["SET", key, n, "NX", "EX", "172800"]); }
-        const v = await redis(["GET", key]); return enviar(res, 200, { ok: true, n: v || null });
+        if (post) { const n = String(b.n == null ? "" : b.n); if (!/^\d{1,3}$/.test(n)) return enviar(res, 400, { ok: false, motivo: "animal" }); await redis(["SET", key, n, "NX", "EX", "172800"]);
+          const x = String(b.x == null ? "" : b.x); if (/^\d{1,3}-\d{1,3}$/.test(x)) await redis(["SET", "adia3:" + lot + ":" + d, x, "NX", "EX", "172800"]); } // 17-dic: los 2 animales extra del día (3 animales del día)
+        const v = await redis(["GET", key]), vx = await redis(["GET", "adia3:" + lot + ":" + d]); return enviar(res, 200, { ok: true, n: v || null, x: vx || null });
       } catch (e) { return enviar(res, 503, { ok: false, motivo: String(e.message) === "no_config" ? "no_config" : "error" }); }
     }
     if (u.pathname === "/api/modelob/estado") { const b = await mlbCargar().catch(() => null), A = await mlCargar().catch(() => null); return enviar(res, 200, { ok: true, corriendo: MLB.corriendo, paso: MLB.paso, error: MLB.error || "", intentos: MLB.intentos || 0, ultimo: MLB.ultimo || null, modeloA: A ? Object.keys(A.modelos || {}) : null, fechaA: A ? A.fecha : null, modeloB: b ? Object.keys(b.modelos || {}) : null, fechaB: b ? b.fecha : null }); }
