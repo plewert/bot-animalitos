@@ -1330,7 +1330,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612170600";
+const BUILD="202612180130";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -2944,7 +2944,7 @@ function rlInner(l,st,sel){ const td=today(), hoy=(st&&st.dia&&st.dia.fecha===td
   <div class="t">Sector <b>${sel}</b>: ${sal.length?"salieron "+sal.map(nm).join(", ")+".":"no ha salido ninguno hoy."} ${fal.length?"Faltan: "+fal.map(n=>`<span class="pq">${l.A[n]?l.A[n][1]:""} ${n} ${l.A[n]?esc(l.A[n][0]):""}</span>`).join(" "):""}</div>`; }
 function rlHtml(l,st){ try{ if(!l||!l.roulette) return ""; return `<div class="sgp" id="rlBox">${rlInner(l,st,RL_PICK)}</div>`; }catch(e){ return ""; } }
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-rl]"); if(!b) return; const box=document.getElementById("rlBox"); if(!box) return; RL_PICK=b.dataset.rl; try{ box.innerHTML=rlInner(L(),S(),RL_PICK); }catch(err){} });
-function otroPen(l,st){ return null; /* 6-dic: hermanas quitado a pedido */ try{ const o=HERMANA[l.id]; if(!o) return null; const td=today(), so=ST.lots[o], it=so&&so.dia&&so.dia.fecha===td?(so.dia.items||[]):[]; if(!it.length) return null;
+function otroPen(l,st){ /* 18-dic: vuelve SOLO entre Activo e Inter y SOLO el último animal de la otra (probado 1.500 sorteos: Inter +14, Activo +7 sorteos acertados, z>2.5) */ try{ if(l.id!=="activo"&&l.id!=="inter") return null; const o=HERMANA[l.id]; if(!o) return null; const td=today(), so=ST.lots[o], it=so&&so.dia&&so.dia.fecha===td?(so.dia.items||[]):[]; if(!it.length) return null;
   const m=h=>{ const [a,b]=String(h).split(":").map(Number); return a*60+(b||0); }, mi=st&&st.dia&&st.dia.fecha===td?(st.dia.items||[]):[];
   const lim=mi.length?m(mi[mi.length-1].hora)+60:m(it[it.length-1].hora)+1, ok=it.filter(x=>m(x.hora)<lim);
   if(!ok.length) return null; return HERM_DIA[l.id]?[...new Set(ok.map(x=>x.num))].join(","):ok[ok.length-1].num; }catch(e){ return null; } }
@@ -2952,7 +2952,7 @@ function otroPen(l,st){ return null; /* 6-dic: hermanas quitado a pedido */ try{
 /* 1-dic-2026: Señal equilibrada por cantidad de animales (probado 3 años): 38 animales→8, Chaima 57→10, Guácharo 77→16, Selva 101→16 */
 /* 2-dic-2026: la Guía ya no suma puntos en la Señal de Activo, Granjita e Inter (probado 3 años: Granjita +42, Activo +13, Inter +5).
    La Guía se ve aparte en el cuadro "📖 De la Guía". Para volver a como estaba: poner 2 en esas tres. */
-/* 3-dic-2026: como de 10 a 12: la Guía no suma en Activo, Granjita, Inter y Ruleta (se ve en su cuadro); en las demás +2 */ var PEN_OTRA=3; /* 14-dic (b550): lo que ya salió hoy en la otra lotería resta 3 (antes 12). Para volver: PEN_OTRA=12 */ function GUIA_PT(l){ return SG_PAR(l)?0:5; } /* 14-dic (b550): la guía vuelve a sumar +5 por fila en todas las loterías. Para quitarla en Activo/Granjita/Inter/Ruleta: devolver 0 ahí */   /* dentro de la función: se puede usar desde el arranque */
+/* 3-dic-2026: como de 10 a 12: la Guía no suma en Activo, Granjita, Inter y Ruleta (se ve en su cuadro); en las demás +2 */ var PEN_OTRA=4; /* 14-dic (b550): lo que ya salió hoy en la otra lotería resta 3 (antes 12). Para volver: PEN_OTRA=12 */ function GUIA_PT(l){ return SG_PAR(l)?0:5; } /* 14-dic (b550): la guía vuelve a sumar +5 por fila en todas las loterías. Para quitarla en Activo/Granjita/Inter/Ruleta: devolver 0 ahí */   /* dentro de la función: se puede usar desde el arranque */
 /* 📡 11-dic-2026: Señal del 16 de noviembre (sus 6 datos, con la misma cantidad de animales de hoy). Para volver a la de antes: SENAL_V16=false */
 /* (SENAL_V16 se declara al principio de la página, antes de todo) */
 /* 13-dic-2026: 5 animales en Activo, Granjita, Inter y Ruleta; 8 en Guácharo, Chaima, Selva Plus y Monje */ /* 15-dic-2026: 8 animales también en Activo, Granjita, Inter y Ruleta (probado 2 años: 23,4% con 7 → 26,6% con 8; al azar 18,4% → 21,1%). Para volver a 7: quita "||SG8(l)" */ function SG8(l){ return !!l&&["activo","granjita","inter","ruleta"].includes(l.id); }
