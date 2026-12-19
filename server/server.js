@@ -402,41 +402,51 @@ async function agregarALista(texto) {
 // 🤝 Referidos (19-dic): 5 personas que activen su código con el código de invitación de un cliente = 7 días gratis (los aprueba el administrador)
 const REF_META = 1, REF_DIAS = 7, GRP_META = 10, GRP_DIAS = 7;   // 1 persona que active un código = 7 días · 10 teléfonos que entran al grupo por su enlace = 7 días
 const refCodigo = (hash) => "REF-" + crypto.createHash("sha1").update("ref|" + hash).digest("hex").slice(0, 6).toUpperCase();
+const refSha = (dev) => "dev:" + crypto.createHash("sha1").update("d|" + dev).digest("hex").slice(0, 16);   // quien aún no tiene código también puede invitar: se identifica por su teléfono
 async function refAsegurar(hash) { const c = refCodigo(hash); try { await redis(["SET", "ref:" + c, hash]); } catch (e) {} return c; }
 async function refRegistrar(nuevoHash, nuevoDev, refTxt) {
   const c = String(refTxt || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12); if (!/^REF-[A-F0-9]{6}$/.test(c)) return null;
   const rh = await redis(["GET", "ref:" + c]); if (!rh || rh === nuevoHash) return null;
-  if (await anulado(rh)) return null;
-  const rr = await redis(["GET", "cod:" + rh]); if (!rr) return null; let rec; try { rec = JSON.parse(rr); } catch (e) { return null; }
-  if (rec.dev && rec.dev === nuevoDev) return null;   // mismo teléfono: no cuenta
+  if (rh.startsWith("dev:")) { if (rh === refSha(nuevoDev)) return null; }
+  else {
+    if (await anulado(rh)) return null;
+    const rr = await redis(["GET", "cod:" + rh]); if (!rr) return null; let rec; try { rec = JSON.parse(rr); } catch (e) { return null; }
+    if (rec.dev && rec.dev === nuevoDev) return null;   // mismo teléfono: no cuenta
+  }
   await redis(["SADD", "refs:" + rh, nuevoHash]); return rh;
 }
 async function refGrupo(b) {   // alguien tocó "Entrar al grupo" desde el enlace de un cliente: se cuenta una vez por teléfono
   const c = String(b.ref || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12), dev = String(b.dev || "").slice(0, 64);
   if (!/^REF-[A-F0-9]{6}$/.test(c) || !dev) return { ok: false };
   const rh = await redis(["GET", "ref:" + c]); if (!rh) return { ok: false };
-  const rr = await redis(["GET", "cod:" + rh]); let rec = null; try { rec = JSON.parse(rr || "null"); } catch (e) {}
-  if (!rec || (rec.dev && rec.dev === dev)) return { ok: false };   // el mismo dueño no se cuenta a sí mismo
+  if (rh.startsWith("dev:")) { if (rh === refSha(dev)) return { ok: false }; }
+  else {
+    const rr = await redis(["GET", "cod:" + rh]); let rec = null; try { rec = JSON.parse(rr || "null"); } catch (e) {}
+    if (!rec || (rec.dev && rec.dev === dev)) return { ok: false };   // el mismo dueño no se cuenta a sí mismo
+  }
   const id = crypto.createHash("sha1").update("g|" + dev).digest("hex").slice(0, 16);
   await redis(["SADD", "grp:" + rh, id]); return { ok: true };
 }
 async function refEstado(b) {
-  const hash = String(b.hash || ""), dev = String(b.dev || "").slice(0, 64);
-  const rr = await redis(["GET", "cod:" + hash]); if (!rr) return { ok: false, motivo: "no_activado" };
-  let rec; try { rec = JSON.parse(rr); } catch (e) { return { ok: false, motivo: "error" }; }
-  if (rec.dev !== dev) return { ok: false, motivo: "en_uso" };
-  if (await anulado(hash)) return { ok: false, motivo: "anulado" };
+  const dev = String(b.dev || "").slice(0, 64); let hash = String(b.hash || "");
+  if (b.anon) { if (!dev) return { ok: false, motivo: "error" }; hash = refSha(dev); }
+  else {
+    const rr = await redis(["GET", "cod:" + hash]); if (!rr) return { ok: false, motivo: "no_activado" };
+    let rec; try { rec = JSON.parse(rr); } catch (e) { return { ok: false, motivo: "error" }; }
+    if (rec.dev !== dev) return { ok: false, motivo: "en_uso" };
+    if (await anulado(hash)) return { ok: false, motivo: "anulado" };
+  }
   const ref = await refAsegurar(hash);
   const n = +(await redis(["SCARD", "refs:" + hash])) || 0, pag = +(await redis(["GET", "refpag:" + hash])) || 0;
   const g = +(await redis(["SCARD", "grp:" + hash])) || 0, gpag = +(await redis(["GET", "grppag:" + hash])) || 0;
-  return { ok: true, ref, n, meta: REF_META, dias: REF_DIAS, ganados: Math.floor(n / REF_META), pagados: pag, g, gmeta: GRP_META, gdias: GRP_DIAS, gganados: Math.floor(g / GRP_META), gpagados: gpag };
+  return { ok: true, anon: !!b.anon, ref, n, meta: REF_META, dias: REF_DIAS, ganados: Math.floor(n / REF_META), pagados: pag, g, gmeta: GRP_META, gdias: GRP_DIAS, gganados: Math.floor(g / GRP_META), gpagados: gpag };
 }
 async function refAdminLista() {
   const k1 = (await redis(["KEYS", "refs:*"])) || [], k2 = (await redis(["KEYS", "grp:*"])) || [], hs = new Set([...k1.map((k) => k.slice(5)), ...k2.map((k) => k.slice(4))]), out = [];
   for (const h of hs) {
     const n = +(await redis(["SCARD", "refs:" + h])) || 0, pag = +(await redis(["GET", "refpag:" + h])) || 0, g = +(await redis(["SCARD", "grp:" + h])) || 0, gpag = +(await redis(["GET", "grppag:" + h])) || 0;
     let rec = null; try { rec = JSON.parse((await redis(["GET", "cod:" + h])) || "null"); } catch (e) {}
-    out.push({ hash: h, codigo: (rec && rec.codigo) || "?", n, pagados: pag, pendientes: Math.max(0, Math.floor(n / REF_META) - pag), g, gpagados: gpag, gpendientes: Math.max(0, Math.floor(g / GRP_META) - gpag) });
+    out.push({ hash: h, anon: h.startsWith("dev:"), codigo: h.startsWith("dev:") ? "(sin código) " + refCodigo(h) : (rec && rec.codigo) || "?", n, pagados: pag, pendientes: Math.max(0, Math.floor(n / REF_META) - pag), g, gpagados: gpag, gpendientes: Math.max(0, Math.floor(g / GRP_META) - gpag) });
   }
   out.sort((a, b) => (b.pendientes + b.gpendientes) - (a.pendientes + a.gpendientes) || (b.n + b.g) - (a.n + a.g));
   return { ok: true, lista: out, meta: REF_META, dias: REF_DIAS, gmeta: GRP_META, gdias: GRP_DIAS };
@@ -445,6 +455,10 @@ async function refAdminDar(b) {
   const h = String(b.hash || ""), grp = b.tipo === "grp", META = grp ? GRP_META : REF_META, DIASP = grp ? GRP_DIAS : REF_DIAS;
   const n = +(await redis(["SCARD", (grp ? "grp:" : "refs:") + h])) || 0, pag = +(await redis(["GET", (grp ? "grppag:" : "refpag:") + h])) || 0;
   if (Math.floor(n / META) - pag <= 0) return { ok: false, error: "Ese cliente no tiene premios pendientes" };
+  if (h.startsWith("dev:")) {   // no tiene código: se le crea uno nuevo de 7 días para que se lo entregues
+    const cs = await generarCodigos(1, DIASP); if (!cs.length) return { ok: false, error: "No se pudo crear el código" };
+    await redis(["INCR", (grp ? "grppag:" : "refpag:") + h]); return { ok: true, codigo: cs[0], dias: DIASP, nuevo: true };
+  }
   const key = "cod:" + h; let r; try { r = JSON.parse((await redis(["GET", key])) || "null"); } catch (e) { r = null; }
   if (!r || !r.ini) return { ok: false, error: "Ese código no está activado" };
   const ahora = Date.now(), DIA = 86400000, fin = finDe(r.ini, r.dias, r.extra), nf = Math.max(fin, ahora) + DIASP * DIA;
@@ -1276,7 +1290,7 @@ function confirmar(b,t){t=t||"Liberar";if(b.dataset.c)return true;b.dataset.c=1;
 document.getElementById("ebtn").onclick=async()=>{const b=document.getElementById("ebtn"),m=document.getElementById("emsg"),c=document.getElementById("ecod").value.trim();if(!c){m.textContent="Escribe el código";return;}if(!confirmar(b,"Eliminar"))return;try{await api("/admin/api/eliminar",{codigo:c});m.textContent="✅ "+c.toUpperCase()+" eliminado";document.getElementById("ecod").value="";cargar();}catch(e){m.textContent=e.message;}};
 document.getElementById("en").onclick=()=>{C=document.getElementById("cl").value;cargar();};
 document.getElementById("bus").oninput=pintar; if(C)cargar();
-async function rfCargar(){var L=document.getElementById("rflis");try{var j=await api("/admin/api/referidos");var p=j.lista.filter(function(x){return x.pendientes>0||x.gpendientes>0}).length;document.getElementById("rfn").textContent=p+" por aprobar";L.innerHTML="";if(!j.lista.length){L.innerHTML='<div class="s">Todavía nadie ha invitado a nadie.</div>';return;}j.lista.forEach(function(x){var d=document.createElement("div");d.className="it";d.innerHTML='<div><b>'+x.codigo+'</b><div class="s">Compraron código: '+x.n+' · premios dados: '+x.pagados+'<br>Tocaron entrar al grupo: '+x.g+' · premios dados: '+x.gpagados+'</div></div>';function btn(tipo,txt,cant,dias){var b=document.createElement("button");b.className="rs";b.textContent=txt;b.onclick=async function(){if(!confirm("¿Dar "+dias+" días gratis al código "+x.codigo+"?"))return;try{var r=await api("/admin/api/referidos-dar",{hash:x.hash,tipo:tipo});if(!r.ok){alert(r.error||"No se pudo");return;}rfCargar();}catch(e){alert(e.message);}};d.appendChild(b);}if(x.pendientes>0)btn("act","🎁 Dar "+j.dias+" días (compra) x"+x.pendientes,x.pendientes,j.dias);if(x.gpendientes>0)btn("grp","🎁 Dar "+j.gdias+" días (grupo) x"+x.gpendientes,x.gpendientes,j.gdias);L.appendChild(d);});}catch(e){L.textContent=e.message;}}
+async function rfCargar(){var L=document.getElementById("rflis");try{var j=await api("/admin/api/referidos");var p=j.lista.filter(function(x){return x.pendientes>0||x.gpendientes>0}).length;document.getElementById("rfn").textContent=p+" por aprobar";L.innerHTML="";if(!j.lista.length){L.innerHTML='<div class="s">Todavía nadie ha invitado a nadie.</div>';return;}j.lista.forEach(function(x){var d=document.createElement("div");d.className="it";d.innerHTML='<div><b>'+x.codigo+'</b><div class="s">Compraron código: '+x.n+' · premios dados: '+x.pagados+'<br>Tocaron entrar al grupo: '+x.g+' · premios dados: '+x.gpagados+'</div></div>';function btn(tipo,txt,cant,dias){var b=document.createElement("button");b.className="rs";b.textContent=txt;b.onclick=async function(){if(!confirm("¿Dar "+dias+" días gratis al código "+x.codigo+"?"))return;try{var r=await api("/admin/api/referidos-dar",{hash:x.hash,tipo:tipo});if(!r.ok){alert(r.error||"No se pudo");return;}if(r.nuevo){prompt("Código nuevo de "+r.dias+" días para entregar (cópialo):",r.codigo);}rfCargar();}catch(e){alert(e.message);}};d.appendChild(b);}if(x.pendientes>0)btn("act","🎁 Dar "+j.dias+" días (compra) x"+x.pendientes,x.pendientes,j.dias);if(x.gpendientes>0)btn("grp","🎁 Dar "+j.gdias+" días (grupo) x"+x.gpendientes,x.gpendientes,j.gdias);L.appendChild(d);});}catch(e){L.textContent=e.message;}}
 document.getElementById("rfbox").addEventListener("toggle",function(){if(this.open)rfCargar();});
 </script></body></html>`;
 
