@@ -1018,6 +1018,7 @@ html.singuia #pred>h2,html.singuia #pred .from{display:none}
     <div class="gdl"><div class="gdlh">📥 IMPORTANTE · PRIMERA VEZ</div>Al entrar, el bot <b style="color:#ffd23f">descarga los registros de los animalitos</b> de todas las loterías. <b style="color:#ffd23f">Puede tardar unos minutos según tu internet.</b> <b style="color:#2dff8a">Mantén el Wi-Fi o los datos encendidos</b> y la sesión abierta hasta que termine.</div>
     <form id="gform"><input id="gcode" autocomplete="off" placeholder="BOT-XXXX-XXXX"><input id="gref" autocomplete="off" placeholder="¿Te invitó alguien? Su código REF-XXXXXX (opcional)" style="margin-top:8px;font-size:13px"><div class="err" id="gerr"></div>
     <button class="btn main" type="submit">Entrar</button></form>
+    <button type="button" class="linkbtn" id="gateRef" style="margin-top:10px">🎁 Invita y gana días gratis</button>
     <div class="gprecios" id="gprecios"></div>
     <div class="gor">— ¿todavía no tienes código? —</div>
     <button class="btn gdemo" type="button" id="gdemo">▶ Probar gratis 30 minutos</button>
@@ -1333,7 +1334,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612191055";
+const BUILD="202612191215";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -2295,17 +2296,17 @@ async function servidorCodigo(code,activar){
 function refGuardado(){ let v=""; try{ const el=document.getElementById("gref"); v=(el&&el.value||"").trim()||localStorage.getItem("bot-ref")||""; }catch(e){} return String(v).toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,12); }
 (function(){ try{ const q=new URLSearchParams(location.search).get("ref"); if(q&&/^REF-[A-Fa-f0-9]{6}$/.test(q)){ localStorage.setItem("bot-ref",q.toUpperCase()); } const el=document.getElementById("gref"); const g=localStorage.getItem("bot-ref"); if(el&&g&&!el.value) el.value=g; if(el) el.addEventListener("input",()=>{ try{ localStorage.setItem("bot-ref",el.value.trim().toUpperCase()); }catch(e){} }); }catch(e){} })();
 const GRUPO_WA="https://chat.whatsapp.com/HqIlZdsWJoRCp71BmlKZkt";
-async function refAbrir(){
+async function refAbrir(anon){
   const d=document.createElement("div"); d.className="regdias"; d.onclick=e=>{ if(e.target===d) d.remove(); };
   const cerrar=()=>d.remove(); const caja=h=>{ d.innerHTML='<div class="rgx" style="max-width:350px;max-height:92vh;overflow:auto">'+h+'<button type="button" class="rfx" style="margin-top:6px">Cerrar</button></div>'; d.querySelector(".rfx").onclick=cerrar; };
   caja('<div style="font-size:40px">🤝</div><b>Invita y gana</b><span>Cargando…</span>'); document.body.appendChild(d);
-  let j=null; try{ if(CUR&&typeof API_URL!=="undefined"&&API_URL){ const r=await fetch(API_URL+"/api/referidos/estado",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hash:cyrb53(normCode(CUR)),dev:devId()})}); j=await r.json(); } }catch(e){}
-  if(!j||!j.ok){ caja('<div style="font-size:40px">🤝</div><b>Invita y gana</b><span>Para invitar necesitas tener tu código activado en este teléfono. Si tienes dudas, escribe a soporte.</span>'); return; }
+  let j=null; try{ if((anon||CUR)&&typeof API_URL!=="undefined"&&API_URL){ const r=await fetch(API_URL+"/api/referidos/estado",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(anon?{anon:true,dev:devId()}:{hash:cyrb53(normCode(CUR)),dev:devId()})}); j=await r.json(); } }catch(e){}
+  if(!j||!j.ok){ caja('<div style="font-size:40px">🤝</div><b>Invita y gana</b><span>'+(anon?'No pudimos conectar. Revisa tu internet e inténtalo otra vez.':'Para invitar necesitas tener tu código activado en este teléfono. Si tienes dudas, escribe a soporte.')+'</span>'); return; }
   const base="https://bot-animalitos.onrender.com/";
   const msgA="🤖 *Animalitos Bot*\nPronósticos de animalitos y deportes con IA.\n\nPide tu código al +58 412-6212622 y, al entrar, escribe mi código de invitación: *"+j.ref+"*\n"+base+"?ref="+j.ref;
   const msgB="🤖 *Animalitos Bot*\nÚnete al grupo de WhatsApp con pronósticos y resultados de animalitos y deportes:\n"+base+"?grupo="+j.ref;
   const pa=j.ganados-j.pagados, pb=j.gganados-j.gpagados, ga=j.g%j.gmeta;
-  const aviso=(pend,dias,txt)=>pend>0?'<div style="margin:8px 0;padding:8px;border-radius:10px;background:rgba(45,255,138,.12);border:1px solid rgba(45,255,138,.5);color:#2dff8a">🎉 ¡Lo lograste! Avisa a soporte para que te sumen tus '+dias+' días.<br><a href="https://wa.me/584126212622?text='+encodeURIComponent("Hola, completé el premio de "+dias+" días ("+txt+") con mi código de invitación "+j.ref+". Mi código: "+normCode(CUR))+'" target="_blank" rel="noopener" style="color:#ffd23f;font-weight:800">📲 Avisar a soporte</a></div>':'';
+  const aviso=(pend,dias,txt)=>pend>0?'<div style="margin:8px 0;padding:8px;border-radius:10px;background:rgba(45,255,138,.12);border:1px solid rgba(45,255,138,.5);color:#2dff8a">🎉 ¡Lo lograste! Avisa a soporte para que '+(anon?'te den un código de ':'te sumen tus ')+dias+' días.<br><a href="https://wa.me/584126212622?text='+encodeURIComponent("Hola, completé el premio de "+dias+" días ("+txt+") con mi código de invitación "+j.ref+(CUR&&!anon?". Mi código: "+normCode(CUR):". Todavía no tengo código de acceso."))+'" target="_blank" rel="noopener" style="color:#ffd23f;font-weight:800">📲 Avisar a soporte</a></div>':'';
   const barra=(x,m)=>'<div style="height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden"><i style="display:block;height:100%;width:'+Math.round(x/m*100)+'%;background:linear-gradient(90deg,#2ef2ff,#2dff8a)"></i></div>';
   caja('<div style="font-size:36px">🤝</div><b>Invita y gana días gratis</b>'+
     '<div style="margin:4px 0;font:800 21px Orbitron,sans-serif;letter-spacing:.08em;color:#2ef2ff">'+j.ref+'</div>'+
@@ -2333,7 +2334,7 @@ async function revisarEnServidor(code){
   else if(MSG_COD[r.motivo]&&CUR) lock(MSG_COD[r.motivo]);
 }
 setInterval(()=>{ if(CUR) revisarEnServidor(CUR); },10*60000);
-document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("#refBtn")) refAbrir(); });
+document.addEventListener("click",e=>{ if(!e.target.closest) return; if(e.target.closest("#refBtn")) refAbrir(); else if(e.target.closest("#gateRef")) refAbrir(true); });
 
 /* ---- prueba gratis (30 min, una por teléfono, solo Lotto Activo) ---- */
 const DEMO_MIN=30, DEMO_LOT="activo", DKEY="bot-demo-fin";
