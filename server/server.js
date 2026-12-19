@@ -399,6 +399,59 @@ async function agregarALista(texto) {
     await redis(["SET", "gen:" + h, JSON.stringify({ codigo: c, t: Date.now(), lista: true })]); ok++; }
   return { ok: true, agregados: ok, ya, malos };
 }
+// 🤝 Referidos (19-dic): 5 personas que activen su código con el código de invitación de un cliente = 7 días gratis (los aprueba el administrador)
+const REF_META = 1, REF_DIAS = 7, GRP_META = 10, GRP_DIAS = 7;   // 1 persona que active un código = 7 días · 10 teléfonos que entran al grupo por su enlace = 7 días
+const refCodigo = (hash) => "REF-" + crypto.createHash("sha1").update("ref|" + hash).digest("hex").slice(0, 6).toUpperCase();
+async function refAsegurar(hash) { const c = refCodigo(hash); try { await redis(["SET", "ref:" + c, hash]); } catch (e) {} return c; }
+async function refRegistrar(nuevoHash, nuevoDev, refTxt) {
+  const c = String(refTxt || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12); if (!/^REF-[A-F0-9]{6}$/.test(c)) return null;
+  const rh = await redis(["GET", "ref:" + c]); if (!rh || rh === nuevoHash) return null;
+  if (await anulado(rh)) return null;
+  const rr = await redis(["GET", "cod:" + rh]); if (!rr) return null; let rec; try { rec = JSON.parse(rr); } catch (e) { return null; }
+  if (rec.dev && rec.dev === nuevoDev) return null;   // mismo teléfono: no cuenta
+  await redis(["SADD", "refs:" + rh, nuevoHash]); return rh;
+}
+async function refGrupo(b) {   // alguien tocó "Entrar al grupo" desde el enlace de un cliente: se cuenta una vez por teléfono
+  const c = String(b.ref || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12), dev = String(b.dev || "").slice(0, 64);
+  if (!/^REF-[A-F0-9]{6}$/.test(c) || !dev) return { ok: false };
+  const rh = await redis(["GET", "ref:" + c]); if (!rh) return { ok: false };
+  const rr = await redis(["GET", "cod:" + rh]); let rec = null; try { rec = JSON.parse(rr || "null"); } catch (e) {}
+  if (!rec || (rec.dev && rec.dev === dev)) return { ok: false };   // el mismo dueño no se cuenta a sí mismo
+  const id = crypto.createHash("sha1").update("g|" + dev).digest("hex").slice(0, 16);
+  await redis(["SADD", "grp:" + rh, id]); return { ok: true };
+}
+async function refEstado(b) {
+  const hash = String(b.hash || ""), dev = String(b.dev || "").slice(0, 64);
+  const rr = await redis(["GET", "cod:" + hash]); if (!rr) return { ok: false, motivo: "no_activado" };
+  let rec; try { rec = JSON.parse(rr); } catch (e) { return { ok: false, motivo: "error" }; }
+  if (rec.dev !== dev) return { ok: false, motivo: "en_uso" };
+  if (await anulado(hash)) return { ok: false, motivo: "anulado" };
+  const ref = await refAsegurar(hash);
+  const n = +(await redis(["SCARD", "refs:" + hash])) || 0, pag = +(await redis(["GET", "refpag:" + hash])) || 0;
+  const g = +(await redis(["SCARD", "grp:" + hash])) || 0, gpag = +(await redis(["GET", "grppag:" + hash])) || 0;
+  return { ok: true, ref, n, meta: REF_META, dias: REF_DIAS, ganados: Math.floor(n / REF_META), pagados: pag, g, gmeta: GRP_META, gdias: GRP_DIAS, gganados: Math.floor(g / GRP_META), gpagados: gpag };
+}
+async function refAdminLista() {
+  const k1 = (await redis(["KEYS", "refs:*"])) || [], k2 = (await redis(["KEYS", "grp:*"])) || [], hs = new Set([...k1.map((k) => k.slice(5)), ...k2.map((k) => k.slice(4))]), out = [];
+  for (const h of hs) {
+    const n = +(await redis(["SCARD", "refs:" + h])) || 0, pag = +(await redis(["GET", "refpag:" + h])) || 0, g = +(await redis(["SCARD", "grp:" + h])) || 0, gpag = +(await redis(["GET", "grppag:" + h])) || 0;
+    let rec = null; try { rec = JSON.parse((await redis(["GET", "cod:" + h])) || "null"); } catch (e) {}
+    out.push({ hash: h, codigo: (rec && rec.codigo) || "?", n, pagados: pag, pendientes: Math.max(0, Math.floor(n / REF_META) - pag), g, gpagados: gpag, gpendientes: Math.max(0, Math.floor(g / GRP_META) - gpag) });
+  }
+  out.sort((a, b) => (b.pendientes + b.gpendientes) - (a.pendientes + a.gpendientes) || (b.n + b.g) - (a.n + a.g));
+  return { ok: true, lista: out, meta: REF_META, dias: REF_DIAS, gmeta: GRP_META, gdias: GRP_DIAS };
+}
+async function refAdminDar(b) {
+  const h = String(b.hash || ""), grp = b.tipo === "grp", META = grp ? GRP_META : REF_META, DIASP = grp ? GRP_DIAS : REF_DIAS;
+  const n = +(await redis(["SCARD", (grp ? "grp:" : "refs:") + h])) || 0, pag = +(await redis(["GET", (grp ? "grppag:" : "refpag:") + h])) || 0;
+  if (Math.floor(n / META) - pag <= 0) return { ok: false, error: "Ese cliente no tiene premios pendientes" };
+  const key = "cod:" + h; let r; try { r = JSON.parse((await redis(["GET", key])) || "null"); } catch (e) { r = null; }
+  if (!r || !r.ini) return { ok: false, error: "Ese código no está activado" };
+  const ahora = Date.now(), DIA = 86400000, fin = finDe(r.ini, r.dias, r.extra), nf = Math.max(fin, ahora) + DIASP * DIA;
+  r.extra = (nf - r.ini) / DIA - (r.dias || DIAS); r.reg = { d: DIASP, t: ahora };
+  await redis(["SET", key, JSON.stringify(r)]); await redis(["INCR", (grp ? "grppag:" : "refpag:") + h]);
+  return { ok: true, codigo: r.codigo, dias: DIASP };
+}
 async function usarCodigo(b) {
   const hash = String(b.hash || ""), dev = String(b.dev || "").slice(0, 64);
   if (!(await existeCodigo(hash))) return { ok: false, motivo: "no_existe" };
@@ -412,7 +465,10 @@ async function usarCodigo(b) {
     if (CODIGOS.has(hash) && ahora > Date.parse(ACTIVAR_ANTES + "T23:59:59-04:00")) return { ok: false, motivo: "no_activable" };
     let dias = DIAS; try { const g = await redis(["GET", "gen:" + hash]); if (g) dias = DIAS_OK.includes(+JSON.parse(g).dias) ? +JSON.parse(g).dias : DIAS; } catch (e) {}
     rec = { codigo: String(b.codigo || "").slice(0, 20), dev, ua: String(b.ua || "").slice(0, 20), ini: ahora, uso: ahora, dias };
+    let refH = null; try { refH = await refRegistrar(hash, dev, b.ref); } catch (e) {}
+    if (refH) rec.ref = refH;
     await redis(["SET", key, JSON.stringify(rec)]);
+    try { await refAsegurar(hash); } catch (e) {}
     return { ok: true, fin: finDe(rec.ini, rec.dias, rec.extra) };
   }
   if (ahora > finDe(rec.ini, rec.dias, rec.extra)) return { ok: false, motivo: "vencido", fin: finDe(rec.ini, rec.dias, rec.extra) };
@@ -1165,6 +1221,7 @@ input,button{font:inherit;border-radius:10px;border:1px solid #2b3550;background
 <details class="ebox" id="chbox"><summary>💬 Chat general · <span id="chon">…</span></summary><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><select id="chs" style="font:inherit;border-radius:10px;border:1px solid #2b3550;background:#0b1124;color:#e8f1ff;padding:8px"><option value="todos">Todos</option><option value="activo">Lotto Activo</option><option value="granjita">Granjita</option><option value="guacharo">Guácharo</option><option value="chaima">Chaima</option><option value="selva">Selva Plus</option><option value="monje">Monje Millonario</option><option value="ruleta">Ruleta Activa</option><option value="inter">Inter</option></select><input id="chtx" placeholder="Escribe como 👑 Admin" style="flex:1;min-width:180px"><button class="b1" id="chbtn">Enviar</button><button class="b1" id="chrec">🔄</button></div><span class="s" id="chmsg"></span><div id="chlis" style="max-height:420px;overflow:auto"></div></details>
 <div class="ebox"><span>📲 Avisar a todos que hay versión nueva del bot (solo a los que tienen los avisos activados):</span><button class="b1" id="vbtn">📲 Avisar actualización</button><span class="s" id="vmsg"></span></div>
 <div class="ebox"><span>🚫 Eliminar un código (aunque no esté activado):</span><input id="ecod" placeholder="BOT-XXXX-XXXX"><button class="el" id="ebtn">Eliminar</button><span class="s" id="emsg"></span></div>
+<details class="ebox" id="rfbox"><summary>🤝 Referidos · <span id="rfn">…</span></summary><div id="rflis" style="width:100%"></div></details>
 <div class="fil" id="fil"></div>
 <input id="bus" placeholder="Buscar código" style="width:100%;margin:6px 0;box-sizing:border-box"><div id="lis"></div>
 <details class="ebox abox"><summary>📋 Agregar a "Sin usar" los códigos que ya tenías (pega la lista)</summary><textarea id="atx" placeholder="BOT-XXXX-XXXX&#10;BOT-XXXX-XXXX"></textarea><button class="b1" id="abtn">Guardar en mi lista</button><span class="s" id="amsg"></span></details></div>
@@ -1219,6 +1276,8 @@ function confirmar(b,t){t=t||"Liberar";if(b.dataset.c)return true;b.dataset.c=1;
 document.getElementById("ebtn").onclick=async()=>{const b=document.getElementById("ebtn"),m=document.getElementById("emsg"),c=document.getElementById("ecod").value.trim();if(!c){m.textContent="Escribe el código";return;}if(!confirmar(b,"Eliminar"))return;try{await api("/admin/api/eliminar",{codigo:c});m.textContent="✅ "+c.toUpperCase()+" eliminado";document.getElementById("ecod").value="";cargar();}catch(e){m.textContent=e.message;}};
 document.getElementById("en").onclick=()=>{C=document.getElementById("cl").value;cargar();};
 document.getElementById("bus").oninput=pintar; if(C)cargar();
+async function rfCargar(){var L=document.getElementById("rflis");try{var j=await api("/admin/api/referidos");var p=j.lista.filter(function(x){return x.pendientes>0||x.gpendientes>0}).length;document.getElementById("rfn").textContent=p+" por aprobar";L.innerHTML="";if(!j.lista.length){L.innerHTML='<div class="s">Todavía nadie ha invitado a nadie.</div>';return;}j.lista.forEach(function(x){var d=document.createElement("div");d.className="it";d.innerHTML='<div><b>'+x.codigo+'</b><div class="s">Compraron código: '+x.n+' · premios dados: '+x.pagados+'<br>Tocaron entrar al grupo: '+x.g+' · premios dados: '+x.gpagados+'</div></div>';function btn(tipo,txt,cant,dias){var b=document.createElement("button");b.className="rs";b.textContent=txt;b.onclick=async function(){if(!confirm("¿Dar "+dias+" días gratis al código "+x.codigo+"?"))return;try{var r=await api("/admin/api/referidos-dar",{hash:x.hash,tipo:tipo});if(!r.ok){alert(r.error||"No se pudo");return;}rfCargar();}catch(e){alert(e.message);}};d.appendChild(b);}if(x.pendientes>0)btn("act","🎁 Dar "+j.dias+" días (compra) x"+x.pendientes,x.pendientes,j.dias);if(x.gpendientes>0)btn("grp","🎁 Dar "+j.gdias+" días (grupo) x"+x.gpendientes,x.gpendientes,j.gdias);L.appendChild(d);});}catch(e){L.textContent=e.message;}}
+document.getElementById("rfbox").addEventListener("toggle",function(){if(this.open)rfCargar();});
 </script></body></html>`;
 
 
@@ -2637,6 +2696,8 @@ const server = http.createServer(async (req, res) => {
       try { return enviar(res, 200, await usarCodigo(b)); }
       catch (e) { return enviar(res, 503, { ok: false, motivo: String(e.message) === "no_config" ? "no_config" : "error" }); }
     }
+    if (u.pathname === "/api/referidos/grupo" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await refGrupo(b)); } catch (e) { return enviar(res, 200, { ok: false }); } }
+    if (u.pathname === "/api/referidos/estado" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await refEstado(b)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
     if (u.pathname === "/api/regalo/estado") { try { return enviar(res, 200, await regaloEstado()); } catch (e) { return enviar(res, 503, { ok: false }); } }
     if (u.pathname === "/api/regalo" && req.method === "POST") {
       const b = await leerCuerpo(req), ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
@@ -2728,6 +2789,8 @@ const server = http.createServer(async (req, res) => {
       if (u.pathname === "/admin/api/chat-mudo" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, await chatAdminMudo(b)); }
       if (u.pathname === "/admin/api/avisar-version" && req.method === "POST") { return enviar(res, 200, await avisarVersion()); }
       if (u.pathname === "/admin/api/regalar" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, await regalarDias(b)); }
+      if (u.pathname === "/admin/api/referidos") return enviar(res, 200, await refAdminLista());
+      if (u.pathname === "/admin/api/referidos-dar" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, await refAdminDar(b)); }
       if (u.pathname === "/admin/api/agregar" && req.method === "POST") { const b = await leerCuerpo(req); return enviar(res, 200, await agregarALista(b.texto)); }
       if (u.pathname === "/admin/api/liberar" && req.method === "POST") {
         const b = await leerCuerpo(req), key = "cod:" + String(b.hash || "");
