@@ -1073,6 +1073,7 @@ html.singuia #pred>h2,html.singuia #pred .from{display:none}
         <div id="hoyRes"></div>
         <button class="hbtn" id="hoyResCp" type="button">⧉ Copiar resultados para WhatsApp</button>
         <button class="hbtn ok" id="hoyResWa" type="button">📤 Compartir resultados de todas</button>
+        <button class="hbtn" id="hoySenCp" type="button">⧉ Copiar la Señal de todas</button>
         <button class="hbtn ok" id="hoySenWa" type="button">📤 Compartir la Señal de todas</button>
         <div class="hsep"></div>
         <div id="tmtBox"></div>
@@ -1334,7 +1335,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612191215";
+const BUILD="202612191935";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -3300,8 +3301,13 @@ function sbPintar(){ const bx=$("sbBox"); if(!bx) return; const l=L(), st=S(), h
   let SA=new Set(); try{ SA=new Set(senalCalc(l,st,last,P).map(x=>x.n)); }catch(e){}
   bx.innerHTML=tit+`<div id="sbHoy"></div><div class="sbb"><div class="h"><span>🧪 SEÑAL B</span><small>tras ${l.A[last][1]} ${last}${typeof horaSalio==="function"?horaSalio(st):""}</small></div>
     <div class="t" style="font:600 13px Rajdhani,sans-serif;color:#c9d6ee;margin:3px 0 4px">Los ${R.length} con más puntos. Coinciden con la Señal: <b>${R.filter(x=>SA.has(x.n)).length} de ${R.length}</b>${R.every(x=>SA.has(x.n))?"":' (en <span style="color:#ffd23f">dorado</span>)'}.</div>
-    ${R.map((x,i)=>{ const co=SA.has(x.n)&&!R.every(y=>SA.has(y.n)); return `<div class="sbr${co?" co":""}"><span class="ri">${i+1}</span><span class="e">${l.A[x.n][1]}</span><div><div class="nm"><b>${x.n}</b>${esc(l.A[x.n][0])}${co?'<span class="tg">también en la Señal</span>':""}${combFuerte(last,x.n)?'<span class="tg" style="color:#7df0ff;border-color:rgba(125,240,255,.6)">💎 combinación fuerte</span>':""}</div><small>${x.f.map(([t,p])=>t+" "+(p>0?"+":"")+p).join(" · ")}</small></div><span class="pt">${x.sc%1?x.sc.toFixed(1):x.sc}</span></div>`; }).join("")}${combLinea(l,last)}</div>`;
+    ${R.map((x,i)=>{ const co=SA.has(x.n)&&!R.every(y=>SA.has(y.n)); return `<div class="sbr${co?" co":""}"><span class="ri">${i+1}</span><span class="e">${l.A[x.n][1]}</span><div><div class="nm"><b>${x.n}</b>${esc(l.A[x.n][0])}${co?'<span class="tg">también en la Señal</span>':""}${combFuerte(last,x.n)?'<span class="tg" style="color:#7df0ff;border-color:rgba(125,240,255,.6)">💎 combinación fuerte</span>':""}</div><small>${x.f.map(([t,p])=>t+" "+(p>0?"+":"")+p).join(" · ")}</small></div><span class="pt">${x.sc%1?x.sc.toFixed(1):x.sc}</span></div>`; }).join("")}${combLinea(l,last)}<div class="sgbtns"><button class="sgcp sbcp" type="button">⧉ Copiar Señal B</button><button class="sgcp sbcp sbwa" type="button">📤 Compartir</button></div></div>`;
   setTimeout(()=>{ try{ const el=$("sbHoy"); if(el) el.innerHTML=sbHoyHtml(l,sbHoy(l,st)); }catch(e){} },40); }
+document.addEventListener("click",e=>{ const b=e.target.closest(".sbcp"); if(!b) return;
+  try{ const l=L(), st=S(), h=st.hist, last=h[h.length-1]; if(last==null) return;
+    const P=predict(GD(),last,h[h.length-2]), R=sbCalc(l,st,last,P); if(!R||!R.length) return;
+    const tx="🧪 *Señal B · "+l.name+"*\nSalió: "+l.A[last][1]+" "+last+" "+l.A[last][0]+horaSalio(st)+"\n\n"+R.map((x,i)=>(i+1)+". "+l.A[x.n][1]+" "+x.n+" "+l.A[x.n][0]).join("\n")+ventanaTxt(st)+FOOTER;
+    if(b.classList.contains("sbwa")) shareWa(tx); else copyTxt(tx,b,"⧉ Copiar Señal B"); }catch(er){} });
 /* 10-dic-2026: cuadro aparte "Guía + familia": toda la guía del que salió + los de su familia (plumas, agua, verdes, felinos...) que la guía no trae, hasta completar 8. La Señal no cambia. */
 function guiaFam(l,st,last,P){ try{ if(!l.roulette||!P||!P.now||last==null||!l.A[last]) return null;
   const G=[...P.now.entries()].filter(([n])=>n!==last&&l.A[n]).sort((a,b)=>b[1]-a[1]||l.order.indexOf(a[0])-l.order.indexOf(b[0])).map(x=>x[0]);
@@ -4121,13 +4127,14 @@ document.addEventListener("click",e=>{
     if(!T.length){ btn.textContent=w?"Todavía no hay ganadoras":"Todavía no hay tripletas"; clearTimeout(btn._t); btn._t=setTimeout(()=>btn.textContent=lab,2000); return; }
     if(wa){ shareWa("🎯 *"+(w?"Tripletas ganadoras de hoy 🏆":"Tripletas de hoy")+" · "+l.name+"*\n"+T.map((o,k)=>(k+1)+") "+triTxt(l,o)).join("\n")+FOOTER); return; }
     copyTxt("🎯 *"+(w?"Tripletas ganadoras de hoy 🏆":"Tripletas de hoy")+" · "+l.name+"*\n"+T.map((o,k)=>(k+1)+") "+triTxt(l,o)).join("\n")+FOOTER,btn,lab); return; }
-  if(e.target.id==="hoySenWa"){   /* 19-dic: la Señal de todas las loterías en un solo mensaje */
-    const btn=e.target, lab="📤 Compartir la Señal de todas", cur=ST.cur, partes=[];
+  if(e.target.id==="hoySenWa"||e.target.id==="hoySenCp"){   /* 19-dic: la Señal de todas las loterías en un solo mensaje */
+    const btn=e.target, esCp=btn.id==="hoySenCp", lab=esCp?"⧉ Copiar la Señal de todas":"📤 Compartir la Señal de todas", cur=ST.cur, partes=[];
     try{ LOTS.forEach(l=>{ try{ ST.cur=l.id; const st=S(), h=st.hist, last=h[h.length-1]; if(last==null||!l.A[last]||esperaHist(l)==="wait") return;
         const R=senalCalc(l,st,last,predict(GD(),last,h[h.length-2])); if(!R||!R.length) return;
         partes.push("*"+l.name+"* (salió "+l.A[last][1]+" "+last+")\n"+R.map(x=>l.A[x.n][1]+" "+x.n+" "+l.A[x.n][0]).join(" · ")); }catch(er){} }); }finally{ ST.cur=cur; }
     if(!partes.length){ btn.textContent="Todavía no hay Señal (cargando datos)"; clearTimeout(btn._t); btn._t=setTimeout(()=>btn.textContent=lab,2500); return; }
-    shareWa("📡 *Señal de todas las loterías*\n"+new Date().toLocaleDateString("es-VE",{weekday:"long",day:"2-digit",month:"2-digit"})+"\n\n"+partes.join("\n\n")+FOOTER); return; }
+    const tx="📡 *Señal de todas las loterías*\n"+new Date().toLocaleDateString("es-VE",{weekday:"long",day:"2-digit",month:"2-digit"})+"\n\n"+partes.join("\n\n")+FOOTER;
+    if(esCp) copyTxt(tx,btn,lab); else shareWa(tx); return; }
   if(e.target.id==="hoyResCp"||e.target.id==="hoyResWa"){ const td=new Date().toLocaleDateString("es-VE",{weekday:"long",day:"2-digit",month:"2-digit"});
     const txt="📋 *Resultados de hoy*\n"+td+"\n"+hoyLots().filter(x=>x.d.length).map(({l,d})=>"\n*"+l.name+"*\n"+d.map(x=>h12(x.hora)+" → "+l.A[x.num][1]+" "+x.num+" "+l.A[x.num][0]).join("\n")).join("\n");
     const hay=hoyLots().some(x=>x.d.length);
