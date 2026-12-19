@@ -1330,7 +1330,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612181140";
+const BUILD="202612182130";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -1784,7 +1784,8 @@ function renderGuide(){
   try{renderVol();}catch(e){}
   const l=L(), g=GD(), q=norm($("gsearch").value.trim());
   const soloGuia=l.id==="guacharo"||l.id==="chaima"||l.id==="selva"||l.id==="monje";
-  const by={}; l.order.forEach(n=>by[n]=soloGuia?[]:gruposDe(l.id,n));
+  const sinFam=l.id==="activo"||l.id==="granjita"||l.id==="inter"||l.id==="ruleta"; /* 18-dic: igual que Ruleta Activa, solo combinaciones (sin familias) */
+  const by={}; l.order.forEach(n=>by[n]=(soloGuia||sinFam)?[]:gruposDe(l.id,n));
   if(soloGuia) Object.keys(g.data).forEach(k=>by[k]&&g.data[k].forEach(grp=>by[k].push([k].concat(grp))));
   else if(g.type==="chain") g.data.forEach(c=>by[c[0]]&&by[c[0]].push(c)); else { const ext=cadExtra(l.id), us=new Set(); Object.keys(g.data).forEach(k=>g.data[k].forEach(grp=>{ const e=grp.length===1&&ext.find(c=>c[0]===k&&c[1]===grp[0]); if(e) us.add(e); by[k]&&by[k].push(e?e.slice():[k].concat(grp)); })); ext.forEach(c=>{ if(!us.has(c)&&by[c[0]]) by[c[0]].push(c.slice()); }); }
   const items=l.order.filter(n=>by[n].length).filter(n=>{ if(!q) return true; return by[n].some(c=>c.some(x=>x===q||x===q.padStart(2,"0")||norm(l.A[x][0]).includes(q))); });
