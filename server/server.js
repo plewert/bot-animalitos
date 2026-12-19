@@ -75,6 +75,8 @@ const cache = new Map();
 /* 16-dic-2026: los formateadores de fecha se crean UNA vez (antes se creaba uno nuevo en cada llamada; leer 8 años de historial los creaba por miles y engordaba la memoria) */
 const FMT_HORA = new Intl.DateTimeFormat("en-GB", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hour12: false });
 const FMT_HOY = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit" });
+const FMT_HMS = new Intl.DateTimeFormat("en-GB", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+const hmsVE = (t) => FMT_HMS.format(new Date(t)).replace(/^24/, "00");
 function horaVE() {
   const p = FMT_HORA.format(new Date());
   return p.replace(/^24/, "00"); // HH:MM
@@ -85,9 +87,11 @@ function hoyVE() {
 }
 
 const NAVEGADOR = { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "es-VE,es;q=0.9" };
-async function leer(url, comoNavegador) {
+// 18-dic-2026: en los primeros 14 minutos de cada hora (cuando salen los sorteos) las páginas de resultados se leen cada 1 minuto en vez de cada 5
+function minCacheAhora(fresco) { if (!fresco) return MINUTOS_CACHE; const [h, m] = horaVE().split(":").map(Number); return h >= 8 && h <= 20 && m <= 14 ? 1 : MINUTOS_CACHE; }
+async function leer(url, comoNavegador, fresco) {
   const c = cache.get(url);
-  if (c && Date.now() - c.t < MINUTOS_CACHE * 60000) return c.html;
+  if (c && Date.now() - c.t < minCacheAhora(fresco) * 60000) return c.html;
   const r = await fetch(url, {
     headers: comoNavegador ? NAVEGADOR : { "User-Agent": "Mozilla/5.0 (BotAnimalitos)", "Accept": "text/html" },
     signal: AbortSignal.timeout(15000),
@@ -197,13 +201,35 @@ function enviar(res, code, obj, tipo) {
   res.end(cuerpo);
 }
 
+// ⏱️ 18-dic-2026: anota a qué hora vio el servidor cada resultado en cada página (para medir cuál publica primero). Ver /api/tiempos
+const RELOJ = new Map();
+function anotarVisto(lot, r) {
+  try {
+    if (!r || !r.datos || !r.datos.length) return;
+    const f = r.fuente || "lotoven", dia = hoyVE(), t = Date.now(), minAhora = aMin(horaVE());
+    for (const x of r.datos) {
+      if (aMin(x.hora) < minAhora - 70) continue;   // solo los recientes (si el servidor se reinicia, no marca los viejos como nuevos)
+      const k = lot + "|" + dia + "|" + x.hora; let o = RELOJ.get(k); if (!o) { o = {}; RELOJ.set(k, o); }
+      if (!o[f]) o[f] = t;
+    }
+    if (RELOJ.size > 3000) { const ks = [...RELOJ.keys()]; for (const k of ks.slice(0, ks.length - 2000)) RELOJ.delete(k); }
+  } catch (e) {}
+}
+// ¿Estamos en los primeros 14 minutos de una hora y todavía falta el sorteo de esta hora? Entonces también se mira el respaldo
+function esperandoSorteo(principal) {
+  const [h, m] = horaVE().split(":").map(Number); if (h < 8 || h > 20 || m > 14) return false;
+  const hh = String(h).padStart(2, "0") + ":00";
+  return !(principal && principal.datos && principal.datos.some((x) => x.hora === hh));
+}
 async function datos(lot, que) {
   if (que !== "resultados" || !FUENTES[lot] || !FUENTES[lot].respaldo) return datosLotoven(lot, que);
   let principal = null, err = null;
   try { principal = await datosLotoven(lot, que); } catch (e) { err = e; }
-  if (principal && !atrasado(principal)) return principal;
+  anotarVisto(lot, principal);
+  if (principal && !atrasado(principal) && !esperandoSorteo(principal)) return principal;
   let resp = null;
   try { resp = await datosRespaldo(lot, principal); } catch (e) {}
+  if (resp && resp.total > 0 && !contradice(resp, principal)) anotarVisto(lot, resp);
   if (resp && resp.total > (principal ? principal.total : 0) && !contradice(resp, principal)) return resp;
   if (principal) return principal;
   throw err || new Error("Sin resultados");
@@ -215,7 +241,7 @@ async function datosLotoven(lot, que) {
   if (!url) return { lot, que, activo: false, mensaje: "Sin enlace configurado" };
   if (que === "resultados" && /\/resultados\/?$/.test(url)) url = url.replace(/\/?$/, "/") + hoyVE() + "/";
   let html;
-  try { html = await leer(url); }
+  try { html = await leer(url, false, que === "resultados"); }
   catch (e) {
     // La página del día todavía no existe (nadie ha jugado hoy): no es un error.
     if (que === "resultados" && /404/.test(String(e.message))) return { lot, que, activo: true, hoy: hoyVE(), total: 0, datos: [], mensaje: "Todavía no hay sorteos hoy" };
@@ -256,7 +282,7 @@ const GD_TODAS = [...Object.values(GD_NOM), ...GD_OTRAS];
 const titulo = (linea) => { const t = sinAcento(linea).replace(/^resultados (de )?/, "").replace(/[:#*]/g, "").trim(); return GD_TODAS.includes(t) ? t : null; };
 async function respaldoGD(lot) {
   const nom = GD_NOM[lot]; if (!nom) throw new Error("Sin respaldo");
-  const html = await leer(GD_URL, true), lineas = aTexto(html).split("\n");
+  const html = await leer(GD_URL, true, true), lineas = aTexto(html).split("\n");
   if (esDeOtroDia(lineas.slice(0, 80).join(" "))) return { lot, que: "resultados", activo: true, hoy: hoyVE(), total: 0, datos: [], fuente: "elgrandatero", mensaje: "Muestra otro día" };
   let mejor = null;
   for (let i = 0; i < lineas.length; i++) {
@@ -269,7 +295,7 @@ async function respaldoGD(lot) {
 }
 async function respaldoLDH(lot) {
   const f = FUENTES[lot]; if (!f || !f.respaldo) throw new Error("Sin respaldo");
-  const html = await leer(f.respaldo, true);
+  const html = await leer(f.respaldo, true, true);
   if (esDeOtroDia(aTexto(html))) return { lot, que: "resultados", activo: true, hoy: hoyVE(), total: 0, datos: [], fuente: "loteriadehoy", mensaje: "Muestra otro día" };
   return resultadosDeHtml(html, lot, "loteriadehoy");
 }
@@ -297,7 +323,7 @@ async function respaldoMega(lot, principal) {
   let mejor = null, err = null;
   for (const f of MEGA_ALT) {
     try {
-      const html = await leer(f.url, true);
+      const html = await leer(f.url, true, true);
       if (esDeOtroDia(aTexto(html).split("\n").slice(0, 120).join(" "))) continue;
       const sec = seccionMega(html); if (!sec) continue;
       const r = resultadosDeHtml(sec, lot, f.fuente);
@@ -2656,6 +2682,16 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/triples") { try { return enviar(res, 200, await tpRespuesta(u.searchParams)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/copas") { try { return enviar(res, 200, await cpRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/deportes/historial") { try { const lg = u.searchParams.get("lg") || "nhl"; if (!BB.g[lg]) return enviar(res, 400, { ok: false, error: "liga: lvbp, mlb, nhl, nba o nfl" }); if (!BB.cargado) { const p = bbCargar().catch(() => {}); await Promise.race([p, new Promise(r => setTimeout(r, 25000))]); } const L = (BB.g[lg] || []).filter(g => g.st === "FT"); const M = BB.mod[lg]; return enviar(res, 200, { ok: true, lg, total: L.length, juegos: L, modelo: M ? { lr: M.lr, r: M.r, prueba: M.prueba } : null, err: BB.err[lg] || "" }); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }   // 18-dic: historial de béisbol/hockey/NBA/NFL para revisar los modelos
+    if (u.pathname === "/api/tiempos") {   // 18-dic: qué página publicó primero cada sorteo (adelanto_seg > 0 = el respaldo lo vio antes que lotoven)
+      const dia = u.searchParams.get("dia") || hoyVE(), filas = [];
+      for (const [k, o] of RELOJ) { const [lot, d, hora] = k.split("|"); if (d !== dia) continue; const lv = o.lotoven || null;
+        filas.push({ lot, hora, lotoven: lv ? hmsVE(lv) : null, otras: Object.entries(o).filter(([f]) => f !== "lotoven").map(([f, t]) => ({ fuente: f, vio: hmsVE(t), adelanto_seg: lv ? Math.round((lv - t) / 1000) : null })) }); }
+      filas.sort((a, b) => (a.lot + a.hora < b.lot + b.hora ? -1 : 1));
+      const ad = filas.flatMap((f) => f.otras.map((o) => o.adelanto_seg)).filter((x) => x != null);
+      const porLot = {}; for (const f of filas) { const x = porLot[f.lot] = porLot[f.lot] || { sorteos: 0, con_respaldo: 0, adelantos: [] }; x.sorteos++; for (const o of f.otras) if (o.adelanto_seg != null) { x.con_respaldo++; x.adelantos.push(o.adelanto_seg); } }
+      for (const l in porLot) { const a = porLot[l].adelantos; porLot[l] = { sorteos: porLot[l].sorteos, con_respaldo: porLot[l].con_respaldo, promedio_adelanto_seg: a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null }; }
+      return enviar(res, 200, { ok: true, dia, desde_reinicio: true, resumen: { sorteos: filas.length, comparables: ad.length, promedio_adelanto_seg: ad.length ? Math.round(ad.reduce((x, y) => x + y, 0) / ad.length) : null, por_loteria: porLot }, filas });
+    }
     if (u.pathname === "/api/futbol/historial") { try { await futCargar(); const T = id => FUT.teams[id] || FUT.full[id] || String(id); const partidos = [...FUT.matches.values()].filter(m => m.st === "FINISHED" && m.hg != null).map(m => ({ f: m.d, liga: m.c, local: T(m.h), visita: T(m.a), gl: m.hg, gv: m.ag })).sort((x, y) => (x.f < y.f ? -1 : 1)); return enviar(res, 200, { ok: true, total: partidos.length, partidos, pronosticos: FUT.preds }); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }   // 18-dic: historial de fútbol para revisar el modelo
     if (u.pathname === "/api/futbol") { try { return enviar(res, 200, await futRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
     if (u.pathname === "/api/modelo") { try { const m = await mlCargar(); return enviar(res, 200, m ? { ok: true, ...m } : { ok: false, motivo: "sin_modelo" }); } catch (e) { return enviar(res, 503, { ok: false }); } }
@@ -2752,7 +2788,7 @@ const server = http.createServer(async (req, res) => {
 const PORT = process.env.PORT || 10000;
 if (require.main === module) {
   server.listen(PORT, () => console.log("Servidor de resultados listo en el puerto " + PORT));
-  setTimeout(vigilar, 20000); setInterval(vigilar, 2 * 60000);
+  setTimeout(vigilar, 20000); setInterval(vigilar, 60000);   // 18-dic: cada 1 minuto (antes 2)
   setTimeout(() => trdVigilar().catch(() => {}), 40000); setInterval(() => trdVigilar().catch(() => {}), 10 * 60000);   // 📈 Trading
   setInterval(() => aviGuardar().catch(() => {}), 3 * 60000); process.once("SIGTERM", () => { aviGuardar(true).finally(() => process.exit(0)); });   // ✈️ Aviator
   setInterval(() => { const hh = +horaVE().split(":")[0]; if (hh >= 9 && hh <= 20) { if (hh >= 12) tzActualizar("zulia").catch(() => {}); tzActualizar("chance").catch(() => {}); } }, 15 * 60000);   // 🎟️ Triple Zulia y Táchira
