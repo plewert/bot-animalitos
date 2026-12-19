@@ -1016,7 +1016,7 @@ html.singuia #pred>h2,html.singuia #pred .from{display:none}
     </div>
     <div class="tagline" style="margin-top:8px">Acceso con código</div>
     <div class="gdl"><div class="gdlh">📥 IMPORTANTE · PRIMERA VEZ</div>Al entrar, el bot <b style="color:#ffd23f">descarga los registros de los animalitos</b> de todas las loterías. <b style="color:#ffd23f">Puede tardar unos minutos según tu internet.</b> <b style="color:#2dff8a">Mantén el Wi-Fi o los datos encendidos</b> y la sesión abierta hasta que termine.</div>
-    <form id="gform"><input id="gcode" autocomplete="off" placeholder="BOT-XXXX-XXXX"><div class="err" id="gerr"></div>
+    <form id="gform"><input id="gcode" autocomplete="off" placeholder="BOT-XXXX-XXXX"><input id="gref" autocomplete="off" placeholder="¿Te invitó alguien? Su código REF-XXXXXX (opcional)" style="margin-top:8px;font-size:13px"><div class="err" id="gerr"></div>
     <button class="btn main" type="submit">Entrar</button></form>
     <div class="gprecios" id="gprecios"></div>
     <div class="gor">— ¿todavía no tienes código? —</div>
@@ -1039,7 +1039,7 @@ html.singuia #pred>h2,html.singuia #pred .from{display:none}
 <div class="wrap" id="app" style="display:none">
   <div class="hdr">
     <div class="logo"><div class="mark">🎰</div><div><h1>ANIMALITOS·BOT</h1><div class="tagline" id="tagline">Lotto Activo</div></div></div>
-    <div class="topbar"><span class="pill"><span class="dot"></span><span id="vence"></span></span><button class="linkbtn bell" id="avisosBtn" aria-label="Avisos al teléfono">🔔</button><button class="linkbtn" id="salir">Salir</button></div>
+    <div class="topbar"><span class="pill"><span class="dot"></span><span id="vence"></span></span><button class="linkbtn bell" id="refBtn" aria-label="Invita y gana">🎁</button><button class="linkbtn bell" id="avisosBtn" aria-label="Avisos al teléfono">🔔</button><button class="linkbtn" id="salir">Salir</button></div>
   </div>
   <div class="demobar" id="demobar"><span id="demoTxt">PRUEBA GRATIS</span><div class="bar"><i id="demoFill"></i></div><a href="https://wa.me/584126212622?text=Hola%2C%20quiero%20un%20c%C3%B3digo%20para%20el%20Bot%20de%20Animalitos" target="_blank" rel="noopener">Comprar código</a></div>
   <div class="cdown" id="cdown" aria-label="Próximo sorteo de cada lotería"></div>
@@ -1333,7 +1333,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612190855";
+const BUILD="202612191055";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -2286,11 +2286,42 @@ async function servidorCodigo(code,activar){
   try{
     const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),75000);
     const r=await fetch(API_URL+"/api/codigo",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,
-      body:JSON.stringify({hash:cyrb53(normCode(code)),codigo:normCode(code),dev:devId(),ua:uaCorto(),activar})});
+      body:JSON.stringify({hash:cyrb53(normCode(code)),codigo:normCode(code),dev:devId(),ua:uaCorto(),activar,ref:refGuardado()})});
     clearTimeout(to);
     const j=await r.json(); if(j.motivo==="no_config"||j.motivo==="error") return null; return j;
   }catch(e){return null;}
 }
+/* 🤝 Referidos (19-dic): el código REF-XXXXXX de quien te invitó se guarda y se manda al activar tu código */
+function refGuardado(){ let v=""; try{ const el=document.getElementById("gref"); v=(el&&el.value||"").trim()||localStorage.getItem("bot-ref")||""; }catch(e){} return String(v).toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,12); }
+(function(){ try{ const q=new URLSearchParams(location.search).get("ref"); if(q&&/^REF-[A-Fa-f0-9]{6}$/.test(q)){ localStorage.setItem("bot-ref",q.toUpperCase()); } const el=document.getElementById("gref"); const g=localStorage.getItem("bot-ref"); if(el&&g&&!el.value) el.value=g; if(el) el.addEventListener("input",()=>{ try{ localStorage.setItem("bot-ref",el.value.trim().toUpperCase()); }catch(e){} }); }catch(e){} })();
+const GRUPO_WA="https://chat.whatsapp.com/HqIlZdsWJoRCp71BmlKZkt";
+async function refAbrir(){
+  const d=document.createElement("div"); d.className="regdias"; d.onclick=e=>{ if(e.target===d) d.remove(); };
+  const cerrar=()=>d.remove(); const caja=h=>{ d.innerHTML='<div class="rgx" style="max-width:350px;max-height:92vh;overflow:auto">'+h+'<button type="button" class="rfx" style="margin-top:6px">Cerrar</button></div>'; d.querySelector(".rfx").onclick=cerrar; };
+  caja('<div style="font-size:40px">🤝</div><b>Invita y gana</b><span>Cargando…</span>'); document.body.appendChild(d);
+  let j=null; try{ if(CUR&&typeof API_URL!=="undefined"&&API_URL){ const r=await fetch(API_URL+"/api/referidos/estado",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hash:cyrb53(normCode(CUR)),dev:devId()})}); j=await r.json(); } }catch(e){}
+  if(!j||!j.ok){ caja('<div style="font-size:40px">🤝</div><b>Invita y gana</b><span>Para invitar necesitas tener tu código activado en este teléfono. Si tienes dudas, escribe a soporte.</span>'); return; }
+  const base="https://bot-animalitos.onrender.com/";
+  const msgA="🤖 *Animalitos Bot*\nPronósticos de animalitos y deportes con IA.\n\nPide tu código al +58 412-6212622 y, al entrar, escribe mi código de invitación: *"+j.ref+"*\n"+base+"?ref="+j.ref;
+  const msgB="🤖 *Animalitos Bot*\nÚnete al grupo de WhatsApp con pronósticos y resultados de animalitos y deportes:\n"+base+"?grupo="+j.ref;
+  const pa=j.ganados-j.pagados, pb=j.gganados-j.gpagados, ga=j.g%j.gmeta;
+  const aviso=(pend,dias,txt)=>pend>0?'<div style="margin:8px 0;padding:8px;border-radius:10px;background:rgba(45,255,138,.12);border:1px solid rgba(45,255,138,.5);color:#2dff8a">🎉 ¡Lo lograste! Avisa a soporte para que te sumen tus '+dias+' días.<br><a href="https://wa.me/584126212622?text='+encodeURIComponent("Hola, completé el premio de "+dias+" días ("+txt+") con mi código de invitación "+j.ref+". Mi código: "+normCode(CUR))+'" target="_blank" rel="noopener" style="color:#ffd23f;font-weight:800">📲 Avisar a soporte</a></div>':'';
+  const barra=(x,m)=>'<div style="height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden"><i style="display:block;height:100%;width:'+Math.round(x/m*100)+'%;background:linear-gradient(90deg,#2ef2ff,#2dff8a)"></i></div>';
+  caja('<div style="font-size:36px">🤝</div><b>Invita y gana días gratis</b>'+
+    '<div style="margin:4px 0;font:800 21px Orbitron,sans-serif;letter-spacing:.08em;color:#2ef2ff">'+j.ref+'</div>'+
+    '<div style="text-align:left;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px"><b style="font-size:16px">1️⃣ Que alguien compre su código</b><span style="display:block;font-size:14px">Cuando <b>'+j.meta+' persona</b> active su código con el tuyo, ganas <b>'+j.dias+' días</b>. Llevas <b>'+j.n+'</b>.</span>'+aviso(pa,j.dias,"1 persona compró su código")+'<button type="button" class="rfsh" style="margin-top:6px;width:100%">📤 Compartir invitación</button></div>'+
+    '<div style="text-align:left;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px"><b style="font-size:16px">2️⃣ Que 10 entren al grupo</b><span style="display:block;font-size:14px;margin-bottom:6px">Cuando <b>'+j.gmeta+' personas</b> entren al grupo de WhatsApp por tu enlace, ganas <b>'+j.gdias+' días</b>.</span>'+barra(ga,j.gmeta)+'<div style="margin:5px 0;font-weight:700;font-size:14px">'+ga+' de '+j.gmeta+' · te faltan '+(j.gmeta-ga)+'</div>'+aviso(pb,j.gdias,j.gmeta+" personas entraron al grupo")+'<button type="button" class="rfsg" style="margin-top:2px;width:100%">📤 Compartir enlace del grupo</button></div>'+
+    '<span style="font-size:12.5px;opacity:.8">Los premios los confirma soporte revisando los invitados.</span>');
+  d.querySelector(".rfsh").onclick=()=>shareWa(msgA); d.querySelector(".rfsg").onclick=()=>shareWa(msgB);
+}
+/* 🤝 Enlace ?grupo=REF-XXXXXX: pantalla con el botón para entrar al grupo; se cuenta una vez por teléfono */
+(function(){ try{ const g=new URLSearchParams(location.search).get("grupo"); if(!g||!/^REF-[A-Fa-f0-9]{6}$/.test(g)) return;
+  const ref=g.toUpperCase(), mostrar=()=>{ const d=document.createElement("div"); d.className="regdias"; d.style.zIndex="100000";
+    d.innerHTML='<div class="rgx"><div style="font-size:46px">💬</div><b>Grupo de WhatsApp</b><span>Pronósticos y resultados de <b>animalitos y deportes</b>. Toca el botón para entrar al grupo.</span><button type="button" class="rfg" style="margin-top:6px">➡ Entrar al grupo</button><button type="button" class="rfn" style="opacity:.7">Ahora no</button></div>';
+    d.querySelector(".rfn").onclick=()=>d.remove();
+    d.querySelector(".rfg").onclick=async()=>{ const url=GRUPO_WA; try{ const ctl=new AbortController(); setTimeout(()=>ctl.abort(),4000); await fetch(API_URL+"/api/referidos/grupo",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,body:JSON.stringify({ref,dev:devId()})}); }catch(e){} location.href=url; };
+    document.body.appendChild(d); };
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mostrar); else mostrar(); }catch(e){} })();
 /* 🎁 Días regalados desde el panel: se avisa una sola vez */
 function avisoRegalo(r){ try{ if(!r||!r.reg||!r.reg.t) return; const k="bot-reg-visto"; if(+(localStorage.getItem(k)||0)>=r.reg.t) return; localStorage.setItem(k,String(r.reg.t));
   const d=document.createElement("div"); d.className="regdias"; d.innerHTML='<div class="rgx"><div style="font-size:46px">🎁</div><b>¡Te regalamos '+r.reg.d+' día'+(r.reg.d>1?'s':'')+'!</b><span>Tu acceso ahora vence el<br><b>'+fmtFecha(r.fin)+'</b></span><button type="button">¡Gracias!</button></div>';
@@ -2302,6 +2333,7 @@ async function revisarEnServidor(code){
   else if(MSG_COD[r.motivo]&&CUR) lock(MSG_COD[r.motivo]);
 }
 setInterval(()=>{ if(CUR) revisarEnServidor(CUR); },10*60000);
+document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("#refBtn")) refAbrir(); });
 
 /* ---- prueba gratis (30 min, una por teléfono, solo Lotto Activo) ---- */
 const DEMO_MIN=30, DEMO_LOT="activo", DKEY="bot-demo-fin";
