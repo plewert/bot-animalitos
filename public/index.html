@@ -1071,11 +1071,13 @@ html.singuia #pred>h2,html.singuia #pred .from{display:none}
         <h2>📋 Resultados de hoy</h2>
         <div id="hoyRes"></div>
         <button class="hbtn" id="hoyResCp" type="button">⧉ Copiar resultados para WhatsApp</button>
+        <button class="hbtn ok" id="hoyResWa" type="button">📤 Compartir en WhatsApp</button>
         <div class="hsep"></div>
         <div id="tmtBox"></div>
         <div class="hh"><h2 style="margin:0">🎯 Tripletas de hoy · <span id="hoyTriLot"></span></h2></div>
         <p class="note" style="margin:2px 0 6px">Las que dio el bot hoy. ✓ = ya salió en el día · ⏳ = falta.</p>
         <div class="hbtns"><button class="hbtn sm" id="hoyTriAll" type="button">⧉ Copiar todas</button><button class="hbtn sm gold" id="hoyTriWin" type="button">⧉ Copiar ganadoras</button></div>
+        <div class="hbtns"><button class="hbtn sm ok" id="hoyTriWaAll" type="button">📤 Compartir todas</button><button class="hbtn sm ok" id="hoyTriWaWin" type="button">📤 Compartir ganadoras</button></div>
         <div id="hoyTri"></div>
         <div class="hsep"></div>
         <h2>🧮 Calculadora de premios</h2>
@@ -1330,7 +1332,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612182130";
+const BUILD="202612190005";
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -1839,6 +1841,8 @@ function copyTxt(txt,btn,label){
   const fb=()=>{try{const ta=document.createElement("textarea");ta.value=sinDib(txt);ta.setAttribute("readonly","");ta.style.position="absolute";ta.style.left="-9999px";document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");ta.remove();done(ok);}catch(e){done(false);}};
   try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(sinDib(txt)).then(()=>done(true),fb); else fb(); }catch(e){fb();}
 }
+
+function shareWa(txt){ const u="https://wa.me/?text="+encodeURIComponent(sinDib(txt)); try{ window.open(u,"_blank","noopener"); }catch(e){ location.href=u; } }   /* 18-dic: abre WhatsApp con el texto ya escrito */
 
 /* ---- volteos (las 4 loterías) ---- */
 // Volteo = el número al revés (12 ⇄ 21, 47 ⇄ 74). 0, 00 y los dobles (11, 22…) no tienen volteo.
@@ -3315,7 +3319,7 @@ function senalHtml(l,st,last,P){
         <div class="r"><i>⬆ Salen más</i><div class="c">${up.map(x=>ch(x,"up")).join("")}</div></div>
         <div class="r"><i>⬇ Casi nunca</i><div class="c">${dn.map(x=>ch(x,"dn")).join("")}</div></div></div>`; })()}
     ${(()=>{ const G=GUIA_UI?guiaFuera(l,last,P,R,st):[]; return G.length?`<div class="sgg"><div class="h"><span>📖 DE LA GUÍA</span><small>fuera de la Señal</small></div><div class="t">Combinaciones del ${l.A[last][1]} ${last} que no entraron en la Señal (sin jaulas). Juégalos aparte si quieres (próximos 2 sorteos).</div><div class="c">${G.map(g=>`<span class="gx"><span class="e">${l.A[g.n][1]}</span><b>${g.n}</b> ${esc(l.A[g.n][0])}${g.c>1?' <small>×'+g.c+'</small>':""}</span>`).join("")}</div></div>`:""; })()}
-    <div class="sgbtns"><button class="sgcp" type="button">⧉ Copiar señal</button></div><div class="sghue">v${BUILD.slice(-4)} · ${huella(l,st)}</div></div>`;
+    <div class="sgbtns"><button class="sgcp" type="button">⧉ Copiar señal</button><button class="sgcp sgwa" type="button">📤 Compartir</button></div><div class="sghue">v${BUILD.slice(-4)} · ${huella(l,st)}</div></div>`;
 }
 document.addEventListener("click",e=>{
   const r=e.target.closest(".sgr"); if(r){ r.classList.toggle("open"); return; }
@@ -3324,7 +3328,8 @@ document.addEventListener("click",e=>{
   const l=L(), st=S(), g=GD(), h=st.hist, last=h[h.length-1]; if(last==null) return;
   const P0=predict(g,last,h[h.length-2]), R=senalCalc(l,st,last,P0), GF=guiaFuera(l,last,P0,R,st);
   const xt=GF.length?"\n\n📖 *De la Guía* (fuera de la Señal): "+GF.map(g=>l.A[g.n][1]+" "+g.n+" "+l.A[g.n][0]+(g.c>1?" ×"+g.c:"")).join(", "):"";
-  copyTxt("📡 *Señal · "+l.name+"*\nSalió: "+l.A[last][1]+" "+last+" "+l.A[last][0]+horaSalio(st)+"\n\n"+R.map((x,i)=>(i+1)+". "+l.A[x.n][1]+" "+x.n+" "+l.A[x.n][0]+" — "+SG_TXT()[x.lv]+(x.gu||x.gd?" 📖":"")).join("\n")+(NUEVE(l)&&R.some(x=>x.gu||x.gd)?"\n📖 = de la guía":"")+xt+ventanaTxt(st)+FOOTER,b,"⧉ Copiar señal");
+  const _txtSen="📡 *Señal · "+l.name+"*\nSalió: "+l.A[last][1]+" "+last+" "+l.A[last][0]+horaSalio(st)+"\n\n"+R.map((x,i)=>(i+1)+". "+l.A[x.n][1]+" "+x.n+" "+l.A[x.n][0]+" — "+SG_TXT()[x.lv]+(x.gu||x.gd?" 📖":"")).join("\n")+(NUEVE(l)&&R.some(x=>x.gu||x.gd)?"\n📖 = de la guía":"")+xt+ventanaTxt(st)+FOOTER;
+  if(b.classList.contains("sgwa")) shareWa(_txtSen); else copyTxt(_txtSen,b,"⧉ Copiar señal");
 });
 document.addEventListener("change",e=>{
   const i=e.target.closest(".sgcfg input"); if(!i) return;
@@ -4078,12 +4083,17 @@ document.addEventListener("click",e=>{
   const l=L();
   const b=e.target.closest(".htcp");
   if(b){ const o=triHoy()[+b.dataset.i]; if(o){ const pc=patTri(l,o.t); copyTxt("🎯 *Tripleta · "+l.name+"*"+(o.win?" 🏆 *¡GANADORA!*":"")+"\n"+triTxt(l,o)+(pc?"\n"+patTriTxt(l,pc):"")+FOOTER,b,"⧉ Copiar"); } return; }
-  if(e.target.id==="hoyTriAll"||e.target.id==="hoyTriWin"){ const w=e.target.id==="hoyTriWin", T=triHoy().filter(o=>!w||o.win), btn=e.target, lab=w?"⧉ Copiar ganadoras":"⧉ Copiar todas";
+  if(e.target.id==="hoyTriAll"||e.target.id==="hoyTriWin"||e.target.id==="hoyTriWaAll"||e.target.id==="hoyTriWaWin"){ const wa=/Wa/.test(e.target.id), w=/Win$/.test(e.target.id), T=triHoy().filter(o=>!w||o.win), btn=e.target, lab=(wa?"📤 Compartir ":"⧉ Copiar ")+(w?"ganadoras":"todas");
     if(!T.length){ btn.textContent=w?"Todavía no hay ganadoras":"Todavía no hay tripletas"; clearTimeout(btn._t); btn._t=setTimeout(()=>btn.textContent=lab,2000); return; }
+    if(wa){ shareWa("🎯 *"+(w?"Tripletas ganadoras de hoy 🏆":"Tripletas de hoy")+" · "+l.name+"*\n"+T.map((o,k)=>(k+1)+") "+triTxt(l,o)).join("\n")+FOOTER); return; }
     copyTxt("🎯 *"+(w?"Tripletas ganadoras de hoy 🏆":"Tripletas de hoy")+" · "+l.name+"*\n"+T.map((o,k)=>(k+1)+") "+triTxt(l,o)).join("\n")+FOOTER,btn,lab); return; }
-  if(e.target.id==="hoyResCp"){ const td=new Date().toLocaleDateString("es-VE",{weekday:"long",day:"2-digit",month:"2-digit"});
+  if(e.target.id==="hoyResCp"||e.target.id==="hoyResWa"){ const td=new Date().toLocaleDateString("es-VE",{weekday:"long",day:"2-digit",month:"2-digit"});
     const txt="📋 *Resultados de hoy*\n"+td+"\n"+hoyLots().filter(x=>x.d.length).map(({l,d})=>"\n*"+l.name+"*\n"+d.map(x=>h12(x.hora)+" → "+l.A[x.num][1]+" "+x.num+" "+l.A[x.num][0]).join("\n")).join("\n");
-    copyTxt(hoyLots().some(x=>x.d.length)?txt+FOOTER:"📋 Todavía no hay resultados hoy.",e.target,"⧉ Copiar resultados para WhatsApp"); }
+    const hay=hoyLots().some(x=>x.d.length);
+    if(e.target.id==="hoyResWa"){   /* 18-dic: abre WhatsApp con los resultados ya escritos; el cliente elige el chat o grupo y lo envía */
+      const btn=e.target; if(!hay){ btn.textContent="Todavía no hay resultados hoy"; clearTimeout(btn._t); btn._t=setTimeout(()=>btn.textContent="📤 Compartir en WhatsApp",2000); return; }
+      shareWa(txt+FOOTER); return; }
+    copyTxt(hay?txt+FOOTER:"📋 Todavía no hay resultados hoy.",e.target,"⧉ Copiar resultados para WhatsApp"); }
 });
 ["cMonto","cPaga","cTMonto","cTPaga"].forEach(k=>{ const el=$(k); if(el) el.oninput=()=>{ try{ const c={}; ["cMonto","cPaga","cTMonto","cTPaga"].forEach(j=>c[j]=$(j).value); localStorage.setItem("bot-calc",JSON.stringify(c)); }catch(e){} renderCalc(); }; });
 
