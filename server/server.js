@@ -2846,7 +2846,7 @@ const server = http.createServer(async (req, res) => {
       try { const p = await datosLotoven("mega", "resultados"); out.lotoven = { total: p.total, ultima: p.datos && p.datos.length ? p.datos[p.datos.length - 1].hora : null, mensaje: p.mensaje || null }; out.atrasado = atrasado(p); } catch (e) { out.lotoven = { error: String(e.message || e) }; }
       for (const f of MEGA_ALT) {
         const o = { fuente: f.fuente };
-        try { const html = await leer(f.url, true, true), tx = aTexto(html); o.bytes = html.length; o.otroDia = esDeOtroDia(tx.split("\n").slice(0, 400).join(" ")); const sec = seccionMega(html); o.seccion = sec ? sec.length : 0; if (sec) { const r = resultadosDeHtml(sec, "mega", f.fuente); o.total = r.total; o.mensaje = r.mensaje || null; o.horas = (r.datos || []).map((x) => x.hora + "=" + x.num).join(" "); } }
+        try { const html = await leer(f.url, true, true), tx = aTexto(html); o.bytes = html.length; o.otroDia = esDeOtroDia(tx.split("\n").slice(0, 400).join(" ")); const sec = seccionMega(html); o.seccion = sec ? sec.length : 0; if (sec) { const r = resultadosDeHtml(sec, "mega", f.fuente); o.total = r.total; o.mensaje = r.mensaje || null; o.horas = (r.datos || []).map((x) => x.hora + "=" + x.num).join(" "); if (!r.total) o.muestra = sec.replace(/\s+/g, " ").slice(0, 700); } }
         catch (e) { o.error = String(e.message || e); }
         out.fuentes.push(o);
       }
