@@ -324,7 +324,7 @@ async function respaldoMega(lot, principal) {
   for (const f of MEGA_ALT) {
     try {
       const html = await leer(f.url, true, true);
-      if (esDeOtroDia(aTexto(html).split("\n").slice(0, 120).join(" "))) continue;
+      if (esDeOtroDia(aTexto(html).split("\n").slice(0, 400).join(" "))) continue;
       const sec = seccionMega(html); if (!sec) continue;
       const r = resultadosDeHtml(sec, lot, f.fuente);
       if (r.total > 0 && !contradice(r, principal) && (!mejor || r.total > mejor.total)) mejor = r;
@@ -344,8 +344,10 @@ async function datosRespaldo(lot, principal) {
 const aMin = (h) => { const [a, b] = String(h).split(":").map(Number); return a * 60 + b; };
 // ¿Lotoven está atrasada? (en horario de sorteos, su último resultado tiene más de 70 minutos)
 function atrasado(r) {
-  const ah = aMin(horaVE()); if (ah < aMin("08:40") || ah > aMin("20:45")) return false;
-  if (!r || !r.datos || !r.datos.length) return true;
+  const ah = aMin(horaVE()); if (ah < aMin("08:40")) return false;
+  if (!r || !r.datos || !r.datos.length) return true;   // 19-dic: sin resultados hoy => buscar respaldo a cualquier hora (antes, pasadas las 8:45 pm ya no lo intentaba)
+  if (ah > aMin("20:45")) return aMin(r.datos[r.datos.length - 1].hora) < aMin("20:00") && r.datos.length < 12;   // de noche: si le falta el último sorteo, también
+
   return ah - aMin(r.datos[r.datos.length - 1].hora) > 70;
 }
 
@@ -2836,6 +2838,20 @@ const server = http.createServer(async (req, res) => {
         estadisticas: e.status === "fulfilled" ? e.value : { activo: false, error: String(e.reason && e.reason.message || e.reason) },
         resultados: r.status === "fulfilled" ? r.value : { activo: false, error: String(r.reason && r.reason.message || r.reason) },
       });
+    }
+
+    // /api/mega/diagnostico -> qué ve el servidor en cada página para Mega Animal (19-dic)
+    if (u.pathname === "/api/mega/diagnostico") {
+      const out = { ok: true, hoy: hoyVE(), hora: horaVE(), fuentes: [] };
+      try { const p = await datosLotoven("mega", "resultados"); out.lotoven = { total: p.total, ultima: p.datos && p.datos.length ? p.datos[p.datos.length - 1].hora : null, mensaje: p.mensaje || null }; out.atrasado = atrasado(p); } catch (e) { out.lotoven = { error: String(e.message || e) }; }
+      for (const f of MEGA_ALT) {
+        const o = { fuente: f.fuente };
+        try { const html = await leer(f.url, true, true), tx = aTexto(html); o.bytes = html.length; o.otroDia = esDeOtroDia(tx.split("\n").slice(0, 400).join(" ")); const sec = seccionMega(html); o.seccion = sec ? sec.length : 0; if (sec) { const r = resultadosDeHtml(sec, "mega", f.fuente); o.total = r.total; o.mensaje = r.mensaje || null; o.horas = (r.datos || []).map((x) => x.hora + "=" + x.num).join(" "); } }
+        catch (e) { o.error = String(e.message || e); }
+        out.fuentes.push(o);
+      }
+      try { const d = await datos("mega", "resultados"); out.final = { fuente: d.fuente || "lotoven", total: d.total }; } catch (e) { out.final = { error: String(e.message || e) }; }
+      return enviar(res, 200, out);
     }
 
     // /prueba -> página para revisar qué está leyendo el servidor
