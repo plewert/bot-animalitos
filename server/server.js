@@ -308,15 +308,17 @@ const MEGA_ALT = [
 ];
 function seccionMega(html) {
   const lineas = aTexto(html).split("\n"), esIni = (l) => /^(resultados )?(de )?mega animal( 40)?( hoy)?$/.test(sinAcento(l).replace(/[:#*]/g, "").trim());
-  const esOtro = (l) => { const t = titulo(l); return !!t && !/^mega animal/.test(t); };
+  const OTROS = ["lotto activo", "la granjita", "selva plus", "guacharo activo", "guacharito millonario", "lotto rey", "chance con animalitos", "ruleta activa", "granja millonaria", "lotto chaima", "lotto activo internacional", "la ricachona", "loto activo", "loto chaima", "monje millonario", "lotto activo rd internacional", "tropi gana", "lotto gato", "triple popular", "gatazo", "el arrejuntao", "ruleta royal"];
+  const esOtro = (l) => { const t0 = sinAcento(l).replace(/[:#*]/g, "").trim().replace(/ hoy$/, ""), t = titulo(t0) || (OTROS.includes(t0) ? t0 : null); return !!t && !/^mega animal/.test(t); };   // 20-dic: animalitoshoy titula "La Ricachona hoy": antes no se reconocía y se mezclaban sus sorteos
   let mejor = null;
   for (let i = 0; i < lineas.length; i++) {
     if (!esIni(lineas[i])) continue;
     let j = i + 1; while (j < lineas.length && !esIni(lineas[j]) && !esOtro(lineas[j]) && j - i < 120) j++;
     const trozo = lineas.slice(i + 1, j).join("\n");
-    if (!mejor || trozo.length > mejor.length) mejor = trozo;
+    const nh = (trozo.match(/\d{1,2}:\d{2}/g) || []).length;   // 20-dic: el menú de la página también dice "Mega Animal 40" (sin horas): se elige la sección con más horas
+    if (!mejor || nh > mejor.nh || (nh === mejor.nh && trozo.length > mejor.t.length)) mejor = { t: trozo, nh };
   }
-  return mejor;
+  return mejor ? mejor.t : null;
 }
 async function respaldoMega(lot, principal) {
   if (lot !== "mega") throw new Error("Sin respaldo");
