@@ -1335,7 +1335,8 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612192015";
+const BUILD="202612201445";
+/* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
 /* 9-dic-2026: Señal simplificada (probado 2 años, 3 loterías: +66 aciertos en 26.000 sorteos): ya no suman puntos Veneno/felinos y los otros 2 grupos, Salidores, Volteos ni "Salió tras el último". Siguen sumando: ciclo, parejas (−2), cruce, jaulas. Para volver atrás: pon todo en 0. IMPORTANTE: va aquí arriba porque el bot dibuja la pantalla al arrancar, antes de llegar a la función de la Señal. */
 var SEN_OFF={vf:1,sal:1,vol:1,ac:1};
 /* 9-dic-2026: cruce de +2 a +4 y "casi no sale tras" de −2 a −4 (probado 2 años: +16 sobre la Señal simplificada, mejora pequeña). Para volver atrás: CRU_W=2 y PAR_W=2. Van aquí arriba por lo mismo. */
@@ -3099,8 +3100,8 @@ function senalCalc0(l,st,last,P){
     if(on("vf")&&!SEN_OFF.vf) vf.filter(g=>g.nums.includes(n)).forEach(g=>{ f.push([g.tit.replace(/s$/,"")+" ("+g.sub+")",2]); sc+=2; });
     const r=top.indexOf(n);
     if(on("sal")&&!SEN_OFF.sal&&r>=0){ const p=r<3?1.5:1; /* salidor a la mitad: probado 3 años, casi no ayuda (como de 10 a 12) */ f.push(["🔥 Salidor ("+(cnt[n]||0)+" de "+h.length+")",p]); sc+=p; }
-    if(parL&&n!==last){ const z=parL(n); if(z.L<=0.7){ f.push(["↘ Casi no sale tras el "+last+" ("+z.a+": "+z.c+" veces, lo normal "+Math.round(z.e)+")",-PAR_W]); sc-=PAR_W; } }
-    if(on("ac")&&(!SEN_OFF.ac||SG_PAR(l))&&acM[n]){ const q=acE>=2?acM[n]/acE:0, p=acE>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(acM[n],3);
+    if(!SEN_SIN_PAR&&parL&&n!==last){ const z=parL(n); if(z.L<=0.7){ f.push(["↘ Casi no sale tras el "+last+" ("+z.a+": "+z.c+" veces, lo normal "+Math.round(z.e)+")",-PAR_W]); sc-=PAR_W; } }
+    if(!SEN_SIN_PAR&&on("ac")&&(!SEN_OFF.ac||SG_PAR(l))&&acM[n]){ const q=acE>=2?acM[n]/acE:0, p=acE>=2?(q>=1.8?3:q>=1.4?2:q>=1.15?1:0):Math.min(acM[n],3);
       if(p){ f.push(["✓ Salió "+acM[n]+(acM[n]===1?" vez":" veces")+" tras el "+last+(acE>=2?" ("+acTag+"lo normal: "+Math.round(acE)+")":""),p]); sc+=p; } }
     if(PEN&&PEN.has(n)){ f.push([HERM_DIA[l.id]?"🔀 Ya salió hoy en "+PENL+": casi no se repite el mismo día":"🔀 Acaba de salir en "+PENL+": casi nunca se repite enseguida",-PEN_OTRA]); sc-=PEN_OTRA; }
     /* 🎰 Tablero (probado 2022-2026): lo pegado al último que salió sale un poco menos, lo lejano un poco más. Solo loterías de 38 */
