@@ -64,6 +64,13 @@ const FUENTES = {
     histUrl: "https://resultadosvenezuela.com/lottery/granja-millonaria?date",   // historial: una página por día (?date=AAAA-MM-DD)
     desde: "2025-01-01",
   },
+  guacharito: {
+    nombre: "El Guacharito Millonario",   // 20-dic: 101 animales (0, 00 y del 01 al 99), 12 sorteos al día a las :30 (8:30 a. m. a 7:30 p. m.)
+    estadisticas: "https://lotoven.com/animalito/elguacharitomillonario/estadisticas/",
+    resultados: "https://lotoven.com/animalito/elguacharitomillonario/resultados/",
+    respaldo: "https://loteriadehoy.com/animalito/elguacharitomillonario/resultados/",
+    desde: "2024-06-01",
+  },
   inter: {
     nombre: "Lotto Internacional",
     estadisticas: "https://lotoven.com/animalito/lottoactivordint/estadisticas/",
@@ -75,7 +82,7 @@ const MINUTOS_CACHE = 5;           // cada cuánto se vuelve a leer la página c
 const ZONA = "America/Caracas";     // hora de Venezuela
 // =========================================================
 
-const MAX_NUM = { activo: 36, granjita: 36, guacharo: 75, chaima: 55, inter: 36, selva: 99, monje: 75, ruleta: 36, mega: 36, granjamil: 38 };   // Granja Millonaria: animales del 1 al 38 (sin 0 ni 00)
+const MAX_NUM = { activo: 36, granjita: 36, guacharo: 75, chaima: 55, inter: 36, selva: 99, guacharito: 99, monje: 75, ruleta: 36, mega: 36, granjamil: 38 };   // Granja Millonaria: animales del 1 al 38 (sin 0 ni 00)
 const cache = new Map();
 
 /* 16-dic-2026: los formateadores de fecha se crean UNA vez (antes se creaba uno nuevo en cada llamada; leer 8 años de historial los creaba por miles y engordaba la memoria) */
