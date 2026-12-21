@@ -1356,7 +1356,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612210040";
+const BUILD="202612210100";
 var SG_COLOR=true;
 function sgCol(n){ return (n==="0"||n==="00")?"v":([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].indexOf(+n)>=0?"r":"n"); }
 /* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
@@ -4074,8 +4074,8 @@ function mlHtml(l,st,last,P){ try{
 /* 15-dic-2026: el animal del día queda fijo en el SERVIDOR (el primer aparato que lo calcula lo guarda; PC y teléfono usan el mismo). Si el servidor no responde, sigue como antes (memoria de este aparato). */
 var ADIA_SV={}, ADIA_XS={};
 /* 17-dic-2026: 3 ANIMALES DEL DÍA (el del día de siempre + los 2 siguientes del modelo), fijos todo el día. Solo donde el modelo le gana al azar. Para volver a 1: ADIA3=[] */
-var ADIA3=["activo","granjita","inter","ruleta","guacharo","chaima"];
-var ADIA3_TXT={activo:"En 300 días salió al menos uno de los 3 en el 77% de los días; al azar sería 66%.",granjita:"En 300 días salió al menos uno de los 3 en el 76% de los días; al azar sería 65%.",inter:"En 300 días salió al menos uno de los 3 en el 78% de los días; al azar sería 68%.",ruleta:"En 300 días salió al menos uno de los 3 en el 70% de los días; al azar sería 64%.",guacharo:"En 300 días salió al menos uno de los 3 en el 56% de los días; al azar sería 40%.",chaima:"En 300 días salió al menos uno de los 3 en el 74% de los días; al azar sería 51%."};
+var ADIA3=["activo","granjita","inter","ruleta","guacharo","chaima","selva","guacharito","granjamil"]; /* 20-dic: Selva, Guacharito y Granja Millonaria también con 3 animales del día */
+var ADIA3_TXT={activo:"En 300 días salió al menos uno de los 3 en el 77% de los días; al azar sería 66%.",granjita:"En 300 días salió al menos uno de los 3 en el 76% de los días; al azar sería 65%.",inter:"En 300 días salió al menos uno de los 3 en el 78% de los días; al azar sería 68%.",ruleta:"En 300 días salió al menos uno de los 3 en el 70% de los días; al azar sería 64%.",guacharo:"En 300 días salió al menos uno de los 3 en el 56% de los días; al azar sería 40%.",chaima:"En 300 días salió al menos uno de los 3 en el 74% de los días; al azar sería 51%.",selva:"Prueba de los 3 juntos: pendiente; el primero, en pruebas de 1 año, salió en el 33% de los días.",guacharito:"Lotería nueva: en una prueba corta (2 meses) el primero salió en cerca del 17% de los días; al azar sería 12%.",granjamil:"Lotería nueva: todavía sin prueba larga."};
 function adiaXLeer(){ let M={}; try{ M=JSON.parse(localStorage.getItem("bot-adia3")||"{}"); }catch(e){} return M; }
 function adiaXPon(k,v){ const M=adiaXLeer(); M[k]=v; try{ localStorage.setItem("bot-adia3",JSON.stringify(M)); }catch(e){} }
 function adiaExtra(l,st,n){ try{ const r=mlDia(l,stHasta(l,st,0)); return r?r.filter(x=>x.n!==n).slice(0,2).map(x=>x.n):[]; }catch(e){ return []; } }
