@@ -2824,7 +2824,7 @@ const server = http.createServer(async (req, res) => {
     // ⭐ Animal del día fijo para todos los aparatos: el primero que lo calcula lo guarda (SET NX) y los demás leen ese mismo
     if (u.pathname === "/api/adia") {
       try {
-        const LOTS_OK = ["activo", "granjita", "inter", "ruleta", "guacharo", "chaima", "selva", "monje"];
+        const LOTS_OK = ["activo", "granjita", "inter", "ruleta", "guacharo", "chaima", "selva", "monje", "guacharito", "granjamil"];
         const post = req.method === "POST"; const b = post ? await leerCuerpo(req) : {};
         const lot = String(post ? b.lot : u.searchParams.get("lot") || ""), d = String(post ? b.d : u.searchParams.get("d") || "");
         if (!LOTS_OK.includes(lot) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return enviar(res, 400, { ok: false, motivo: "datos" });
