@@ -58,6 +58,12 @@ const FUENTES = {
     resultados: "https://lotoven.com/animalito/megaanimal40/resultados/",
     respaldo: "https://loteriadehoy.com/animalito/megaanimal40/resultados/",   // 15-dic-2026: lotoven se atrasa con Mega Animal (ver respaldoMega)
   },
+  granjamil: {
+    nombre: "Granja Millonaria",   // 20-dic-2026: 38 animales numerados del 1 al 38; 10 sorteos (9 a 1 p. m. y 4 a 8 p. m.). Lotoven no la tiene: hoy se lee de tuazar / animalitoshoy (ver datosSoloAlt)
+    solo: "alt",
+    histUrl: "https://resultadosvenezuela.com/lottery/granja-millonaria?date",   // historial: una página por día (?date=AAAA-MM-DD)
+    desde: "2025-01-01",
+  },
   inter: {
     nombre: "Lotto Internacional",
     estadisticas: "https://lotoven.com/animalito/lottoactivordint/estadisticas/",
@@ -69,7 +75,7 @@ const MINUTOS_CACHE = 5;           // cada cuánto se vuelve a leer la página c
 const ZONA = "America/Caracas";     // hora de Venezuela
 // =========================================================
 
-const MAX_NUM = { activo: 36, granjita: 36, guacharo: 75, chaima: 55, inter: 36, selva: 99, monje: 75, ruleta: 36, mega: 36 };
+const MAX_NUM = { activo: 36, granjita: 36, guacharo: 75, chaima: 55, inter: 36, selva: 99, monje: 75, ruleta: 36, mega: 36, granjamil: 38 };   // Granja Millonaria: animales del 1 al 38 (sin 0 ni 00)
 const cache = new Map();
 
 /* 16-dic-2026: los formateadores de fecha se crean UNA vez (antes se creaba uno nuevo en cada llamada; leer 8 años de historial los creaba por miles y engordaba la memoria) */
@@ -222,6 +228,7 @@ function esperandoSorteo(principal) {
   return !(principal && principal.datos && principal.datos.some((x) => x.hora === hh));
 }
 async function datos(lot, que) {
+  if (FUENTES[lot] && FUENTES[lot].solo === "alt") return que === "resultados" ? datosSoloAlt(lot) : { lot, que, activo: false, mensaje: "Sin estadísticas: se arman con el historial guardado" };
   if (que !== "resultados" || !FUENTES[lot] || !FUENTES[lot].respaldo) return datosLotoven(lot, que);
   let principal = null, err = null;
   try { principal = await datosLotoven(lot, que); } catch (e) { err = e; }
@@ -306,19 +313,37 @@ const MEGA_ALT = [
   { fuente: "animalitoshoy", url: "https://animalitoshoy.com/" },
   { fuente: "tuanimalitohoy", url: "https://tuanimalitohoy.com/" },
 ];
-function seccionMega(html) {
-  const lineas = aTexto(html).split("\n"), esIni = (l) => /^(resultados )?(de )?mega animal( 40)?( hoy)?$/.test(sinAcento(l).replace(/[:#*]/g, "").trim());
-  const OTROS = ["lotto activo", "la granjita", "selva plus", "guacharo activo", "guacharito millonario", "lotto rey", "chance con animalitos", "ruleta activa", "granja millonaria", "lotto chaima", "lotto activo internacional", "la ricachona", "loto activo", "loto chaima", "monje millonario", "lotto activo rd internacional", "tropi gana", "lotto gato", "triple popular", "gatazo", "el arrejuntao", "ruleta royal"];
-  const esOtro = (l) => { const t0 = sinAcento(l).replace(/[:#*]/g, "").trim().replace(/ hoy$/, ""), t = titulo(t0) || (OTROS.includes(t0) ? t0 : null); return !!t && !/^mega animal/.test(t); };   // 20-dic: animalitoshoy titula "La Ricachona hoy": antes no se reconocía y se mezclaban sus sorteos
+const INI_ALT = { mega: /^(resultados )?(de )?mega animal( 40)?( hoy)?$/, granjamil: /^(resultados )?(de )?granja millonaria( - animalitos)?( hoy)?$/ };
+const OTROS_ALT = ["lotto activo", "la granjita", "selva plus", "guacharo activo", "guacharito millonario", "el guacharito millonario", "lotto rey", "chance con animalitos", "chance con animalitos a", "chance con animalitos b", "ruleta activa", "granja millonaria", "granja millonaria - animalitos", "granja millonaria - granjazo", "el granjazo", "lotto chaima", "lotto activo internacional", "la ricachona", "loto activo", "loto chaima", "monje millonario", "lotto activo rd internacional", "tropi gana", "lotto gato", "triple popular", "gatazo", "el arrejuntao", "ruleta royal", "animalitos del oriente - fieras", "animalitos del oriente - bichitos", "animalitos del oriente - mascotas", "mega animal 40", "mega animal"];
+function seccionDe(html, lot) {
+  const ini = INI_ALT[lot]; if (!ini) return null;
+  const lineas = aTexto(html).split("\n"), norm = (l) => sinAcento(l).replace(/[:#*]/g, "").trim(), esIni = (l) => ini.test(norm(l));
+  const esOtro = (l) => { const t0 = norm(l).replace(/ hoy$/, ""), t = titulo(t0) || (OTROS_ALT.includes(t0) ? t0 : null); return !!t && !ini.test(t0) && !ini.test(norm(l)); };   // 20-dic: animalitoshoy titula "La Ricachona hoy": se reconoce para no mezclar sus sorteos
   let mejor = null;
   for (let i = 0; i < lineas.length; i++) {
     if (!esIni(lineas[i])) continue;
     let j = i + 1; while (j < lineas.length && !esIni(lineas[j]) && !esOtro(lineas[j]) && j - i < 120) j++;
     const trozo = lineas.slice(i + 1, j).join("\n");
-    const nh = (trozo.match(/\d{1,2}:\d{2}/g) || []).length;   // 20-dic: el menú de la página también dice "Mega Animal 40" (sin horas): se elige la sección con más horas
+    const nh = (trozo.match(/\d{1,2}:\d{2}/g) || []).length;   // el menú de la página también nombra la lotería (sin horas): se elige la sección con más horas
     if (!mejor || nh > mejor.nh || (nh === mejor.nh && trozo.length > mejor.t.length)) mejor = { t: trozo, nh };
   }
   return mejor ? mejor.t : null;
+}
+const seccionMega = (html) => seccionDe(html, "mega");
+// 20-dic-2026 · Granja Millonaria (y cualquier lotería que lotoven no tenga): solo se lee de las páginas alternativas
+async function datosSoloAlt(lot) {
+  let mejor = null;
+  for (const f of MEGA_ALT) {
+    try {
+      const html = await leer(f.url, true, true);
+      if (esDeOtroDia(aTexto(html).split("\n").slice(0, 400).join(" "))) continue;
+      const sec = seccionDe(html, lot); if (!sec) continue;
+      const r = resultadosDeHtml(sec, lot, f.fuente);
+      if (r.total > 0) anotarVisto(lot, r);
+      if (r.total > 0 && (!mejor || (r.total > mejor.total && !contradice(r, mejor)))) mejor = r;
+    } catch (e) {}
+  }
+  return mejor || { lot, que: "resultados", activo: true, hoy: hoyVE(), total: 0, datos: [], mensaje: "Todavía no hay sorteos hoy" };
 }
 async function respaldoMega(lot, principal) {
   if (lot !== "mega") throw new Error("Sin respaldo");
@@ -971,6 +996,14 @@ const HIST_DIAS = 365;   // lo que usa el bot
 const HIST_MAX = 2920;   // 8 años guardados para estudiar los datos (/api/historial?lot=x&dias=2920)
 const fechaMenos = (n, hoy) => { const d = new Date((hoy || hoyVE()) + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 async function bajarDia(lot, fecha) {
+  if (FUENTES[lot].histUrl) {   // 20-dic: lotería sin lotoven (Granja Millonaria): una página por día, se comprueba que la fecha de la página sea la pedida
+    const r = await fetch(FUENTES[lot].histUrl + "=" + fecha, { headers: { "User-Agent": "Mozilla/5.0 (BotAnimalitos)", "Accept": "text/html" }, signal: AbortSignal.timeout(20000) });
+    if (r.status === 404) return [];
+    if (!r.ok) throw new Error("La página respondió " + r.status);
+    const html = await r.text(), [y, m, d] = fecha.split("-");
+    if (!aTexto(html).slice(0, 6000).includes(d + "/" + m + "/" + y)) throw new Error("La página no muestra la fecha pedida");   // no se guarda: así no entra un día equivocado
+    return parseResultados(html, lot).map((x) => [x.hora, x.num]);
+  }
   const url = FUENTES[lot].resultados.replace(/\/?$/, "/") + fecha + "/";
   const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (BotAnimalitos)", "Accept": "text/html" }, signal: AbortSignal.timeout(20000) });
   if (r.status === 404) return [];
@@ -983,7 +1016,7 @@ async function completarHistorial() {
   if (!R_URL || !R_TOK || HIST.corriendo) return;
   HIST.corriendo = true;
   try {
-    for (const [desde, hasta] of [[1, HIST_DIAS], [HIST_DIAS + 1, HIST_MAX]]) for (const lot of Object.keys(FUENTES)) {
+    for (const [desde, hasta] of [[1, HIST_DIAS], [HIST_DIAS + 1, HIST_MAX]]) for (const lot of Object.keys(FUENTES).filter((l) => FUENTES[l].resultados || FUENTES[l].histUrl)) {
       const fechas = []; for (let i = desde; i <= hasta; i++) fechas.push(fechaMenos(i));
       const ya = [];
       for (let i = 0; i < fechas.length; i += 100) ya.push(...(await redis(["MGET", ...fechas.slice(i, i + 100).map((f) => "h:" + lot + ":" + f)])));
@@ -2842,19 +2875,21 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // /api/mega/diagnostico -> qué ve el servidor en cada página para Mega Animal (19-dic)
-    if (u.pathname === "/api/mega/diagnostico") {
-      const out = { ok: true, hoy: hoyVE(), hora: horaVE(), fuentes: [] };
-      try { const p = await datosLotoven("mega", "resultados"); out.lotoven = { total: p.total, ultima: p.datos && p.datos.length ? p.datos[p.datos.length - 1].hora : null, mensaje: p.mensaje || null }; out.atrasado = atrasado(p); } catch (e) { out.lotoven = { error: String(e.message || e) }; }
+    // /api/mega/diagnostico y /api/granjamil/diagnostico -> qué ve el servidor en cada página (19/20-dic)
+    { const md = u.pathname.match(/^\/api\/(mega|granjamil)\/diagnostico$/);
+    if (md) {
+      const lot = md[1], out = { ok: true, lot, hoy: hoyVE(), hora: horaVE(), fuentes: [] };
+      if (lot === "mega") { try { const p = await datosLotoven("mega", "resultados"); out.lotoven = { total: p.total, ultima: p.datos && p.datos.length ? p.datos[p.datos.length - 1].hora : null, mensaje: p.mensaje || null }; out.atrasado = atrasado(p); } catch (e) { out.lotoven = { error: String(e.message || e) }; } }
       for (const f of MEGA_ALT) {
         const o = { fuente: f.fuente };
-        try { const html = await leer(f.url, true, true), tx = aTexto(html); o.bytes = html.length; o.otroDia = esDeOtroDia(tx.split("\n").slice(0, 400).join(" ")); const sec = seccionMega(html); o.seccion = sec ? sec.length : 0; if (sec) { const r = resultadosDeHtml(sec, "mega", f.fuente); o.total = r.total; o.mensaje = r.mensaje || null; o.horas = (r.datos || []).map((x) => x.hora + "=" + x.num).join(" "); if (!r.total) o.muestra = sec.replace(/\s+/g, " ").slice(0, 700); } }
+        try { const html = await leer(f.url, true, true), tx = aTexto(html); o.bytes = html.length; o.otroDia = esDeOtroDia(tx.split("\n").slice(0, 400).join(" ")); const sec = seccionDe(html, lot); o.seccion = sec ? sec.length : 0; if (sec) { const r = resultadosDeHtml(sec, lot, f.fuente); o.total = r.total; o.mensaje = r.mensaje || null; o.horas = (r.datos || []).map((x) => x.hora + "=" + x.num).join(" "); if (!r.total) o.muestra = sec.replace(/\s+/g, " ").slice(0, 700); } }
         catch (e) { o.error = String(e.message || e); }
         out.fuentes.push(o);
       }
-      try { const d = await datos("mega", "resultados"); out.final = { fuente: d.fuente || "lotoven", total: d.total }; } catch (e) { out.final = { error: String(e.message || e) }; }
+      try { const d = await datos(lot, "resultados"); out.final = { fuente: d.fuente || "lotoven", total: d.total }; } catch (e) { out.final = { error: String(e.message || e) }; }
       return enviar(res, 200, out);
-    }
+    } }
+
 
     // /prueba -> página para revisar qué está leyendo el servidor
     if (u.pathname === "/prueba") {
