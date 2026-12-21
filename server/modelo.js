@@ -118,7 +118,7 @@ function filasDe(ds, fechaCorte, paso) {
 const P_DIA = { lr: 0.05, l2: 10, minLeaf: 300, depth: 3, iters: 120 }, P_SOR = { lr: 0.05, l2: 5, minLeaf: 200, depth: 4, iters: 70 };
 function entrenarLoteria(dias, o = {}) {
   const Dt = prepararDatos(dias), { K, nd, N } = Dt, STD = Dt.STD; _cct = -1;
-  _SRC = (o.src || []).map((dd) => { const M = new Map(); dd.forEach(([f, it]) => { const L = []; (it || []).forEach((x) => { const jj = Dt.STD.indexOf(String(x[1])); if (jj >= 0) L.push([+x[0].slice(0, 2) * 60 + +x[0].slice(3, 5), jj]); }); M.set(f, L); }); return M; }); while (_SRC.length < 2) _SRC.push(new Map()); if (nd < 400) throw new Error("poca_historia");
+  _SRC = (o.src || []).map((dd) => { const M = new Map(); dd.forEach(([f, it]) => { const L = []; (it || []).forEach((x) => { const jj = Dt.STD.indexOf(String(x[1])); if (jj >= 0) L.push([+x[0].slice(0, 2) * 60 + +x[0].slice(3, 5), jj]); }); M.set(f, L); }); return M; }); while (_SRC.length < 2) _SRC.push(new Map()); if (nd < 250) throw new Error("poca_historia");
   const holdout = o.holdout || 0, corte = nd - holdout, paso = o.paso || 3, T0 = N > 6000 ? 1300 : 600, NT = K > 60 ? 7 : 8;
   /* filas de entrenamiento y de evaluación */
   const trS = [], teS = [], trD = [], teD = [];
