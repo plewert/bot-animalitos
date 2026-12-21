@@ -1002,7 +1002,8 @@ async function bajarDia(lot, fecha) {
     if (!r.ok) throw new Error("La página respondió " + r.status);
     const html = await r.text(), [y, m, d] = fecha.split("-");
     if (!aTexto(html).slice(0, 6000).includes(d + "/" + m + "/" + y)) throw new Error("La página no muestra la fecha pedida");   // no se guarda: así no entra un día equivocado
-    return parseResultados(html, lot).map((x) => [x.hora, x.num]);
+    const filas = parseResultados(html, lot).map((x) => [x.hora, x.num]);
+    return filas.length >= 8 ? filas : [];   // 20-dic: días con menos de 8 sorteos (página vacía o con un dato suelto) no se guardan
   }
   const url = FUENTES[lot].resultados.replace(/\/?$/, "/") + fecha + "/";
   const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (BotAnimalitos)", "Accept": "text/html" }, signal: AbortSignal.timeout(20000) });
@@ -1181,6 +1182,11 @@ async function historial(lot, nd = HIST_DIAS) {
   const vals = [];
   for (let i = 0; i < fechas.length; i += 100) vals.push(...(await redis(["MGET", ...fechas.slice(i, i + 100).map((f) => "h:" + lot + ":" + f)])));
   const dias = []; fechas.forEach((f, i) => { if (vals[i]) { const it = JSON.parse(vals[i]); if (it.length) dias.push([f, it]); } });
+  if (FUENTES[lot] && FUENTES[lot].histUrl) {   // 20-dic: Granja Millonaria: se quitan días basura (menos de 8 sorteos, o idénticos al día anterior = página repetida)
+    const limpio = []; let prev = "";
+    for (const [f, it] of dias) { const k = JSON.stringify(it); if (f < hoy0 && (it.length < 8 || k === prev)) continue; prev = k; limpio.push([f, it]); }
+    dias.length = 0; dias.push(...limpio);
+  }
   const d = { ok: true, lot, desde: dias.length ? dias[0][0] : null, hasta: dias.length ? dias[dias.length - 1][0] : null, dias, cargando: HIST.corriendo, faltan: HIST.faltan };
   HISTCACHE.set(ck, { t: Date.now(), d });
   return d;
