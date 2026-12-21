@@ -845,6 +845,7 @@ html.singuia #pred>h2,html.singuia #pred .from{display:none}
 .adia .st.ok{background:#2dff8a1a;color:#2dff8a;border:1px solid #2dff8a55}
 .adia .st.no{background:#ffffff0d;color:#9fb3c8;border:1px solid #ffffff22}
 .adia.hit{border-color:#2dff8a55}
+.tripl .tr{display:flex;align-items:center;gap:8px;padding:8px 6px;border-top:1px solid #7da0c82e}.tripl .tr .k{color:#f5c842;min-width:26px}.tripl .tr .an{display:flex;gap:6px;flex:1;flex-wrap:wrap}.tripl .tr .an span{padding:3px 7px;border-radius:8px;background:#ffffff0f;font-size:13px}.tripl .tr .an span.on{background:#22c55e40;outline:1px solid #22c55e}.tripl .tr .c{font-size:12px;color:#9fb3d0;white-space:nowrap}.tripl .tr.ok .c{color:#4ade80;font-weight:700}
 .adia .f{margin-top:8px;font-size:10.5px;color:#7d8fa5;line-height:1.35}
 .tmt{border:1.5px solid var(--line);border-radius:18px;padding:12px;background:linear-gradient(180deg,#0e1630,#0a1124)}
 .tmt h2{margin:0 0 4px;color:#ffd23f}
@@ -1356,7 +1357,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612210135";
+const BUILD="202612211910";
 var SG_COLOR=true;
 function sgCol(n){ return (n==="0"||n==="00")?"v":([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].indexOf(+n)>=0?"r":"n"); }
 /* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
@@ -4072,7 +4073,12 @@ function mlHtml(l,st,last,P){ try{
     <div class="f2">${((window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].ml)||"En pruebas de 1 año acertó entre el 25% y el 27% de los sorteos con sus 8 animales; al azar sería 21%.")} No garantiza resultados: juega solo lo que puedas perder.</div></div>`; }catch(e){ return ""; } }
 /* ⭐ Animal del día = el animal con más probabilidad de salir en el día según el modelo; se calcula al empezar el día y queda fijo */
 /* 15-dic-2026: el animal del día queda fijo en el SERVIDOR (el primer aparato que lo calcula lo guarda; PC y teléfono usan el mismo). Si el servidor no responde, sigue como antes (memoria de este aparato). */
-var ADIA_SV={}, ADIA_XS={};
+var ADIA_SV={}, ADIA_XS={}, ADIA_TS={};
+/* 21-dic-2026: 2 TRIPLETAS DEL DÍA (1ª = los 3 animales del día; 2ª = favoritos 4, 5 y 6 del modelo), fijas todo el día, solo en las 4 loterías donde la prueba de 1 año les ganó al azar. Para quitarlas: TRIPL=[] */
+var TRIPL=["activo","granjita","inter","ruleta"];
+function adiaTLeer(){ let M={}; try{ M=JSON.parse(localStorage.getItem("bot-adia6")||"{}"); }catch(e){} return M; }
+function adiaTPon(k,v){ const M=adiaTLeer(); M[k]=v; try{ localStorage.setItem("bot-adia6",JSON.stringify(M)); }catch(e){} }
+function adiaTrip(l,st,n,ex){ try{ const r=mlDia(l,stHasta(l,st,0)); return r?r.filter(x=>x.n!==n&&!ex.includes(x.n)).slice(0,3).map(x=>x.n):[]; }catch(e){ return []; } }
 /* 17-dic-2026: 3 ANIMALES DEL DÍA (el del día de siempre + los 2 siguientes del modelo), fijos todo el día. Solo donde el modelo le gana al azar. Para volver a 1: ADIA3=[] */
 var ADIA3=["activo","granjita","inter","ruleta","guacharo","chaima","selva","guacharito","granjamil"]; /* 20-dic: Selva, Guacharito y Granja Millonaria también con 3 animales del día */
 var ADIA3_TXT={activo:"En 300 días salió al menos uno de los 3 en el 77% de los días; al azar sería 66%.",granjita:"En 300 días salió al menos uno de los 3 en el 76% de los días; al azar sería 65%.",inter:"En 300 días salió al menos uno de los 3 en el 78% de los días; al azar sería 68%.",ruleta:"En 300 días salió al menos uno de los 3 en el 70% de los días; al azar sería 64%.",guacharo:"En 300 días salió al menos uno de los 3 en el 56% de los días; al azar sería 40%.",chaima:"En 300 días salió al menos uno de los 3 en el 74% de los días; al azar sería 51%.",selva:"Prueba de los 3 juntos: pendiente; el primero, en pruebas de 1 año, salió en el 33% de los días.",guacharito:"Lotería nueva: en una prueba corta (4 meses) el primero salió en el 22% de los días; al azar sería 12%.",granjamil:"Lotería nueva: todavía sin prueba larga."};
@@ -4083,14 +4089,14 @@ function adiaLeer(){ let M={}; try{ M=JSON.parse(localStorage.getItem("bot-adia2
 function adiaPon(k,n){ const M=adiaLeer(); M[k]=n; try{ localStorage.setItem("bot-adia2",JSON.stringify(M)); }catch(e){} }
 async function adiaSync(l,k,td){
   try{ const r=await fetch(API_URL+"/api/adia?lot="+encodeURIComponent(l.id)+"&d="+td,{cache:"no-store",signal:AbortSignal.timeout(8000)}); const j=await r.json();
-    if(j&&j.ok&&j.n){ adiaPon(k,String(j.n)); ADIA_SV[k]="ok"; if(j.x){ adiaXPon(k,String(j.x).split("-").join(",")); ADIA_XS[k]=1; } } else if(j&&j.ok){ ADIA_SV[k]="vacio"; } else ADIA_SV[k]="fallo";
+    if(j&&j.ok&&j.n){ adiaPon(k,String(j.n)); ADIA_SV[k]="ok"; if(j.x){ adiaXPon(k,String(j.x).split("-").join(",")); ADIA_XS[k]=1; } if(j.t){ adiaTPon(k,String(j.t).split("-").join(",")); ADIA_TS[k]=1; } } else if(j&&j.ok){ ADIA_SV[k]="vacio"; } else ADIA_SV[k]="fallo";
   }catch(e){ ADIA_SV[k]="fallo"; }
   try{ renderADia(); }catch(e){} }
 async function adiaPost(l,k,td,n){
   ADIA_SV[k]="ok";
-  try{ const r=await fetch(API_URL+"/api/adia",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lot:l.id,d:td,n,x:((adiaXLeer()[k]||"").split(",").filter(Boolean).join("-"))}),signal:AbortSignal.timeout(8000)}); const j=await r.json();
+  try{ const r=await fetch(API_URL+"/api/adia",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lot:l.id,d:td,n,x:((adiaXLeer()[k]||"").split(",").filter(Boolean).join("-")),t:((adiaTLeer()[k]||"").split(",").filter(Boolean).join("-"))}),signal:AbortSignal.timeout(8000)}); const j=await r.json();
     if(j&&j.ok&&j.n&&String(j.n)!==String(n)){ adiaPon(k,String(j.n)); try{ renderADia(); }catch(e){} }
-    if(j&&j.ok&&j.x){ adiaXPon(k,String(j.x).split("-").join(",")); try{ renderADia(); }catch(e){} } ADIA_XS[k]=1; }catch(e){ ADIA_SV[k]="fallo"; } }
+    if(j&&j.ok&&j.x){ adiaXPon(k,String(j.x).split("-").join(",")); try{ renderADia(); }catch(e){} } if(j&&j.ok&&j.t){ adiaTPon(k,String(j.t).split("-").join(",")); try{ renderADia(); }catch(e){} } ADIA_XS[k]=1; ADIA_TS[k]=1; }catch(e){ ADIA_SV[k]="fallo"; } }
 function adiaGet(l,st){ const td=today(); if(l.id==="mega") return {n:null,it:(st.dia&&st.dia.fecha===td?st.dia.items:[]).filter(x=>l.A[x.num])}; /* Mega: su modelo del día no le gana al azar */ let M=adiaLeer();
   Object.keys(M).forEach(k=>{ if(!k.endsWith("|"+td)) delete M[k]; });
   const k=l.id+"|"+td, it=(st.dia&&st.dia.fecha===td?st.dia.items:[]).filter(x=>l.A[x.num]);
@@ -4106,8 +4112,12 @@ function adiaGet(l,st){ const td=today(); if(l.id==="mega") return {n:null,it:(s
   if(ADIA3.includes(l.id)&&M[k]){ const XX=adiaXLeer(); Object.keys(XX).forEach(q=>{ if(!q.endsWith("|"+td)) delete XX[q]; }); try{ localStorage.setItem("bot-adia3",JSON.stringify(XX)); }catch(e){}
     if(!XX[k]&&esperaHist(l)!=="wait"&&nHoy===it.length){ const e2=adiaExtra(l,st,M[k]); if(e2.length===2) adiaXPon(k,e2.join(",")); }
     ex=(adiaXLeer()[k]||"").split(",").filter(Boolean); if(ex.length===2&&!ADIA_XS[k]&&sv!=="vacio"&&sv!=="fallo"){ ADIA_XS[k]=0.5; adiaPost(l,k,td,M[k]); } }
+  let tr=[];
+  if(TRIPL.includes(l.id)&&M[k]&&ex.length===2){ const TT=adiaTLeer(); Object.keys(TT).forEach(q=>{ if(!q.endsWith("|"+td)) delete TT[q]; }); try{ localStorage.setItem("bot-adia6",JSON.stringify(TT)); }catch(e){}
+    if(!TT[k]&&esperaHist(l)!=="wait"&&nHoy===it.length){ const t3=adiaTrip(l,st,M[k],ex); if(t3.length===3) adiaTPon(k,t3.join(",")); }
+    tr=(adiaTLeer()[k]||"").split(",").filter(Boolean); if(tr.length===3&&!ADIA_TS[k]&&sv!=="vacio"&&sv!=="fallo"){ ADIA_TS[k]=0.5; adiaPost(l,k,td,M[k]); } }
   if(M[k]&&sv==="vacio") adiaPost(l,k,td,M[k]);
-  return {n:M[k]||null,it,ex}; }
+  return {n:M[k]||null,it,ex,tr}; }
 function adia3Html(l,o){ try{
   const L3=[o.n].concat(o.ex), quedan=Math.max(0,12-o.it.length), dias=["dom","lun","mar","mié","jue","vie","sáb"], d=new Date(), fh=dias[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
   const txt=["El de más chance hoy","Segundo con más chance","Tercero con más chance"]; let ok=0;
@@ -4115,7 +4125,14 @@ function adia3Html(l,o){ try{
     const est=sal.length?`<div class="st ok">✅ Salió a las ${fmtH12(sal[0].hora)}${sal.length>1?" · "+sal.length+" veces":""}</div>`:(quedan?`<div class="st w">⏳ Quedan ${quedan} sorteo${quedan===1?"":"s"}</div>`:`<div class="st no">Hoy no salió</div>`);
     return `<div class="r"><div class="e">${a[1]||"🐾"}</div><div><div class="n"><b>${n}</b> ${esc(a[0])}</div><div class="s">${i+1}º · ${txt[i]}</div></div></div>${est}`; }).join("");
   return `<div class="adia a3${ok?" hit":""}"><h4><span>⭐ 3 ANIMALES DEL DÍA · ${esc(l.name)}</span><small>hoy ${fh}</small></h4>${rows}
-    <div class="f"><b>Hoy salieron ${ok} de 3.</b> ${ADIA3_TXT[l.id]||""} Quedan fijos todo el día. No garantiza resultados.</div></div>`; }catch(e){ return ""; } }
+    <div class="f"><b>Hoy salieron ${ok} de 3.</b> ${ADIA3_TXT[l.id]||""} Quedan fijos todo el día. No garantiza resultados.</div></div>`+tripHtml(l,o); }catch(e){ return ""; } }
+function tripHtml(l,o){ try{
+  if(!TRIPL.includes(l.id)||!o.tr||o.tr.length!==3) return "";
+  const C=[[o.n].concat(o.ex),o.tr]; let alg=false;
+  const rows=C.map((ns,k)=>{ const n=ns.filter(x=>o.it.some(y=>y.num===x)).length; if(n===3) alg=true;
+    return `<div class="tr${n===3?" ok":""}"><b class="k">${k+1}ª</b><div class="an">${ns.map(x=>`<span class="${o.it.some(y=>y.num===x)?"on":""}">${(l.A[x]||["",""])[1]||"🐾"} ${x}</span>`).join("")}</div><div class="c">${n===3?"🎉 ¡ACERTÓ!":n+" de 3"}</div></div>`; }).join("");
+  return `<div class="adia tripl${alg?" hit":""}"><h4><span>🎯 2 TRIPLETAS DEL DÍA · ${esc(l.name)}</span><small>fijas todo el día</small></h4>${rows}
+    <div class="f">Tienen que salir los 3 animales de la tripleta. La 1ª es la de los 3 animales del día; la 2ª usa los siguientes 3 del modelo. En una prueba de 1 año (4 loterías) la 1ª salió en el 3,8% de los días y la 2ª en el 3,1%; una tripleta al azar sale en el 2%. Es de riesgo alto: no garantiza resultados. +18</div></div>`; }catch(e){ return ""; } }
 function renderADia(){ const box=$("adiaBox"); if(box) box.innerHTML=adiaHtml(L(),S()); }
 function adiaHtml(l,st){ try{
   const o=adiaGet(l,st); if(!o.n) return "";
