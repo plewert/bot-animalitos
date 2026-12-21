@@ -1348,7 +1348,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612202215";
+const BUILD="202612202255";
 var SG_COLOR=true;
 function sgCol(n){ return (n==="0"||n==="00")?"v":([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].indexOf(+n)>=0?"r":"n"); }
 /* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
@@ -3411,7 +3411,7 @@ async function cargarHist0(id){
   if(c&&c.err&&Date.now()-c.t<60000) return c;
   const api=(typeof API_URL!=="undefined"&&API_URL)?API_URL:"";
   if(!api){ HCACHE[id]={err:"sinapi",t:Date.now()}; return HCACHE[id]; }
-  try{ const r=await fetch(api+"/api/historial?lot="+id); const j=await r.json(); if(!j.ok) throw 0; const td=today(); if(Array.isArray(j.dias)) j.dias=j.dias.filter(d=>d[0]<td&&!(id==="selva"&&d[0]<SELVA_DESDE)); j.t=Date.now(); j.dia=td; j.comp=histDiaCompleto(j);
+  try{ const r=await fetch(api+"/api/historial?lot="+id); const j=await r.json(); if(!j.ok) throw 0; const td=today(); if(Array.isArray(j.dias)) j.dias=j.dias.filter(d=>d[0]<td&&!(id==="selva"&&d[0]<SELVA_DESDE)); if(id==="granjamil"&&Array.isArray(j.dias)){ let pv=""; j.dias=j.dias.filter(d=>{ const k=JSON.stringify(d[1]); if(d[1].length<8||k===pv) return false; pv=k; return true; }); } /* 20-dic: quita días basura de Granja Millonaria */ j.t=Date.now(); j.dia=td; j.comp=histDiaCompleto(j);
     try{ localStorage.setItem("bot-hist-"+id,JSON.stringify({f:td,t:j.t,comp:j.comp,dias:j.dias})); }catch(e){ try{ Object.keys(localStorage).filter(k=>k.startsWith("bot-hist-")&&k!=="bot-hist-"+id).forEach(k=>localStorage.removeItem(k)); localStorage.setItem("bot-hist-"+id,JSON.stringify({f:td,t:j.t,comp:j.comp,dias:j.dias})); }catch(e2){} } const era=HCACHE[id]&&HCACHE[id].dias&&HCACHE[id].dias.length; HCACHE[id]=j; if(!era&&j.dias&&j.dias.length) setTimeout(()=>{ try{ if(L().id===id) render(); }catch(e){} },0); return j; }
   catch(e){ return {err:"red",t:Date.now()}; }
 }
