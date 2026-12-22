@@ -1357,7 +1357,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612211910";
+const BUILD="202612212140";
 var SG_COLOR=true;
 function sgCol(n){ return (n==="0"||n==="00")?"v":([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].indexOf(+n)>=0?"r":"n"); }
 /* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
@@ -4075,7 +4075,7 @@ function mlHtml(l,st,last,P){ try{
 /* 15-dic-2026: el animal del día queda fijo en el SERVIDOR (el primer aparato que lo calcula lo guarda; PC y teléfono usan el mismo). Si el servidor no responde, sigue como antes (memoria de este aparato). */
 var ADIA_SV={}, ADIA_XS={}, ADIA_TS={};
 /* 21-dic-2026: 2 TRIPLETAS DEL DÍA (1ª = los 3 animales del día; 2ª = favoritos 4, 5 y 6 del modelo), fijas todo el día, solo en las 4 loterías donde la prueba de 1 año les ganó al azar. Para quitarlas: TRIPL=[] */
-var TRIPL=["activo","granjita","inter","ruleta"];
+var TRIPL=["activo","granjita","inter","ruleta"], TRIPL_NP=["guacharo","chaima","selva","guacharito","granjamil"]; /* NP = sin probar: salen por pedido; el azar en ellas es muy bajo */
 function adiaTLeer(){ let M={}; try{ M=JSON.parse(localStorage.getItem("bot-adia6")||"{}"); }catch(e){} return M; }
 function adiaTPon(k,v){ const M=adiaTLeer(); M[k]=v; try{ localStorage.setItem("bot-adia6",JSON.stringify(M)); }catch(e){} }
 function adiaTrip(l,st,n,ex){ try{ const r=mlDia(l,stHasta(l,st,0)); return r?r.filter(x=>x.n!==n&&!ex.includes(x.n)).slice(0,3).map(x=>x.n):[]; }catch(e){ return []; } }
@@ -4113,7 +4113,7 @@ function adiaGet(l,st){ const td=today(); if(l.id==="mega") return {n:null,it:(s
     if(!XX[k]&&esperaHist(l)!=="wait"&&nHoy===it.length){ const e2=adiaExtra(l,st,M[k]); if(e2.length===2) adiaXPon(k,e2.join(",")); }
     ex=(adiaXLeer()[k]||"").split(",").filter(Boolean); if(ex.length===2&&!ADIA_XS[k]&&sv!=="vacio"&&sv!=="fallo"){ ADIA_XS[k]=0.5; adiaPost(l,k,td,M[k]); } }
   let tr=[];
-  if(TRIPL.includes(l.id)&&M[k]&&ex.length===2){ const TT=adiaTLeer(); Object.keys(TT).forEach(q=>{ if(!q.endsWith("|"+td)) delete TT[q]; }); try{ localStorage.setItem("bot-adia6",JSON.stringify(TT)); }catch(e){}
+  if((TRIPL.includes(l.id)||TRIPL_NP.includes(l.id))&&M[k]&&ex.length===2){ const TT=adiaTLeer(); Object.keys(TT).forEach(q=>{ if(!q.endsWith("|"+td)) delete TT[q]; }); try{ localStorage.setItem("bot-adia6",JSON.stringify(TT)); }catch(e){}
     if(!TT[k]&&esperaHist(l)!=="wait"&&nHoy===it.length){ const t3=adiaTrip(l,st,M[k],ex); if(t3.length===3) adiaTPon(k,t3.join(",")); }
     tr=(adiaTLeer()[k]||"").split(",").filter(Boolean); if(tr.length===3&&!ADIA_TS[k]&&sv!=="vacio"&&sv!=="fallo"){ ADIA_TS[k]=0.5; adiaPost(l,k,td,M[k]); } }
   if(M[k]&&sv==="vacio") adiaPost(l,k,td,M[k]);
@@ -4127,12 +4127,12 @@ function adia3Html(l,o){ try{
   return `<div class="adia a3${ok?" hit":""}"><h4><span>⭐ 3 ANIMALES DEL DÍA · ${esc(l.name)}</span><small>hoy ${fh}</small></h4>${rows}
     <div class="f"><b>Hoy salieron ${ok} de 3.</b> ${ADIA3_TXT[l.id]||""} Quedan fijos todo el día. No garantiza resultados.</div></div>`+tripHtml(l,o); }catch(e){ return ""; } }
 function tripHtml(l,o){ try{
-  if(!TRIPL.includes(l.id)||!o.tr||o.tr.length!==3) return "";
-  const C=[[o.n].concat(o.ex),o.tr]; let alg=false;
+  if(!(TRIPL.includes(l.id)||TRIPL_NP.includes(l.id))||!o.tr||o.tr.length!==3) return "";
+  const C=[[o.n].concat(o.ex),o.tr]; let alg=false; const np=!TRIPL.includes(l.id), nA=Math.max(20,Object.keys(l.A||{}).length), pr=Math.pow(12/nA,3)*100, pz=(pr<1?pr.toFixed(1):pr.toFixed(0)).replace(".",",");
   const rows=C.map((ns,k)=>{ const n=ns.filter(x=>o.it.some(y=>y.num===x)).length; if(n===3) alg=true;
     return `<div class="tr${n===3?" ok":""}"><b class="k">${k+1}ª</b><div class="an">${ns.map(x=>`<span class="${o.it.some(y=>y.num===x)?"on":""}">${(l.A[x]||["",""])[1]||"🐾"} ${x}</span>`).join("")}</div><div class="c">${n===3?"🎉 ¡ACERTÓ!":n+" de 3"}</div></div>`; }).join("");
   return `<div class="adia tripl${alg?" hit":""}"><h4><span>🎯 2 TRIPLETAS DEL DÍA · ${esc(l.name)}</span><small>fijas todo el día</small></h4>${rows}
-    <div class="f">Tienen que salir los 3 animales de la tripleta. La 1ª es la de los 3 animales del día; la 2ª usa los siguientes 3 del modelo. En una prueba de 1 año (4 loterías) la 1ª salió en el 3,8% de los días y la 2ª en el 3,1%; una tripleta al azar sale en el 2%. Es de riesgo alto: no garantiza resultados. +18</div></div>`; }catch(e){ return ""; } }
+    <div class="f">Tienen que salir los 3 animales de la tripleta. La 1ª es la de los 3 animales del día; la 2ª usa los siguientes 3 del modelo. ${np?`En esta lotería todavía no está probada: una tripleta al azar sale en cerca del ${pz}% de los días, así que es muy difícil.`:`En una prueba de 1 año (4 loterías) la 1ª salió en el 3,8% de los días y la 2ª en el 3,1%; una tripleta al azar sale en el 2%.`} Es de riesgo alto: no garantiza resultados. +18</div></div>`; }catch(e){ return ""; } }
 function renderADia(){ const box=$("adiaBox"); if(box) box.innerHTML=adiaHtml(L(),S()); }
 function adiaHtml(l,st){ try{
   const o=adiaGet(l,st); if(!o.n) return "";
