@@ -1174,6 +1174,8 @@ html.singuia #pred>h2,html.singuia #pred .from{display:none}
   </div>
 
   <div class="card" style="margin-top:16px" id="gfamCard" data-view="gfam"><div id="gfamBox"></div></div>
+  <div class="card" style="margin-top:16px" id="atrCard" data-view="gfam"><div id="atrBox"></div></div>
+  <div class="card" style="margin-top:16px" id="jgCard" data-view="juegos"><div id="jgBox"></div></div>
   <div class="card" style="margin-top:16px" id="sbCard" data-view="senalb"><div id="sbBox"></div></div>
   <div class="card" style="margin-top:16px" id="cycCard" data-view="guia"><div id="cycBox"></div></div>
 <div class="card" style="margin-top:16px" id="revCard" data-view="guia"><div id="revBox"></div></div>
@@ -1203,6 +1205,7 @@ html.singuia #pred>h2,html.singuia #pred .from{display:none}
   <button data-v="gfam"><span>🧩</span>Guía+Fam</button>
   <button data-v="senalb"><span>🧪</span>Señal B</button>
   <button data-v="guia"><span>📖</span>Guía</button>
+  <button data-v="juegos"><span>🎮</span>Juegos</button>
 </nav>
 <script>/* 📡 interruptor de la Señal del 16 (true = la del 16; false = la de antes). Va aquí arriba para que exista antes de que la página empiece a dibujarse */
 const SENAL_V16=false; /* 13-dic: Señal de la versión 202612101320 (27,99 %) con 5/8 animales. Para volver a la de 8 datos: true */
@@ -1357,7 +1360,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612212140";
+const BUILD="202612222100";
 var SG_COLOR=true;
 function sgCol(n){ return (n==="0"||n==="00")?"v":([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].indexOf(+n)>=0?"r":"n"); }
 /* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
@@ -1804,7 +1807,7 @@ function render(){
   renderJaulas();
   try{renderHoy();}catch(e){}
   if(typeof renderMbar==="function") renderMbar();
-  try{ gfamPintar(); }catch(e){}
+  try{ gfamPintar(); }catch(e){} try{ atrPintar(); }catch(e){}
   try{ sbPintar(); }catch(e){}
   try{autoMsg();}catch(e){}
   if(typeof renderSal==="function"&&document.getElementById("sBody")) try{renderSal();}catch(e){}
@@ -2138,7 +2141,8 @@ function setView(v){VIEW=v; try{localStorage.setItem("bot-view",v)}catch(e){}
   document.querySelectorAll("[data-view]").forEach(el=>el.classList.toggle("vis",el.dataset.view===v));
   document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   if(MQ.matches) window.scrollTo(0,0);
-  try{ if(v==="senalb") sbPintar(); }catch(e){} }
+  try{ if(v==="senalb") sbPintar(); }catch(e){}
+  try{ if(v==="juegos") jgPintar(); else if(typeof jgStop==="function") jgStop(); }catch(e){} }
 function placeFij(){ const f=$("fijWrap"), slot=$("fijSlotPc"), card=$("fijCard"); if(!f||!slot||!card) return;
   if(MQ.matches){ if(f.parentNode!==card) card.appendChild(f); } else { if(f.parentNode!==slot) slot.appendChild(f); } }
 function applyMQ(){document.body.classList.toggle("inapp",MQ.matches); placeFij(); setView(VIEW);}
@@ -3270,6 +3274,44 @@ function gfamPintar(){ const bx=$("gfamBox"); if(!bx) return; const l=L(), st=S(
   if(!l.roulette){ bx.innerHTML=tit+`<p class="note">Solo para Lotto Activo, La Granjita e Inter.</p>`; return; }
   if(last==null){ bx.innerHTML=tit+`<div class="empty">Toca el animal que acaba de salir en ${esc(l.name)}.</div>`; return; }
   const P=predict(GD(),last,h[h.length-2]); bx.innerHTML=tit+guiaFamHtml(l,st,last,P); }
+/* 🧲 22-dic-2026: ANIMALES QUE SE ATRAEN (panel nuevo en Guía+Fam). Para un animal, los 6 que más veces salieron justo DESPUÉS de él (veces y %), con las mismas tablas de parejas del servidor (/api/parejas).
+   Solo se muestra; no cambia la Señal ni ninguna lista. Solo Activo, Granjita, Inter y Ruleta. Para quitarlo: ATR_ON=false */
+var ATR_ON=true, ATR_SEL=null, ATR_TRY=0;
+(function(){ const st=document.createElement("style"); st.textContent=`
+ .atr h2{font-size:15px;margin:0 0 4px}.atr .nt{opacity:.8;margin:2px 0 8px;font-size:12px;line-height:1.35}
+ .atr .bar{display:flex;gap:8px;margin:8px 0}.atr .bar input{flex:1;min-width:0;padding:9px 12px;border:1px solid rgba(255,210,63,.5);border-radius:12px;background:rgba(0,0,0,.3);color:inherit;font:inherit}
+ .atr .bar button{padding:9px 12px;border-radius:12px;border:1px solid rgba(255,210,63,.6);background:rgba(255,210,63,.12);color:#ffd23f;font:700 13px Rajdhani,sans-serif}
+ .atr .hd{font:700 15px Rajdhani,sans-serif;margin:8px 0 6px}.atr .hd small{opacity:.7;font-weight:600}.atr .vl{margin:0 0 8px;font-size:14px;color:#8fe8ff}.atr .ax .vv{display:block;color:#8fe8ff;opacity:.95;margin-top:2px}.atr .ln .vv{color:#8fe8ff}
+ .atr .rw{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+ .atr .ax{border:1px solid rgba(255,210,63,.45);background:rgba(0,0,0,.25);border-radius:12px;padding:8px 10px;text-align:left;color:inherit;font:700 15px Rajdhani,sans-serif;cursor:pointer}
+ .atr .ax .e{font-size:20px;margin-right:4px}.atr .ax small{display:block;font:600 12px Rajdhani,sans-serif;opacity:.75}
+ .atr .ax i{position:absolute}.atr .ax.f1{border-color:#2dff8a;background:rgba(45,255,138,.08)}
+ .atr details{margin-top:10px}.atr summary{cursor:pointer;font:700 13px Rajdhani,sans-serif;color:#ffd23f}
+ .atr .ln{font:600 13px Rajdhani,sans-serif;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}.atr .ln b{color:#ffd23f}
+ .atr .av{font:600 12px Rajdhani,sans-serif;opacity:.7;margin-top:8px;line-height:1.35}`; document.head.appendChild(st); })();
+function atrNorm(t){ return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim(); }
+function atrBuscar(l,q){ q=atrNorm(q); if(!q) return null; const ks=l.order.filter(n=>l.A[n]);
+  let n=ks.find(k=>k===q); if(n==null&&/^\d+$/.test(q)) n=ks.find(k=>+k===+q&&k!=="0"&&k!=="00"); if(n==null) n=ks.find(k=>atrNorm(l.A[k][0]).startsWith(q)); return n==null?null:n; }
+function atrFilas(l,tb,a){ const r=(tb.T||{})[a]; if(!r) return null; let tot=0; Object.keys(r).forEach(b=>{ tot+=r[b]; });
+  const arr=Object.keys(r).filter(b=>l.A[b]).sort((x,y)=>r[y]-r[x]).slice(0,6).map(b=>({n:b,c:r[b],p:100*r[b]/(((tb.N||{})[a])||tot||1)})); return {tot,arr,veces:(tb.N||{})[a]||tot}; }
+function atrRes(l,tb,a){ const o=atrFilas(l,tb,a); if(!o||!o.arr.length) return `<div class="t">Todavía no hay datos de este animal.</div>`;
+  const pc=x=>(Math.round(x*10)/10).toLocaleString("es-VE");
+  const vh=(n)=>{ const v=volteo(l,n); return v?`${l.A[v][1]} ${v} ${esc(l.A[v][0])}`:""; }; const va=vh(a);
+  return `<div class="hd">${l.A[a][1]} ${a} ${esc(l.A[a][0])} <small>· salió ${o.veces} veces</small></div>${va?`<div class="vl">⇄ <b>Volteo:</b> ${va}</div>`:`<div class="vl">⇄ Este animal no tiene volteo</div>`}<div class="t" style="margin:0 0 6px">Después de él, estos son los 6 que más veces salieron justo después:</div>
+  <div class="rw">${o.arr.map((x,i)=>`<button class="ax" type="button" data-a="${x.n}"><span class="e">${l.A[x.n][1]}</span>${x.n} ${esc(l.A[x.n][0])}<small>${i+1}º · ${x.c} veces · ${pc(x.p)} %</small>${vh(x.n)?`<small class="vv">⇄ ${vh(x.n)}</small>`:""}</button>`).join("")}</div>`; }
+function atrPintar(){ const bx=$("atrBox"); if(!bx) return; const l=L(), st=S(), h=st.hist, last=h[h.length-1];
+  const tit=`<div class="atr"><h2>🧲 Animales que se atraen</h2><div class="nt">${esc(l.name)} · los que más salen justo después de cada animal, contados con todo el historial.</div>`;
+  if(!ATR_ON||!PAR_ON(l)){ bx.innerHTML=tit+`<p class="note">Solo para Lotto Activo, La Granjita, Lotto Inter y Ruleta Activa.</p></div>`; return; }
+  const tb=parTabla(l); if(!tb||!tb.T){ bx.innerHTML=tit+`<p class="note">Cargando los datos…</p></div>`; if(ATR_TRY++<6) setTimeout(()=>{ try{ atrPintar(); }catch(e){} },2500); return; }
+  ATR_TRY=0; const a=(ATR_SEL&&l.A[ATR_SEL])?ATR_SEL:last;
+  const todos=l.order.filter(n=>l.A[n]&&tb.T[n]).map(n=>{ const o=atrFilas(l,tb,n); return o?`<div class="ln">${l.A[n][1]} <b>${n}</b> ${esc(l.A[n][0])}${volteo(l,n)?` <span class="vv">(⇄ ${volteo(l,n)})</span>`:""} → ${o.arr.slice(0,3).map(x=>x.n+" "+esc(l.A[x.n][0])).join(", ")}</div>`:""; }).join("");
+  bx.innerHTML=tit+`<div class="bar"><input id="atrIn" placeholder="Buscar número o animal" autocomplete="off"><button type="button" id="atrUlt">Último</button></div>
+   <div id="atrRes">${a!=null&&l.A[a]?atrRes(l,tb,a):`<div class="empty">Toca el animal que acaba de salir en ${esc(l.name)} o búscalo arriba.</div>`}</div>
+   <details><summary>Ver los 38 animales (los 3 primeros de cada uno)</summary>${todos}</details>
+   <div class="av">Con 38 animales, al azar cada uno saldría cerca del 2,6 % de las veces. Es una pista, no una garantía. Juega solo lo que puedas perder. +18</div></div>`; }
+document.addEventListener("input",e=>{ if(!e.target||e.target.id!=="atrIn") return; try{ const l=L(), tb=parTabla(l); if(!tb) return; const n=atrBuscar(l,e.target.value); if(n!=null){ ATR_SEL=n; $("atrRes").innerHTML=atrRes(l,tb,n); } }catch(x){} });
+document.addEventListener("click",e=>{ try{ const l=L(), tb=parTabla(l); if(e.target.closest("#atrUlt")){ ATR_SEL=null; atrPintar(); return; }
+  const b=e.target.closest("#atrBox .ax"); if(b&&tb){ ATR_SEL=b.dataset.a; $("atrRes").innerHTML=atrRes(l,tb,ATR_SEL); const i=$("atrIn"); if(i) i.value=""; } }catch(x){} });
 /* 💎 17-dic-2026: COMBINACIONES FUERTES (solo se muestran; no cambian puntos ni listas). Pares "animal → el que sale en el sorteo siguiente" que más se dieron en Activo, Granjita, Inter y Ruleta (hasta 2024)
    y que siguieron saliendo más de lo normal en 2025-26 (15 de las 20 mejores). Salen como etiqueta en la Señal B y en el Modelo B. Para quitarlas: SB_COMB_ON=false */
 var SB_COMB_ON=true, SB_COMB={"31": ["09"], "10": ["08"], "28": ["12"], "34": ["06"], "23": ["01"], "26": ["10"], "01": ["29"], "13": ["21"], "27": ["22"], "33": ["04"], "32": ["14"], "18": ["03"], "35": ["33"], "06": ["27"], "05": ["36"]};
@@ -5678,6 +5720,136 @@ body.inapp .chtop{display:none}
     return h+caja(l); };
   document.addEventListener("click",e=>{ const b=e.target.closest('[data-tp="cp"]'); if(!b) return; try{ copyTxt(txt(L()),b,"⧉ Copiar tripletas"); }catch(er){} });
 })();
+</script>
+<script>
+/* 🎮 22-dic-2026: JUEGOS (Avioncito y Memoria). Solo diversión: sin dinero ni apuestas, no cambia la Señal ni ninguna lista. Reto del día igual para todos + ranking del día y de la semana (lo guarda el servidor). Para quitarlo: JG_ON=false */
+var JG_ON=true;
+var JG={sel:null,per:"dia",modo:"reto",run:null,raf:0,rk:null};
+(function(){ const st=document.createElement("style"); st.textContent=`
+ .jg h2{font-size:15px;margin:0 0 4px}.jg .nt{opacity:.8;margin:2px 0 8px;font-size:12px;line-height:1.35}
+ .jg .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
+ .jg .tl{border:1px solid rgba(91,227,255,.45);background:rgba(0,0,0,.25);border-radius:14px;padding:12px;text-align:left;color:inherit;cursor:pointer;font:700 16px Rajdhani,sans-serif}
+ .jg .tl .ic{font-size:30px;display:block}.jg .tl small{display:block;font:600 12px Rajdhani,sans-serif;opacity:.75;margin-top:2px}.jg .tl em{display:block;font:700 12px Rajdhani,sans-serif;color:#ffd23f;font-style:normal;margin-top:6px}
+ .jg .top{display:flex;align-items:center;gap:8px;margin-bottom:6px}.jg .top b{font:800 16px Rajdhani,sans-serif;color:#5be3ff}
+ .jg .bk{padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:none;color:inherit;font:700 13px Rajdhani,sans-serif;cursor:pointer}
+ .jg .sts{display:flex;justify-content:space-between;font:700 14px Rajdhani,sans-serif;margin:4px 2px}.jg .sts b{color:#ffd23f}
+ .jg .wrap{position:relative;max-width:420px;margin:0 auto;border:1px solid rgba(91,227,255,.4);border-radius:14px;overflow:hidden;background:#050a18}
+ .jg canvas{display:block;width:100%;touch-action:none}
+ .jg .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(5,10,24,.82);text-align:center;padding:14px}
+ .jg .ov b{font:800 22px Rajdhani,sans-serif;color:#ffd23f}.jg .ov .s{font:600 13px Rajdhani,sans-serif;opacity:.85}
+ .jg .go{padding:10px 18px;border-radius:12px;border:1px solid #5be3ff;background:rgba(91,227,255,.15);color:#5be3ff;font:800 15px Rajdhani,sans-serif;cursor:pointer}
+ .jg .md{display:flex;gap:8px;margin:8px 0;justify-content:center}.jg .md button{padding:6px 12px;border-radius:10px;border:1px solid rgba(255,210,63,.5);background:none;color:#ffd23f;font:700 13px Rajdhani,sans-serif;cursor:pointer}.jg .md button.on{background:rgba(255,210,63,.18)}
+ .jg .mg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;min-height:300px}
+ .jg .cd{height:74px;border-radius:12px;border:2px solid #23386b;background:#1b2f66;color:#5be3ff;font:800 24px Rajdhani,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;line-height:1.1;user-select:none}
+ .jg .cd.up{background:#0d1730;border-color:#ffd23f;color:#e8f1ff}.jg .cd.ok{background:#0e3228;border-color:#2dff8a;color:#2dff8a}.jg .cd small{font:700 12px Rajdhani,sans-serif}.jg .cd .e{font-size:22px}
+ .jg .rk{margin-top:12px;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 10px}.jg .rk .hd{font:800 14px Rajdhani,sans-serif;color:#ffd23f;margin-bottom:4px}
+ .jg .rk .ln{display:flex;justify-content:space-between;font:600 14px Rajdhani,sans-serif;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}.jg .rk .ln.yo{color:#5be3ff;font-weight:800}.jg .rk .ln b{color:#ffd23f}
+ .jg .av{font:600 12px Rajdhani,sans-serif;opacity:.7;margin-top:8px;line-height:1.35}`; document.head.appendChild(st); })();
+const JG_J={avion:{t:"Avioncito",ic:"✈️",d:"Esquiva las rocas y recoge monedas"},memoria:{t:"Memoria",ic:"🃏",d:"Une cada número con su animalito"}};
+function jgFecha(){ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Caracas"}).format(new Date()); }catch(e){ return new Date().toISOString().slice(0,10); } }
+function jgSeed(j,f){ let h=2166136261; const s=j+f; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+function jgRng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function jgRec(j){ let o={}; try{ o=JSON.parse(localStorage.getItem("bot-jg-"+j)||"{}")||{}; }catch(e){} return o; }
+function jgGuardaRec(j,p){ const o=jgRec(j), f=jgFecha(); if(o.f!==f){ o.f=f; o.d=0; } if(p>(o.d||0)) o.d=p; if(p>(o.m||0)) o.m=p; try{ localStorage.setItem("bot-jg-"+j,JSON.stringify(o)); }catch(e){} return o; }
+function jgStop(){ if(JG.raf) cancelAnimationFrame(JG.raf); JG.raf=0; JG.run=null; }
+function jgMiHash(){ try{ return CUR?cyrb53(normCode(CUR)):""; }catch(e){ return ""; } }
+function jgApodo(){ try{ return localStorage.getItem("bot-chat-apodo")||""; }catch(e){ return ""; } }
+function jgPintar(){ const bx=$("jgBox"); if(!bx) return; if(!JG_ON){ bx.innerHTML=""; return; }
+  jgStop();
+  if(!JG.sel){ const r1=jgRec("avion"), r2=jgRec("memoria"), f=jgFecha();
+    bx.innerHTML=`<div class="jg"><h2>🎮 Juegos</h2><div class="nt">Solo diversión · sin dinero ni apuestas · no cambian la Señal. Cada día hay un reto igual para todos y un ranking del día y de la semana.</div>
+    <div class="tiles">${Object.keys(JG_J).map(k=>{ const r=k==="avion"?r1:r2; return `<button class="tl" type="button" data-j="${k}"><span class="ic">${JG_J[k].ic}</span>${JG_J[k].t}<small>${JG_J[k].d}</small><em>Récord: ${r.m||0}${r.f===f&&r.d?` · hoy: ${r.d}`:""}</em></button>`; }).join("")}</div>
+    <div class="av">+18 · Juega por diversión. Para salir en el ranking necesitas tu código activo.</div></div>`;
+    bx.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{ JG.sel=b.dataset.j; jgPintar(); }); return; }
+  const j=JG.sel, M=JG_J[j];
+  bx.innerHTML=`<div class="jg"><div class="top"><button class="bk" type="button" id="jgBack">← Juegos</button><b>${M.ic} ${M.t}</b></div>
+   <div class="sts"><span id="jgS1"></span><span id="jgS2"></span></div>
+   <div class="wrap" id="jgWrap">${j==="avion"?'<canvas id="jgCv" width="360" height="504"></canvas>':'<div class="mg" id="jgMg"></div>'}<div class="ov" id="jgOv"></div></div>
+   <div class="md"><button type="button" data-m="reto" class="${JG.modo==="reto"?"on":""}">Reto del día</button><button type="button" data-m="pract" class="${JG.modo==="pract"?"on":""}">Práctica</button></div>
+   <div class="av" style="text-align:center">${JG.modo==="reto"?"El reto del día es igual para todos y cuenta para el ranking.":"Práctica: partida distinta cada vez, no cuenta para el ranking."}</div>
+   <div class="rk" id="jgRk"></div></div>`;
+  $("jgBack").onclick=()=>{ JG.sel=null; jgPintar(); };
+  bx.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ JG.modo=b.dataset.m; jgPintar(); });
+  jgOvInicio(j); jgRank(j);
+}
+function jgOvInicio(j){ const ov=$("jgOv"); if(!ov) return; const r=jgRec(j);
+  if(j==="memoria"){ jgMemArmar(false); }
+  $("jgS1").innerHTML=`Récord: <b>${r.m||0}</b>`; $("jgS2").innerHTML="";
+  ov.style.display="flex"; ov.innerHTML=`<b>${JG_J[j].t}</b><div class="s">${j==="avion"?"Mueve el dedo (o el mouse) para guiar el avión. 3 vidas.":"Toca las cartas y une cada número con su animalito. Menos intentos y menos tiempo = más puntos."}</div><button class="go" type="button" id="jgGo">${JG.modo==="reto"?"Jugar el reto del día":"Jugar práctica"}</button>`;
+  $("jgGo").onclick=()=>{ ov.style.display="none"; j==="avion"?jgAvion():jgMemoria(); }; }
+async function jgEnviar(j,p,seg){ const ov=$("jgOvMsg"); const set=t=>{ const e=$("jgOvMsg"); if(e) e.textContent=t; };
+  if(JG.modo!=="reto"){ set("Práctica: no cuenta para el ranking."); return; }
+  if(!CUR){ set("Entra con tu código para salir en el ranking."); return; }
+  set("Guardando en el ranking...");
+  try{ const r=await fetch(API_URL+"/api/juegos/puntaje",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({juego:j,puntos:p,seg:Math.round(seg*10)/10,hash:jgMiHash(),dev:devId(),nombre:jgApodo()})}); const x=await r.json();
+    if(x.ok){ set("✅ Guardado en el ranking de hoy y de la semana."); jgRank(j); } else set(x.error||"No se pudo guardar."); }catch(e){ set("Sin conexión: no se pudo guardar en el ranking."); } }
+function jgFin(j,p,seg){ const o=jgGuardaRec(j,p), ov=$("jgOv"); if(!ov) return; ov.style.display="flex";
+  $("jgS1").innerHTML=`Récord: <b>${o.m||0}</b>`;
+  ov.innerHTML=`<b>${j==="memoria"?"¡Terminaste!":"Fin de la partida"}</b><div class="s" style="font-size:30px;font-weight:800;color:#ffd23f">${p} puntos</div><div class="s">Tu mejor de hoy: ${o.d||0} · Récord: ${o.m||0}</div><div class="s" id="jgOvMsg"></div><button class="go" type="button" id="jgGo">Jugar otra vez</button>`;
+  $("jgGo").onclick=()=>{ ov.style.display="none"; j==="avion"?jgAvion():jgMemoria(); };
+  jgEnviar(j,p,seg); }
+async function jgRank(j){ const bx=$("jgRk"); if(!bx) return; const per=JG.per;
+  bx.innerHTML=`<div class="hd">🏆 Ranking · ${JG_J[j].t}</div><div class="md" style="justify-content:flex-start;margin:4px 0"><button type="button" data-p="dia" class="${per==="dia"?"on":""}">Hoy</button><button type="button" data-p="semana" class="${per==="semana"?"on":""}">Semana</button></div><div id="jgRl" class="av">Cargando...</div>`;
+  bx.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ JG.per=b.dataset.p; jgRank(j); });
+  try{ const r=await fetch(API_URL+"/api/juegos/ranking?juego="+j+"&periodo="+per+"&hash="+encodeURIComponent(jgMiHash()),{cache:"no-store"}); const x=await r.json(); const el=$("jgRl"); if(!el||JG.sel!==j) return;
+    if(!x.ok){ el.textContent="No se pudo cargar el ranking."; return; }
+    if(!x.top.length){ el.textContent="Todavía nadie juega "+(per==="dia"?"hoy":"esta semana")+". ¡Sé el primero!"; return; }
+    el.className=""; el.innerHTML=x.top.map(t=>`<div class="ln${t.yo?" yo":""}"><span>${t.pos<=3?["🥇","🥈","🥉"][t.pos-1]:t.pos+"."} ${esc(t.n)}${t.yo?" (tú)":""}</span><b>${t.p}</b></div>`).join("")+(x.yo&&x.yo.pos>10?`<div class="ln yo"><span>${x.yo.pos}. Tú</span><b>${x.yo.p}</b></div>`:"")+`<div class="av">${x.total} jugador${x.total===1?"":"es"} ${per==="dia"?"hoy":"esta semana"}.</div>`;
+  }catch(e){ const el=$("jgRl"); if(el) el.textContent="Sin conexión con el ranking."; } }
+/* ---------- ✈️ Avioncito ---------- */
+function jgAvion(){ jgStop(); const cv=$("jgCv"); if(!cv) return; const dp=Math.min(2,window.devicePixelRatio||1); cv.width=360*dp; cv.height=504*dp; const ctx=cv.getContext("2d"), W=360, H=504, PY=440;
+  const seed=JG.modo==="reto"?jgSeed("avion",jgFecha()):(Math.random()*4294967296)>>>0, R=jgRng(seed);
+  const stars=[]; for(let i=0;i<45;i++) stars.push({x:Math.random()*W,y:Math.random()*H,v:20+Math.random()*60});
+  const g={t:0,x:180,tx:180,lives:3,inv:0,obs:[],coi:[],ts:0.6,tc:1,coins:0,fin:false,pops:[]};
+  JG.run=g;
+  const px=e=>{ const r=cv.getBoundingClientRect(); g.tx=Math.max(16,Math.min(W-16,(e.clientX-r.left)/r.width*W)); };
+  cv.onpointerdown=e=>{ try{ cv.setPointerCapture(e.pointerId); }catch(er){} px(e); }; cv.onpointermove=px;
+  const sc=()=>Math.floor(g.t*10)+g.coins*10;
+  function step(dt){ g.t+=dt; g.inv=Math.max(0,g.inv-dt);
+    const mv=420*dt; g.x+=Math.max(-mv,Math.min(mv,g.tx-g.x));
+    g.ts-=dt; if(g.ts<=0){ g.obs.push({x:24+R()*(W-48),y:-30,r:15+R()*11,v:170+Math.min(210,g.t*4)+R()*40,k:R()<.5?1:0}); g.ts=Math.max(.4,.95-g.t*.01); }
+    g.tc-=dt; if(g.tc<=0){ g.coi.push({x:24+R()*(W-48),y:-20,v:150}); g.tc=.8+R()*.5; }
+    g.obs.forEach(o=>o.y+=o.v*dt); g.coi.forEach(c=>c.y+=c.v*dt);
+    for(let i=g.obs.length-1;i>=0;i--){ const o=g.obs[i]; if(o.y>H+40){ g.obs.splice(i,1); continue; }
+      if(g.inv<=0&&Math.hypot(o.x-g.x,o.y-PY)<o.r+11){ g.lives--; g.inv=1.3; g.obs.splice(i,1); if(g.lives<=0){ g.fin=true; } } }
+    for(let i=g.coi.length-1;i>=0;i--){ const c=g.coi[i]; if(c.y>H+30){ g.coi.splice(i,1); continue; }
+      if(Math.hypot(c.x-g.x,c.y-PY)<22){ g.coins++; g.pops.push({x:c.x,y:PY-20,t:0}); g.coi.splice(i,1); } }
+    g.pops.forEach(p=>p.t+=dt); g.pops=g.pops.filter(p=>p.t<.6);
+    stars.forEach(s=>{ s.y+=s.v*dt; if(s.y>H){ s.y=0; s.x=Math.random()*W; } }); }
+  function draw(){ const k=cv.width/W; ctx.setTransform(k,0,0,k,0,0); ctx.fillStyle="#050a18"; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#7a8cb8"; stars.forEach(s=>ctx.fillRect(s.x,s.y,2,2));
+    g.obs.forEach(o=>{ ctx.fillStyle=o.k?"#6e6482":"#46568a"; ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,7); ctx.fill(); ctx.strokeStyle="rgba(255,255,255,.25)"; ctx.lineWidth=2; ctx.stroke(); });
+    g.coi.forEach(c=>{ ctx.fillStyle="#ffd23f"; ctx.beginPath(); ctx.arc(c.x,c.y,11,0,7); ctx.fill(); ctx.fillStyle="#7a5200"; ctx.font="bold 13px sans-serif"; ctx.textAlign="center"; ctx.fillText("$",c.x,c.y+5); });
+    if(!(g.inv>0&&Math.floor(g.t*14)%2)){ const x=g.x; ctx.fillStyle="#5be3ff"; ctx.beginPath(); ctx.moveTo(x,PY-26); ctx.lineTo(x+9,PY-2); ctx.lineTo(x+28,PY+12); ctx.lineTo(x+28,PY+18); ctx.lineTo(x+7,PY+12); ctx.lineTo(x+5,PY+26); ctx.lineTo(x+13,PY+31); ctx.lineTo(x+13,PY+35); ctx.lineTo(x,PY+32); ctx.lineTo(x-13,PY+35); ctx.lineTo(x-13,PY+31); ctx.lineTo(x-5,PY+26); ctx.lineTo(x-7,PY+12); ctx.lineTo(x-28,PY+18); ctx.lineTo(x-28,PY+12); ctx.lineTo(x-9,PY-2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#ffd23f"; ctx.beginPath(); ctx.moveTo(x-6,PY+36); ctx.lineTo(x+6,PY+36); ctx.lineTo(x,PY+46+(Math.floor(g.t*30)%2)*5); ctx.fill(); }
+    ctx.fillStyle="#ffd23f"; ctx.font="bold 18px sans-serif"; ctx.textAlign="center"; g.pops.forEach(p=>{ ctx.globalAlpha=1-p.t/.6; ctx.fillText("+10",p.x,p.y-p.t*50); }); ctx.globalAlpha=1; }
+  const hud=()=>{ const a=$("jgS1"), b=$("jgS2"); if(!a||!b) return; a.innerHTML=`Puntos: <b>${sc()}</b>`; b.innerHTML="Vidas: "+"❤️".repeat(Math.max(0,g.lives)); };
+  let acc=0, last=performance.now(), hc=0;
+  function loop(now){ if(JG.run!==g) return; acc+=Math.min(.1,(now-last)/1000); last=now;
+    while(acc>=1/60&&!g.fin){ step(1/60); acc-=1/60; }
+    draw(); if(++hc%6===0) hud();
+    if(g.fin){ hud(); JG.raf=0; JG.run=null; jgFin("avion",sc(),g.t); return; }
+    JG.raf=requestAnimationFrame(loop); }
+  hud(); JG.raf=requestAnimationFrame(loop); }
+/* ---------- 🃏 Memoria ---------- */
+function jgMemArmar(){ const bx=$("jgMg"); if(!bx) return; const l=LOTS.find(x=>x.id==="activo")||L();
+  const ks=l.order.filter(n=>l.A[n]&&n!=="0"&&n!=="00"); const R=jgRng(JG.modo==="reto"?jgSeed("memoria",jgFecha()):(Math.random()*4294967296)>>>0);
+  const pool=ks.slice(); for(let i=pool.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  const pares=pool.slice(0,6), cs=[]; pares.forEach(n=>{ cs.push({n,t:"n"}); cs.push({n,t:"a"}); });
+  for(let i=cs.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [cs[i],cs[j]]=[cs[j],cs[i]]; }
+  JG.mem={l,cs,abiertas:[],hechas:0,intentos:0,t0:0,bloq:false,fin:false};
+  bx.innerHTML=cs.map((c,i)=>`<div class="cd" data-i="${i}">?</div>`).join(""); }
+function jgMemoria(){ jgStop(); jgMemArmar(); const m=JG.mem; if(!m) return; const bx=$("jgMg");
+  const hud=()=>{ const a=$("jgS1"), b=$("jgS2"); if(!a||!b) return; const s=m.t0?Math.floor((Date.now()-m.t0)/1000):0; a.innerHTML=`Intentos: <b>${m.intentos}</b> · Tiempo: <b>${s} s</b>`; b.innerHTML=`Parejas: <b>${m.hechas} de 6</b>`; };
+  hud(); const tm=setInterval(()=>{ if(JG.mem!==m||m.fin){ clearInterval(tm); return; } hud(); },500);
+  const cara=c=>c.t==="n"?c.n:`<span class="e">${m.l.A[c.n][1]}</span><small>${esc(m.l.A[c.n][0])}</small>`;
+  bx.querySelectorAll(".cd").forEach(el=>el.onclick=()=>{ if(m.bloq||m.fin||el.classList.contains("up")||el.classList.contains("ok")) return;
+    if(!m.t0) m.t0=Date.now(); const i=+el.dataset.i, c=m.cs[i]; el.classList.add("up"); el.innerHTML=cara(c); m.abiertas.push(i);
+    if(m.abiertas.length===2){ m.intentos++; const [a,b]=m.abiertas, ca=m.cs[a], cb=m.cs[b], ea=bx.children[a], eb=bx.children[b];
+      if(ca.n===cb.n&&ca.t!==cb.t){ ea.classList.add("ok"); eb.classList.add("ok"); m.hechas++; m.abiertas=[]; hud();
+        if(m.hechas===6){ m.fin=true; clearInterval(tm); const seg=(Date.now()-m.t0)/1000, p=Math.max(50,Math.min(1000,Math.round(1000-m.intentos*35-seg*6))); hud(); setTimeout(()=>{ if(JG.mem===m) jgFin("memoria",p,seg); },500); } }
+      else{ m.bloq=true; setTimeout(()=>{ [ea,eb].forEach(e=>{ e.classList.remove("up"); e.innerHTML="?"; }); m.abiertas=[]; m.bloq=false; hud(); },750); } } }); }
+try{ if(typeof VIEW!=="undefined"&&VIEW==="juegos") jgPintar(); }catch(e){}
 </script>
 </body>
 </html>
