@@ -268,8 +268,12 @@ async function datosLotoven(lot, que) {
   return resultadosDeHtml(html, lot);
 }
 // Lee el HTML de resultados y quita lo que sea de ayer
+var CHAIMA_SOLO_EN_PUNTO = true;
 function resultadosDeHtml(html, lot, fuente) {
-  const r = parseResultados(html, lot);
+  let r = parseResultados(html, lot);
+  /* 🐙 22-dic-2026 · Loto Chaima: solo hay 12 sorteos, en punto, de 8:00 a. m. a 7:00 p. m. La página de resultados trae además filas con horas
+     raras (7:14, 7:37, 8:21…, casi todas "0 Delfín") que se guardaban como sorteos. Aquí se descartan. Para quitar el filtro: CHAIMA_SOLO_EN_PUNTO=false */
+  if (lot === "chaima" && CHAIMA_SOLO_EN_PUNTO) r = r.filter((x) => /^(0[89]|1[0-9]):00$/.test(x.hora) && x.hora <= "19:00");
   // Si la página todavía muestra sorteos con hora posterior a la hora actual,
   // son de AYER (pasa después de medianoche): no se entregan como de hoy.
   const ahora = horaVE();
