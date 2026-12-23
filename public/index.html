@@ -1360,7 +1360,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612222240";
+const BUILD="202612230120";
 var SG_COLOR=true;
 function sgCol(n){ return (n==="0"||n==="00")?"v":([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].indexOf(+n)>=0?"r":"n"); }
 /* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
@@ -1379,7 +1379,7 @@ var TAB_EXTRA=true;
 var ML_FAV_OLD={activo:[1,1,1,1,1],granjita:[1,1,1,1,1],inter:[1,1,1,1,1],guacharo:[1,1,1,1,1,1,1,1],chaima:[1,1,1,1,1,1,1,1],ruleta:[1,1,1,1,1],mega:[1,1,1,1,1]};
 var ML_FAV={}, SELVA_ML=false; /* 13-dic (b500): favoritos en Guácharo y Chaima (top 8 +1: Guácharo 13,5 % vs 12,8 %; Chaima 22,0 % vs 17,7 % en prueba corta) y Selva Plus con los 8 del modelo (23,2 % vs 21,7 %). Para quitar: ML_FAV={} y SELVA_ML=false */
 /* 15-dic-2026: SEÑAL DE PAREJAS FUERTES + CICLO DOBLE (Activo, Granjita, Inter y Ruleta): suma "salió X veces tras el último" (8 años), el ciclo al doble y la jaula; sin guía ni favoritos del modelo. Probado 2 años (34.280 sorteos): 23,39 % contra 22,92 % de la Señal anterior; mejora en las 4. Para volver a la anterior: SG_PAR_ON=false */
-var SG_PAR_ON=true; function SG_PAR(l){ return SG_PAR_ON&&!!l&&["activo","granjita","inter","ruleta"].includes(l.id); }
+var GUIA_MEGA_OFF=true; var SG_PAR_ON=true; function SG_PAR(l){ return SG_PAR_ON&&!!l&&["activo","granjita","inter","ruleta"].includes(l.id); }
 var CIC_X=0.25; /* 13-dic: ciclo a ×0,5 como en la versión 10-dic (27,99 %) */
 /* 10-dic-2026: +1 al animal al que le falta 1 para completar una tripleta de hoy (ya salieron 2 de 3). Probado 2 años: +20 aciertos (poco). Para quitarlo: TRI_W=0 */
 var TRI_W=0, TRI_C={k:null,v:null};
@@ -3021,7 +3021,7 @@ function otroPen(l,st){ /* 18-dic: vuelve SOLO entre Activo e Inter y SOLO el ú
 /* 1-dic-2026: Señal equilibrada por cantidad de animales (probado 3 años): 38 animales→8, Chaima 57→10, Guácharo 77→16, Selva 101→16 */
 /* 2-dic-2026: la Guía ya no suma puntos en la Señal de Activo, Granjita e Inter (probado 3 años: Granjita +42, Activo +13, Inter +5).
    La Guía se ve aparte en el cuadro "📖 De la Guía". Para volver a como estaba: poner 2 en esas tres. */
-/* 3-dic-2026: como de 10 a 12: la Guía no suma en Activo, Granjita, Inter y Ruleta (se ve en su cuadro); en las demás +2 */ var PEN_OTRA=4; /* 14-dic (b550): lo que ya salió hoy en la otra lotería resta 3 (antes 12). Para volver: PEN_OTRA=12 */ function GUIA_PT(l){ return SG_PAR(l)?0:5; } /* 14-dic (b550): la guía vuelve a sumar +5 por fila en todas las loterías. Para quitarla en Activo/Granjita/Inter/Ruleta: devolver 0 ahí */   /* dentro de la función: se puede usar desde el arranque */
+/* 3-dic-2026: como de 10 a 12: la Guía no suma en Activo, Granjita, Inter y Ruleta (se ve en su cuadro); en las demás +2 */ var PEN_OTRA=4; /* 14-dic (b550): lo que ya salió hoy en la otra lotería resta 3 (antes 12). Para volver: PEN_OTRA=12 */ function GUIA_PT(l){ return (SG_PAR(l)||GUIA_MEGA_OFF)?0:5; } /* 23-dic-2026: NINGUNA lotería suma la guía en la Señal (se sigue viendo en su cuadro). Para volver a +5 en las que no son Activo/Granjita/Inter/Ruleta: GUIA_MEGA_OFF=false */ /* 14-dic (b550): la guía vuelve a sumar +5 por fila en todas las loterías. Para quitarla en Activo/Granjita/Inter/Ruleta: devolver 0 ahí */   /* dentro de la función: se puede usar desde el arranque */
 /* 📡 11-dic-2026: Señal del 16 de noviembre (sus 6 datos, con la misma cantidad de animales de hoy). Para volver a la de antes: SENAL_V16=false */
 /* (SENAL_V16 se declara al principio de la página, antes de todo) */
 /* 13-dic-2026: 5 animales en Activo, Granjita, Inter y Ruleta; 8 en Guácharo, Chaima, Selva Plus y Monje */ /* 15-dic-2026: 8 animales también en Activo, Granjita, Inter y Ruleta (probado 2 años: 23,4% con 7 → 26,6% con 8; al azar 18,4% → 21,1%). Para volver a 7: quita "||SG8(l)" */ function SG8(l){ return !!l&&["activo","granjita","inter","ruleta","granjamil"].includes(l.id); }
