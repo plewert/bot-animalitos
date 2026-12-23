@@ -936,6 +936,40 @@ async function chatEnviar(b) {
   await chatPoner(sala, m);
   return { ok: true, msg: chatPublico(m) };
 }
+// 🎮 22-dic-2026: JUEGOS (Avioncito y Memoria): puntaje del día y de la semana. Sin dinero ni apuestas; no toca la Señal ni nada de los animalitos. Para apagar: JUEGOS_ON = false
+var JUEGOS_ON = true;
+const JG_MAX = { avion: 30000, memoria: 1000 };
+const jgUlt = new Map();
+function semanaVE() { const d = new Date(hoyVE() + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
+const jgId = (hash) => cyrb53S(String(hash), 5);
+function jgParse(arr) { const out = []; for (let i = 0; i + 1 < (arr || []).length; i += 2) { try { const v = JSON.parse(arr[i + 1]); out.push({ id: arr[i], n: String(v.n || ""), p: +v.p || 0 }); } catch (e) {} } return out.sort((a, b) => b.p - a.p); }
+async function jgPuntaje(b) {
+  if (!JUEGOS_ON) return { ok: false, error: "Los juegos están apagados" };
+  const juego = Object.prototype.hasOwnProperty.call(JG_MAX, b.juego) ? b.juego : null; if (!juego) return { ok: false, error: "juego" };
+  if (!(await chatAuth(b.hash, b.dev))) return { ok: false, error: "Necesitas un código activo para entrar al ranking" };
+  const p = Math.floor(+b.puntos), seg = +b.seg;
+  if (!(p >= 0) || p > JG_MAX[juego] || !(seg >= 5)) return { ok: false, error: "puntaje" };
+  if (juego === "avion" && p > seg * 40 + 100) return { ok: false, error: "puntaje" };
+  if (juego === "memoria" && seg < 8) return { ok: false, error: "puntaje" };
+  const dev = String(b.dev).slice(0, 64), ult = jgUlt.get(dev) || 0; if (Date.now() - ult < 4000) return { ok: false, error: "Espera unos segundos" }; jgUlt.set(dev, Date.now());
+  const id = jgId(b.hash); let n = chatLimpio(b.nombre).slice(0, 16);
+  if (n.length < 2 || !/^[\p{L}\p{N}_ .\-]+$/u.test(n) || /betcom|admin|soporte|agencia|oficial/i.test(n) || chatProhibido(n)) n = "Cliente " + id.slice(0, 4);
+  const claves = [["jg:d:" + hoyVE() + ":" + juego, 864000], ["jg:w:" + semanaVE() + ":" + juego, 1728000]]; const res = {};
+  for (const [k, ex] of claves) {
+    const ant = await redis(["HGET", k, id]); let mejor = 0; try { mejor = ant ? +JSON.parse(ant).p || 0 : 0; } catch (e) {}
+    if (p > mejor || !ant) { await redis(["HSET", k, id, JSON.stringify({ n, p: Math.max(p, mejor) })]); await redis(["EXPIRE", k, String(ex)]); }
+    res[k.startsWith("jg:d") ? "dia" : "semana"] = Math.max(p, mejor);
+  }
+  return { ok: true, mejor: res };
+}
+async function jgRanking(juego, periodo, hash) {
+  if (!Object.prototype.hasOwnProperty.call(JG_MAX, juego)) return { ok: false, error: "juego" };
+  const k = periodo === "semana" ? "jg:w:" + semanaVE() + ":" + juego : "jg:d:" + hoyVE() + ":" + juego;
+  const todos = jgParse(await redis(["HGETALL", k])); const yo = hash ? jgId(hash) : "";
+  const top = todos.slice(0, 10).map((x, i) => ({ pos: i + 1, n: x.n, p: x.p, yo: x.id === yo ? 1 : 0 }));
+  const ix = yo ? todos.findIndex((x) => x.id === yo) : -1;
+  return { ok: true, periodo: periodo === "semana" ? "semana" : "dia", fecha: hoyVE(), semana: semanaVE(), top, total: todos.length, yo: ix >= 0 ? { pos: ix + 1, p: todos[ix].p } : null };
+}
 async function chatSistema(lot, texto) {
   const m = { id: Date.now().toString(36) + crypto.randomBytes(2).toString("hex"), t: Date.now(), n: "", x: texto, s: 1 };
   for (const sala of ["todos", lot]) if (CHAT_SALAS.includes(sala)) { try { await chatPoner(sala, Object.assign({}, m)); } catch (e) {} }
@@ -2789,6 +2823,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === "/api/tripletas") { const lot = u.searchParams.get("lot"); if (!["activo", "granjita"].includes(lot)) return enviar(res, 400, { ok: false, motivo: "loteria" });
       try { return enviar(res, 200, await tripletas(lot)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
+    if (u.pathname === "/api/juegos/puntaje" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await jgPuntaje(b)); } catch (e) { return enviar(res, 503, { ok: false, error: "No se pudo guardar" }); } }
+    if (u.pathname === "/api/juegos/ranking") { try { return enviar(res, 200, await jgRanking(u.searchParams.get("juego"), u.searchParams.get("periodo"), u.searchParams.get("hash"))); } catch (e) { return enviar(res, 503, { ok: false, error: "error" }); } }
     if (u.pathname === "/api/parejas") {
       const lot = u.searchParams.get("lot"); if (!FUENTES[lot]) return enviar(res, 400, { ok: false, motivo: "loteria" });
       try { return enviar(res, 200, await parejas(lot)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); }
