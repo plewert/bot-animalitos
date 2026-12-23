@@ -938,7 +938,7 @@ async function chatEnviar(b) {
 }
 // 🎮 22-dic-2026: JUEGOS (Avioncito y Memoria): puntaje del día y de la semana. Sin dinero ni apuestas; no toca la Señal ni nada de los animalitos. Para apagar: JUEGOS_ON = false
 var JUEGOS_ON = true;
-const JG_MAX = { avion: 30000, memoria: 1000 };
+const JG_MAX = { avion: 30000, atrapa: 1500, aventura: 8000, memoria: 1000, duelo: 1000000 };
 const jgUlt = new Map();
 function semanaVE() { const d = new Date(hoyVE() + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
 const jgId = (hash) => cyrb53S(String(hash), 5);
@@ -949,7 +949,10 @@ async function jgPuntaje(b) {
   if (!(await chatAuth(b.hash, b.dev))) return { ok: false, error: "Necesitas un código activo para entrar al ranking" };
   const p = Math.floor(+b.puntos), seg = +b.seg;
   if (!(p >= 0) || p > JG_MAX[juego] || !(seg >= 5)) return { ok: false, error: "puntaje" };
+  if (juego === "duelo") return { ok: false, error: "juego" };
   if (juego === "avion" && p > seg * 40 + 100) return { ok: false, error: "puntaje" };
+  if (juego === "atrapa" && p > seg * 25 + 50) return { ok: false, error: "puntaje" };
+  if (juego === "aventura" && p > seg * 40 + 150) return { ok: false, error: "puntaje" };
   if (juego === "memoria" && seg < 8) return { ok: false, error: "puntaje" };
   const dev = String(b.dev).slice(0, 64), ult = jgUlt.get(dev) || 0; if (Date.now() - ult < 4000) return { ok: false, error: "Espera unos segundos" }; jgUlt.set(dev, Date.now());
   const id = jgId(b.hash); let n = chatLimpio(b.nombre).slice(0, 16);
@@ -969,6 +972,78 @@ async function jgRanking(juego, periodo, hash) {
   const top = todos.slice(0, 10).map((x, i) => ({ pos: i + 1, n: x.n, p: x.p, yo: x.id === yo ? 1 : 0 }));
   const ix = yo ? todos.findIndex((x) => x.id === yo) : -1;
   return { ok: true, periodo: periodo === "semana" ? "semana" : "dia", fecha: hoyVE(), semana: semanaVE(), top, total: todos.length, yo: ix >= 0 ? { pos: ix + 1, p: todos[ix].p } : null };
+}
+
+// ⚔️ 22-dic-2026: DUELO DE MEMORIA 1 contra 1 (por código). El servidor guarda la partida en Upstash (2400 s), baraja las cartas y solo muestra las que están abiertas. Sin dinero ni apuestas.
+const DU_KEYS = Array.from({ length: 36 }, (_, i) => String(i + 1).padStart(2, "0"));
+const DU_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const duVis = new Map();
+const duMezcla = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const duGet = async (c) => { const r = await redis(["GET", "jgd:" + c]); return r ? JSON.parse(r) : null; };
+const duSet = async (c, d) => { d.v = (d.v || 0) + 1; await redis(["SET", "jgd:" + c, JSON.stringify(d), "EX", "2400"]); };
+const duNombre = (b, id) => { let n = chatLimpio(b.nombre).slice(0, 16); if (n.length < 2 || !/^[\p{L}\p{N}_ .\-]+$/u.test(n) || /betcom|admin|soporte|agencia|oficial/i.test(n) || chatProhibido(n)) n = "Cliente " + id.slice(0, 4); return n; };
+function duPublico(c, d, yo) {
+  const lado = d.a.id === yo ? "a" : d.b && d.b.id === yo ? "b" : "";
+  return { ok: true, cod: c, estado: d.estado, v: d.v, yo: lado, a: { n: d.a.n, p: d.pts.a }, b: d.b ? { n: d.b.n, p: d.pts.b } : null, turno: d.turno, ult: d.ult || null, ganador: d.ganador || "", motivo: d.motivo || "",
+    cartas: d.cartas.map((x, i) => (d.hecha[i] || d.abiertas.includes(i) ? { n: x.n, t: x.t, h: d.hecha[i] || "" } : null)), pts: d.premio || null };
+}
+async function duSuma(id, n, pts) {
+  for (const [k, ex] of [["jg:d:" + hoyVE() + ":duelo", 864000], ["jg:w:" + semanaVE() + ":duelo", 1728000]]) {
+    const ant = await redis(["HGET", k, id]); let p = 0; try { p = ant ? +JSON.parse(ant).p || 0 : 0; } catch (e) {}
+    await redis(["HSET", k, id, JSON.stringify({ n, p: p + pts })]); await redis(["EXPIRE", k, String(ex)]);
+  }
+}
+async function duFin(c, d, ganador, motivo) {
+  d.estado = "fin"; d.ganador = ganador; d.motivo = motivo || "";
+  const pa = ganador === "empate" ? 10 : ganador === "a" ? 30 : 5, pb = ganador === "empate" ? 10 : ganador === "b" ? 30 : 5;
+  d.premio = { a: pa, b: pb };
+  try { await duSuma(jgId(d.a.h), d.a.n, pa); await duSuma(jgId(d.b.h), d.b.n, pb); } catch (e) {}
+}
+async function duCrear(b) {
+  if (!JUEGOS_ON) return { ok: false, error: "Los juegos están apagados" };
+  if (!(await chatAuth(b.hash, b.dev))) return { ok: false, error: "Necesitas un código activo para retar" };
+  const id = jgId(b.hash); let cod = "";
+  for (let k = 0; k < 8; k++) { let c = ""; for (let i = 0; i < 4; i++) c += DU_ABC[crypto.randomInt(DU_ABC.length)]; if (!(await duGet(c))) { cod = c; break; } }
+  if (!cod) return { ok: false, error: "Intenta otra vez" };
+  const ks = duMezcla(DU_KEYS.slice()).slice(0, 6), cartas = []; ks.forEach((n) => { cartas.push({ n, t: "n" }); cartas.push({ n, t: "a" }); });
+  const d = { a: { id, n: duNombre(b, id), h: String(b.hash) }, b: null, estado: "espera", cartas: duMezcla(cartas), hecha: {}, abiertas: [], pts: { a: 0, b: 0 }, turno: "a", ult: null, t: Date.now() };
+  await duSet(cod, d); duVis.set(cod, { a: Date.now(), b: 0 }); return duPublico(cod, d, id);
+}
+async function duUnirse(b) {
+  if (!(await chatAuth(b.hash, b.dev))) return { ok: false, error: "Necesitas un código activo para jugar" };
+  const cod = String(b.cod || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4), id = jgId(b.hash), d = cod.length === 4 ? await duGet(cod) : null;
+  if (!d) return { ok: false, error: "Ese reto no existe o ya venció" };
+  if (d.a.id === id) return { ok: false, error: "Ese es tu propio reto: pásale el código a tu amigo" };
+  if (d.b && d.b.id !== id) return { ok: false, error: "Ese reto ya tiene rival" };
+  if (!d.b) { d.b = { id, n: duNombre(b, id), h: String(b.hash) }; if (d.b.n === d.a.n) d.b.n = d.b.n.slice(0, 13) + " 2"; d.estado = "jugando"; d.t = Date.now(); await duSet(cod, d); }
+  duVis.set(cod, Object.assign(duVis.get(cod) || { a: Date.now(), b: 0 }, { b: Date.now() }));
+  return duPublico(cod, d, id);
+}
+async function duEstado(cod, hash) {
+  cod = String(cod || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4); const d = cod.length === 4 ? await duGet(cod) : null; if (!d) return { ok: false, error: "Ese reto no existe o ya venció" };
+  const yo = jgId(hash), lado = d.a.id === yo ? "a" : d.b && d.b.id === yo ? "b" : ""; if (!lado) return { ok: false, error: "No eres parte de este duelo" };
+  const v = duVis.get(cod) || { a: Date.now(), b: Date.now() }; v[lado] = Date.now(); duVis.set(cod, v);
+  if (d.estado === "jugando") { const otro = lado === "a" ? "b" : "a"; if (d.turno === otro && v[otro] && Date.now() - v[otro] > 60000) { await duFin(cod, d, lado, "abandono"); await duSet(cod, d); } }
+  return duPublico(cod, d, yo);
+}
+async function duJugada(b) {
+  if (!(await chatAuth(b.hash, b.dev))) return { ok: false, error: "Necesitas un código activo" };
+  const cod = String(b.cod || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4), d = cod.length === 4 ? await duGet(cod) : null; if (!d) return { ok: false, error: "Ese reto no existe o ya venció" };
+  const yo = jgId(b.hash), lado = d.a.id === yo ? "a" : d.b && d.b.id === yo ? "b" : "";
+  if (!lado) return { ok: false, error: "No eres parte de este duelo" };
+  if (d.estado !== "jugando") return duPublico(cod, d, yo);
+  if (d.turno !== lado) return Object.assign(duPublico(cod, d, yo), { aviso: "No es tu turno" });
+  const i = Math.floor(+b.i); if (d.abiertas.length >= 2) d.abiertas = [];
+  if (!(i >= 0 && i < 12) || d.hecha[i] || d.abiertas.includes(i)) return Object.assign(duPublico(cod, d, yo), { aviso: "Carta no válida" });
+  d.abiertas.push(i);
+  if (d.abiertas.length === 2) {
+    const [x, y] = d.abiertas, cx = d.cartas[x], cy = d.cartas[y], ok = cx.n === cy.n && cx.t !== cy.t;
+    d.ult = { a: x, b: y, ok, por: lado };
+    if (ok) { d.hecha[x] = lado; d.hecha[y] = lado; d.pts[lado]++; d.abiertas = []; if (d.pts.a + d.pts.b >= 6) await duFin(cod, d, d.pts.a > d.pts.b ? "a" : d.pts.b > d.pts.a ? "b" : "empate", ""); }
+    else d.turno = lado === "a" ? "b" : "a";
+  }
+  const v = duVis.get(cod) || { a: Date.now(), b: Date.now() }; v[lado] = Date.now(); duVis.set(cod, v);
+  await duSet(cod, d); return duPublico(cod, d, yo);
 }
 async function chatSistema(lot, texto) {
   const m = { id: Date.now().toString(36) + crypto.randomBytes(2).toString("hex"), t: Date.now(), n: "", x: texto, s: 1 };
@@ -2824,6 +2899,10 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/tripletas") { const lot = u.searchParams.get("lot"); if (!["activo", "granjita"].includes(lot)) return enviar(res, 400, { ok: false, motivo: "loteria" });
       try { return enviar(res, 200, await tripletas(lot)); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error", error: String(e.message || e) }); } }
     if (u.pathname === "/api/juegos/puntaje" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await jgPuntaje(b)); } catch (e) { return enviar(res, 503, { ok: false, error: "No se pudo guardar" }); } }
+    if (u.pathname === "/api/juegos/duelo/crear" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await duCrear(b)); } catch (e) { return enviar(res, 503, { ok: false, error: "No se pudo crear el reto" }); } }
+    if (u.pathname === "/api/juegos/duelo/unirse" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await duUnirse(b)); } catch (e) { return enviar(res, 503, { ok: false, error: "No se pudo entrar al reto" }); } }
+    if (u.pathname === "/api/juegos/duelo/jugada" && req.method === "POST") { const b = await leerCuerpo(req); try { return enviar(res, 200, await duJugada(b)); } catch (e) { return enviar(res, 503, { ok: false, error: "No se pudo jugar" }); } }
+    if (u.pathname === "/api/juegos/duelo/estado") { try { return enviar(res, 200, await duEstado(u.searchParams.get("cod"), u.searchParams.get("hash"))); } catch (e) { return enviar(res, 503, { ok: false, error: "error" }); } }
     if (u.pathname === "/api/juegos/ranking") { try { return enviar(res, 200, await jgRanking(u.searchParams.get("juego"), u.searchParams.get("periodo"), u.searchParams.get("hash"))); } catch (e) { return enviar(res, 503, { ok: false, error: "error" }); } }
     if (u.pathname === "/api/parejas") {
       const lot = u.searchParams.get("lot"); if (!FUENTES[lot]) return enviar(res, 400, { ok: false, motivo: "loteria" });
