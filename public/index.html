@@ -1360,7 +1360,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612222100";
+const BUILD="202612222200";
 var SG_COLOR=true;
 function sgCol(n){ return (n==="0"||n==="00")?"v":([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].indexOf(+n)>=0?"r":"n"); }
 /* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
@@ -5745,38 +5745,41 @@ var JG={sel:null,per:"dia",modo:"reto",run:null,raf:0,rk:null};
  .jg .rk{margin-top:12px;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 10px}.jg .rk .hd{font:800 14px Rajdhani,sans-serif;color:#ffd23f;margin-bottom:4px}
  .jg .rk .ln{display:flex;justify-content:space-between;font:600 14px Rajdhani,sans-serif;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}.jg .rk .ln.yo{color:#5be3ff;font-weight:800}.jg .rk .ln b{color:#ffd23f}
  .jg .av{font:600 12px Rajdhani,sans-serif;opacity:.7;margin-top:8px;line-height:1.35}`; document.head.appendChild(st); })();
-const JG_J={avion:{t:"Avioncito",ic:"✈️",d:"Esquiva las rocas y recoge monedas"},memoria:{t:"Memoria",ic:"🃏",d:"Une cada número con su animalito"}};
+const JG_J={avion:{t:"Avioncito",ic:"✈️",d:"Esquiva las rocas y recoge monedas"},atrapa:{t:"Atrapa animalitos",ic:"🧺",d:"Atrapa los animalitos y evita las bombas"},aventura:{t:"Aventura",ic:"⚔️",d:"Pelea con monstruos y sube de nivel"},memoria:{t:"Memoria",ic:"🃏",d:"Solo o en duelo 1 contra 1 con un amigo"}};
+const JG_NOM=j=>(JG_J[j]||{t:"Duelos"}).t;
+function jgIniciar(j){ ({avion:jgAvion,atrapa:jgAtrapa,aventura:jgAventura,memoria:jgMemoria})[j](); }
 function jgFecha(){ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Caracas"}).format(new Date()); }catch(e){ return new Date().toISOString().slice(0,10); } }
 function jgSeed(j,f){ let h=2166136261; const s=j+f; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
 function jgRng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function jgRec(j){ let o={}; try{ o=JSON.parse(localStorage.getItem("bot-jg-"+j)||"{}")||{}; }catch(e){} return o; }
 function jgGuardaRec(j,p){ const o=jgRec(j), f=jgFecha(); if(o.f!==f){ o.f=f; o.d=0; } if(p>(o.d||0)) o.d=p; if(p>(o.m||0)) o.m=p; try{ localStorage.setItem("bot-jg-"+j,JSON.stringify(o)); }catch(e){} return o; }
-function jgStop(){ if(JG.raf) cancelAnimationFrame(JG.raf); JG.raf=0; JG.run=null; }
+function jgStop(){ if(JG.raf) cancelAnimationFrame(JG.raf); JG.raf=0; JG.run=null; if(JG.duT){ clearInterval(JG.duT); JG.duT=0; } }
 function jgMiHash(){ try{ return CUR?cyrb53(normCode(CUR)):""; }catch(e){ return ""; } }
 function jgApodo(){ try{ return localStorage.getItem("bot-chat-apodo")||""; }catch(e){ return ""; } }
 function jgPintar(){ const bx=$("jgBox"); if(!bx) return; if(!JG_ON){ bx.innerHTML=""; return; }
   jgStop();
-  if(!JG.sel){ const r1=jgRec("avion"), r2=jgRec("memoria"), f=jgFecha();
+  if(!JG.sel){ const f=jgFecha();
     bx.innerHTML=`<div class="jg"><h2>🎮 Juegos</h2><div class="nt">Solo diversión · sin dinero ni apuestas · no cambian la Señal. Cada día hay un reto igual para todos y un ranking del día y de la semana.</div>
-    <div class="tiles">${Object.keys(JG_J).map(k=>{ const r=k==="avion"?r1:r2; return `<button class="tl" type="button" data-j="${k}"><span class="ic">${JG_J[k].ic}</span>${JG_J[k].t}<small>${JG_J[k].d}</small><em>Récord: ${r.m||0}${r.f===f&&r.d?` · hoy: ${r.d}`:""}</em></button>`; }).join("")}</div>
+    <div class="tiles">${Object.keys(JG_J).map(k=>{ const r=jgRec(k); return `<button class="tl" type="button" data-j="${k}"><span class="ic">${JG_J[k].ic}</span>${JG_J[k].t}<small>${JG_J[k].d}</small><em>Récord: ${r.m||0}${r.f===f&&r.d?` · hoy: ${r.d}`:""}</em></button>`; }).join("")}</div>
     <div class="av">+18 · Juega por diversión. Para salir en el ranking necesitas tu código activo.</div></div>`;
     bx.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{ JG.sel=b.dataset.j; jgPintar(); }); return; }
-  const j=JG.sel, M=JG_J[j];
+  const j=JG.sel, M=JG_J[j]; if(JG.modo==="duelo"&&j!=="memoria") JG.modo="reto"; const duelo=JG.modo==="duelo";
   bx.innerHTML=`<div class="jg"><div class="top"><button class="bk" type="button" id="jgBack">← Juegos</button><b>${M.ic} ${M.t}</b></div>
-   <div class="sts"><span id="jgS1"></span><span id="jgS2"></span></div>
-   <div class="wrap" id="jgWrap">${j==="avion"?'<canvas id="jgCv" width="360" height="504"></canvas>':'<div class="mg" id="jgMg"></div>'}<div class="ov" id="jgOv"></div></div>
-   <div class="md"><button type="button" data-m="reto" class="${JG.modo==="reto"?"on":""}">Reto del día</button><button type="button" data-m="pract" class="${JG.modo==="pract"?"on":""}">Práctica</button></div>
-   <div class="av" style="text-align:center">${JG.modo==="reto"?"El reto del día es igual para todos y cuenta para el ranking.":"Práctica: partida distinta cada vez, no cuenta para el ranking."}</div>
+   <div class="sts"${duelo?' style="display:none"':""}><span id="jgS1"></span><span id="jgS2"></span></div>
+   <div class="wrap" id="jgWrap">${duelo?'<div id="jgDu" style="padding:12px;min-height:320px"></div>':j==="memoria"?'<div class="mg" id="jgMg"></div>':'<canvas id="jgCv" width="360" height="504"></canvas>'}${duelo?"":'<div class="ov" id="jgOv"></div>'}</div>
+   <div class="md"><button type="button" data-m="reto" class="${JG.modo==="reto"?"on":""}">Reto del día</button><button type="button" data-m="pract" class="${JG.modo==="pract"?"on":""}">Práctica</button>${j==="memoria"?`<button type="button" data-m="duelo" class="${duelo?"on":""}">Duelo 1 vs 1</button>`:""}</div>
+   <div class="av" style="text-align:center">${duelo?"Duelo con un amigo por código: gana quien junte más parejas. Suma puntos para el ranking de duelos de la semana.":JG.modo==="reto"?"El reto del día es igual para todos y cuenta para el ranking.":"Práctica: partida distinta cada vez, no cuenta para el ranking."}</div>
    <div class="rk" id="jgRk"></div></div>`;
   $("jgBack").onclick=()=>{ JG.sel=null; jgPintar(); };
   bx.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ JG.modo=b.dataset.m; jgPintar(); });
+  if(duelo){ jgDueloIni(); JG.per="semana"; jgRank("duelo"); return; }
   jgOvInicio(j); jgRank(j);
 }
 function jgOvInicio(j){ const ov=$("jgOv"); if(!ov) return; const r=jgRec(j);
   if(j==="memoria"){ jgMemArmar(false); }
   $("jgS1").innerHTML=`Récord: <b>${r.m||0}</b>`; $("jgS2").innerHTML="";
-  ov.style.display="flex"; ov.innerHTML=`<b>${JG_J[j].t}</b><div class="s">${j==="avion"?"Mueve el dedo (o el mouse) para guiar el avión. 3 vidas.":"Toca las cartas y une cada número con su animalito. Menos intentos y menos tiempo = más puntos."}</div><button class="go" type="button" id="jgGo">${JG.modo==="reto"?"Jugar el reto del día":"Jugar práctica"}</button>`;
-  $("jgGo").onclick=()=>{ ov.style.display="none"; j==="avion"?jgAvion():jgMemoria(); }; }
+  ov.style.display="flex"; ov.innerHTML=`<b>${JG_J[j].t}</b><div class="s">${{avion:"Mueve el dedo (o el mouse) para guiar el avión. 3 vidas.",atrapa:"Mueve la canasta con el dedo. Atrapa los animalitos y evita las bombas. 3 vidas, 40 segundos.",aventura:"Toca la pantalla para atacar a los monstruos que se acercan. Cada 5 muertos subes de nivel y hay cofre. 5 vidas."}[j]||"Toca las cartas y une cada número con su animalito. Menos intentos y menos tiempo = más puntos."}</div><button class="go" type="button" id="jgGo">${JG.modo==="reto"?"Jugar el reto del día":"Jugar práctica"}</button>`;
+  $("jgGo").onclick=()=>{ ov.style.display="none"; jgIniciar(j); }; }
 async function jgEnviar(j,p,seg){ const ov=$("jgOvMsg"); const set=t=>{ const e=$("jgOvMsg"); if(e) e.textContent=t; };
   if(JG.modo!=="reto"){ set("Práctica: no cuenta para el ranking."); return; }
   if(!CUR){ set("Entra con tu código para salir en el ranking."); return; }
@@ -5786,10 +5789,10 @@ async function jgEnviar(j,p,seg){ const ov=$("jgOvMsg"); const set=t=>{ const e=
 function jgFin(j,p,seg){ const o=jgGuardaRec(j,p), ov=$("jgOv"); if(!ov) return; ov.style.display="flex";
   $("jgS1").innerHTML=`Récord: <b>${o.m||0}</b>`;
   ov.innerHTML=`<b>${j==="memoria"?"¡Terminaste!":"Fin de la partida"}</b><div class="s" style="font-size:30px;font-weight:800;color:#ffd23f">${p} puntos</div><div class="s">Tu mejor de hoy: ${o.d||0} · Récord: ${o.m||0}</div><div class="s" id="jgOvMsg"></div><button class="go" type="button" id="jgGo">Jugar otra vez</button>`;
-  $("jgGo").onclick=()=>{ ov.style.display="none"; j==="avion"?jgAvion():jgMemoria(); };
+  $("jgGo").onclick=()=>{ ov.style.display="none"; jgIniciar(j); };
   jgEnviar(j,p,seg); }
 async function jgRank(j){ const bx=$("jgRk"); if(!bx) return; const per=JG.per;
-  bx.innerHTML=`<div class="hd">🏆 Ranking · ${JG_J[j].t}</div><div class="md" style="justify-content:flex-start;margin:4px 0"><button type="button" data-p="dia" class="${per==="dia"?"on":""}">Hoy</button><button type="button" data-p="semana" class="${per==="semana"?"on":""}">Semana</button></div><div id="jgRl" class="av">Cargando...</div>`;
+  bx.innerHTML=`<div class="hd">🏆 Ranking · ${JG_NOM(j)}</div><div class="md" style="justify-content:flex-start;margin:4px 0"><button type="button" data-p="dia" class="${per==="dia"?"on":""}">Hoy</button><button type="button" data-p="semana" class="${per==="semana"?"on":""}">Semana</button></div><div id="jgRl" class="av">Cargando...</div>`;
   bx.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ JG.per=b.dataset.p; jgRank(j); });
   try{ const r=await fetch(API_URL+"/api/juegos/ranking?juego="+j+"&periodo="+per+"&hash="+encodeURIComponent(jgMiHash()),{cache:"no-store"}); const x=await r.json(); const el=$("jgRl"); if(!el||JG.sel!==j) return;
     if(!x.ok){ el.textContent="No se pudo cargar el ranking."; return; }
@@ -5849,6 +5852,99 @@ function jgMemoria(){ jgStop(); jgMemArmar(); const m=JG.mem; if(!m) return; con
       if(ca.n===cb.n&&ca.t!==cb.t){ ea.classList.add("ok"); eb.classList.add("ok"); m.hechas++; m.abiertas=[]; hud();
         if(m.hechas===6){ m.fin=true; clearInterval(tm); const seg=(Date.now()-m.t0)/1000, p=Math.max(50,Math.min(1000,Math.round(1000-m.intentos*35-seg*6))); hud(); setTimeout(()=>{ if(JG.mem===m) jgFin("memoria",p,seg); },500); } }
       else{ m.bloq=true; setTimeout(()=>{ [ea,eb].forEach(e=>{ e.classList.remove("up"); e.innerHTML="?"; }); m.abiertas=[]; m.bloq=false; hud(); },750); } } }); }
+/* ---------- 🧺 Atrapa animalitos ---------- */
+function jgAtrapa(){ jgStop(); const cv=$("jgCv"); if(!cv) return; const dp=Math.min(2,window.devicePixelRatio||1); cv.width=360*dp; cv.height=504*dp; const ctx=cv.getContext("2d"), W=360, H=504, BY=450, DUR=40;
+  const l=LOTS.find(x=>x.id==="activo")||L(), ks=l.order.filter(n=>l.A[n]&&n!=="0"&&n!=="00");
+  const R=jgRng(JG.modo==="reto"?jgSeed("atrapa",jgFecha()):(Math.random()*4294967296)>>>0);
+  const g={t:0,x:180,tx:180,lives:3,got:0,it:[],ts:.5,fin:false,pops:[],hit:0}; JG.run=g;
+  const px=e=>{ const r=cv.getBoundingClientRect(); g.tx=Math.max(45,Math.min(W-45,(e.clientX-r.left)/r.width*W)); };
+  cv.onpointerdown=e=>{ try{ cv.setPointerCapture(e.pointerId); }catch(er){} px(e); }; cv.onpointermove=px;
+  const sc=()=>g.got*10;
+  function step(dt){ g.t+=dt; g.hit=Math.max(0,g.hit-dt); const mv=520*dt; g.x+=Math.max(-mv,Math.min(mv,g.tx-g.x));
+    g.ts-=dt; if(g.ts<=0){ const bomba=R()<.3; g.it.push({x:30+R()*(W-60),y:-20,v:130+Math.min(170,g.t*4)+R()*30,b:bomba,k:ks[Math.floor(R()*ks.length)]}); g.ts=Math.max(.32,.62-g.t*.006); }
+    g.it.forEach(o=>o.y+=o.v*dt);
+    for(let i=g.it.length-1;i>=0;i--){ const o=g.it[i]; if(o.y>H+30){ g.it.splice(i,1); continue; }
+      if(o.y>BY-14&&o.y<BY+24&&Math.abs(o.x-g.x)<52){ if(o.b){ g.lives--; g.hit=.6; } else { g.got++; g.pops.push({x:o.x,y:BY-20,t:0}); } g.it.splice(i,1); } }
+    g.pops.forEach(p=>p.t+=dt); g.pops=g.pops.filter(p=>p.t<.5);
+    if(g.lives<=0||g.t>=DUR) g.fin=true; }
+  function draw(){ const k=cv.width/W; ctx.setTransform(k,0,0,k,0,0); ctx.fillStyle="#050a18"; ctx.fillRect(0,0,W,H); ctx.textAlign="center";
+    g.it.forEach(o=>{ if(o.b){ ctx.fillStyle="#1e1e28"; ctx.beginPath(); ctx.arc(o.x,o.y,16,0,7); ctx.fill(); ctx.strokeStyle="#ff5a64"; ctx.lineWidth=3; ctx.stroke(); ctx.fillStyle="#ff5a64"; ctx.font="bold 18px sans-serif"; ctx.fillText("✕",o.x,o.y+6); }
+      else{ ctx.fillStyle="#14284f"; ctx.beginPath(); ctx.arc(o.x,o.y,20,0,7); ctx.fill(); ctx.strokeStyle="#ffd23f"; ctx.lineWidth=2; ctx.stroke(); ctx.font="22px sans-serif"; ctx.fillText(l.A[o.k][1],o.x,o.y+8); ctx.fillStyle="#e8f1ff"; ctx.font="bold 10px sans-serif"; ctx.fillText(o.k,o.x,o.y+32); } });
+    const x=g.x; ctx.fillStyle=g.hit>0?"#ff5a64":"#28407a"; ctx.strokeStyle="#5be3ff"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x-48,BY); ctx.lineTo(x+48,BY); ctx.lineTo(x+34,BY+36); ctx.lineTo(x-34,BY+36); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle="#ffd23f"; ctx.font="bold 18px sans-serif"; g.pops.forEach(p=>{ ctx.globalAlpha=1-p.t/.5; ctx.fillText("+10",p.x,p.y-p.t*60); }); ctx.globalAlpha=1; }
+  const hud=()=>{ const a=$("jgS1"), b=$("jgS2"); if(!a||!b) return; a.innerHTML=`Puntos: <b>${sc()}</b> · Tiempo: <b>${Math.max(0,Math.ceil(DUR-g.t))} s</b>`; b.innerHTML="Vidas: "+"❤️".repeat(Math.max(0,g.lives)); };
+  let acc=0, last=performance.now(), hc=0;
+  function loop(now){ if(JG.run!==g) return; acc+=Math.min(.1,(now-last)/1000); last=now; while(acc>=1/60&&!g.fin){ step(1/60); acc-=1/60; }
+    draw(); if(++hc%6===0) hud(); if(g.fin){ hud(); JG.raf=0; JG.run=null; jgFin("atrapa",sc(),Math.max(5,g.t)); return; } JG.raf=requestAnimationFrame(loop); }
+  hud(); JG.raf=requestAnimationFrame(loop); }
+/* ---------- ⚔️ Aventura ---------- */
+function jgAventura(){ jgStop(); const cv=$("jgCv"); if(!cv) return; const dp=Math.min(2,window.devicePixelRatio||1); cv.width=360*dp; cv.height=504*dp; const ctx=cv.getContext("2d"), W=360, H=504, GY=380, HX=70;
+  const R=jgRng(JG.modo==="reto"?jgSeed("aventura",jgFecha()):(Math.random()*4294967296)>>>0);
+  const g={t:0,hp:5,lvl:1,kills:0,xp:0,coins:0,en:[],ts:1,atk:0,cd:0,fin:false,pops:[],cofre:0,hurt:0}; JG.run=g;
+  const ataca=e=>{ if(e&&e.preventDefault) e.preventDefault(); if(g.fin||g.cd>0) return; g.atk=.22; g.cd=.34;
+    g.en.forEach(m=>{ if(m.x>HX+8&&m.x<HX+108){ m.hp--; m.x+=34; m.hit=.15; if(m.hp<=0&&!m.dead){ m.dead=true; g.kills++; g.xp+=10; g.pops.push({x:m.x,y:GY-50,t:0,s:"+10"});
+        if(g.kills%5===0){ g.lvl++; g.hp=Math.min(5,g.hp+1); g.xp+=25; g.cofre=1.4; g.coins+=50; g.pops.push({x:HX+40,y:GY-120,t:0,s:"¡Nivel "+g.lvl+"! +50 monedas"}); } } } }); g.en=g.en.filter(m=>!m.dead); };
+  cv.onpointerdown=ataca;
+  const sc=()=>g.xp+g.coins;
+  function step(dt){ g.t+=dt; g.atk=Math.max(0,g.atk-dt); g.cd=Math.max(0,g.cd-dt); g.cofre=Math.max(0,g.cofre-dt); g.hurt=Math.max(0,g.hurt-dt);
+    g.ts-=dt; if(g.ts<=0){ g.en.push({x:W+20,hp:1+Math.floor((g.lvl-1)/3),v:55+g.lvl*10+R()*20,hit:0}); g.ts=Math.max(.55,1.5-g.lvl*.1)+R()*.5; }
+    g.en.forEach(m=>{ m.x-=m.v*dt; m.hit=Math.max(0,m.hit-dt); });
+    for(let i=g.en.length-1;i>=0;i--){ if(g.en[i].x<HX+26){ g.en.splice(i,1); g.hp--; g.hurt=.4; if(g.hp<=0) g.fin=true; } }
+    g.pops.forEach(p=>p.t+=dt); g.pops=g.pops.filter(p=>p.t<1); }
+  function draw(){ const k=cv.width/W; ctx.setTransform(k,0,0,k,0,0); ctx.textAlign="center";
+    ctx.fillStyle="#0e1636"; ctx.fillRect(0,0,W,H); ctx.fillStyle="#9fb3d9"; for(let i=0;i<30;i++) ctx.fillRect((i*83)%W,(i*47)%250,2,2);
+    ctx.fillStyle="#1a2858"; for(let i=0;i<4;i++){ const mx=((i*170-g.t*20)%(W+200))-100; ctx.beginPath(); ctx.moveTo(mx,GY); ctx.lineTo(mx+90,GY-150); ctx.lineTo(mx+180,GY); ctx.fill(); }
+    ctx.fillStyle="#16463a"; ctx.fillRect(0,GY,W,H-GY); ctx.fillStyle="#2dff8a"; ctx.fillRect(0,GY,W,4);
+    g.en.forEach(m=>{ ctx.fillStyle=m.hit>0?"#fff":"#78ff96"; ctx.beginPath(); ctx.ellipse(m.x,GY-22,26,24,0,Math.PI,0); ctx.fill(); ctx.fillRect(m.x-26,GY-22,52,22); ctx.fillStyle="#0a1e0a"; ctx.fillRect(m.x-12,GY-34,6,8); ctx.fillRect(m.x+6,GY-34,6,8);
+      if(m.hp>1){ ctx.fillStyle="#ff5a64"; ctx.fillRect(m.x-22,GY-58,44*(m.hp/(1+Math.floor((g.lvl-1)/3))),5); } });
+    ctx.fillStyle=g.hurt>0?"#ff5a64":"#5be3ff"; ctx.fillRect(HX-14,GY-60,28,46); ctx.fillStyle="#ffdcb4"; ctx.beginPath(); ctx.arc(HX,GY-70,14,0,7); ctx.fill(); ctx.fillStyle="#3c5aa0"; ctx.fillRect(HX-12,GY-14,10,14); ctx.fillRect(HX+2,GY-14,10,14);
+    ctx.strokeStyle="#e6f0ff"; ctx.lineWidth=7; ctx.beginPath();
+    if(g.atk>0){ const a=-1.2+2.2*(1-g.atk/.22); ctx.moveTo(HX+12,GY-44); ctx.lineTo(HX+12+80*Math.cos(a),GY-44+80*Math.sin(a)); ctx.stroke(); ctx.strokeStyle="rgba(91,227,255,.6)"; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(HX+12,GY-44,80,-1.2,a); ctx.stroke(); }
+    else{ ctx.moveTo(HX+14,GY-40); ctx.lineTo(HX+52,GY-62); ctx.stroke(); }
+    if(g.cofre>0){ ctx.fillStyle="#a06428"; ctx.fillRect(HX+120,GY-34,50,34); ctx.fillStyle="#ffd23f"; ctx.fillRect(HX+120,GY-34,50,6); }
+    ctx.fillStyle="#ffd23f"; ctx.font="bold 15px sans-serif"; g.pops.forEach(p=>{ ctx.globalAlpha=1-p.t; ctx.fillText(p.s,p.x+20,p.y-p.t*40); }); ctx.globalAlpha=1;
+    ctx.fillStyle="rgba(232,241,255,.75)"; ctx.font="bold 13px sans-serif"; if(g.t<4) ctx.fillText("Toca la pantalla para atacar",W/2,70); }
+  const hud=()=>{ const a=$("jgS1"), b=$("jgS2"); if(!a||!b) return; a.innerHTML=`Puntos: <b>${sc()}</b> · Nivel: <b>${g.lvl}</b>`; b.innerHTML="Vidas: "+"❤️".repeat(Math.max(0,g.hp)); };
+  let acc=0, last=performance.now(), hc=0;
+  function loop(now){ if(JG.run!==g) return; acc+=Math.min(.1,(now-last)/1000); last=now; while(acc>=1/60&&!g.fin){ step(1/60); acc-=1/60; }
+    draw(); if(++hc%6===0) hud(); if(g.fin){ hud(); JG.raf=0; JG.run=null; jgFin("aventura",sc(),Math.max(5,g.t)); return; } JG.raf=requestAnimationFrame(loop); }
+  hud(); JG.raf=requestAnimationFrame(loop); }
+/* ---------- ⚔️ Duelo de Memoria 1 contra 1 (por código) ---------- */
+async function jgDuPost(p,b){ const r=await fetch(API_URL+"/api/juegos/duelo/"+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({hash:jgMiHash(),dev:devId(),nombre:jgApodo()},b))}); return await r.json(); }
+function jgDuMsg(t){ const e=$("jgDuM"); if(e) e.textContent=t||""; }
+function jgDueloIni(){ const bx=$("jgDu"); if(!bx) return;
+  if(JG.du&&JG.du.cod){ jgDuPoll(true); return; }
+  if(!CUR){ bx.innerHTML=`<div class="av" style="font-size:14px;text-align:center;padding:30px 6px">Para jugar duelos necesitas entrar con tu código activo.</div>`; return; }
+  bx.innerHTML=`<div style="text-align:center"><b style="font:800 18px Rajdhani,sans-serif;color:#ffd23f">Duelo de Memoria</b><div class="av" style="font-size:13px;margin:6px 0 12px">Reta a un amigo con un código: los dos juegan la misma partida por turnos. Si aciertas, repites turno.</div>
+   <button class="go" type="button" id="jgDuNew">Crear reto</button>
+   <div class="av" style="margin:14px 0 6px;font-size:13px">o entra con el código de tu amigo:</div>
+   <div class="bar" style="display:flex;gap:8px;justify-content:center"><input id="jgDuIn" maxlength="4" autocapitalize="characters" placeholder="CÓDIGO" style="width:110px;text-align:center;padding:9px;border:1px solid rgba(255,210,63,.5);border-radius:12px;background:rgba(0,0,0,.3);color:#fff;font:800 18px Rajdhani,sans-serif;text-transform:uppercase"><button class="go" type="button" id="jgDuJoin">Unirme</button></div>
+   <div class="av" id="jgDuM" style="margin-top:10px;font-size:13px"></div></div>`;
+  $("jgDuNew").onclick=async()=>{ jgDuMsg("Creando reto..."); try{ const x=await jgDuPost("crear",{}); if(!x.ok){ jgDuMsg(x.error||"No se pudo crear."); return; } JG.du={cod:x.cod}; jgDuPoll(true); }catch(e){ jgDuMsg("Sin conexión."); } };
+  $("jgDuJoin").onclick=async()=>{ const c=($("jgDuIn").value||"").trim().toUpperCase(); if(c.length!==4){ jgDuMsg("Escribe los 4 caracteres del código."); return; } jgDuMsg("Entrando..."); try{ const x=await jgDuPost("unirse",{cod:c}); if(!x.ok){ jgDuMsg(x.error||"No se pudo entrar."); return; } JG.du={cod:x.cod}; jgDuPoll(true); }catch(e){ jgDuMsg("Sin conexión."); } }; }
+function jgDuPoll(ya){ if(JG.duT){ clearInterval(JG.duT); JG.duT=0; } const cod=JG.du&&JG.du.cod; if(!cod) return;
+  const t=async()=>{ if(!$("jgDu")||JG.modo!=="duelo"||JG.sel!=="memoria"){ clearInterval(JG.duT); JG.duT=0; return; }
+    try{ const r=await fetch(API_URL+"/api/juegos/duelo/estado?cod="+cod+"&hash="+encodeURIComponent(jgMiHash()),{cache:"no-store"}); const x=await r.json();
+      if(!x.ok){ clearInterval(JG.duT); JG.duT=0; JG.du=null; const bx=$("jgDu"); if(bx){ jgDueloIni(); jgDuMsg(x.error||"El reto terminó."); } return; }
+      jgDuPintar(x); if(x.estado==="fin"){ clearInterval(JG.duT); JG.duT=0; } }catch(e){} };
+  JG.duT=setInterval(t,1100); t(); }
+function jgDuPintar(x){ const bx=$("jgDu"); if(!bx) return; const l=LOTS.find(z=>z.id==="activo")||L(); if(JG.du&&JG.du.v===x.v&&JG.du.e===x.estado&&JG.du.ya) return; JG.du=Object.assign(JG.du||{},{v:x.v,e:x.estado,ya:1});
+  const yo=x.yo, rival=yo==="a"?x.b:x.a, mio=yo==="a"?x.a:x.b, miT=x.turno===yo;
+  const cara=c=>c.t==="n"?c.n:`<span class="e">${l.A[c.n]?l.A[c.n][1]:""}</span><small>${esc(l.A[c.n]?l.A[c.n][0]:"")}</small>`;
+  let top=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div style="color:#5be3ff;font:800 14px Rajdhani,sans-serif">TÚ · ${esc(mio.n)}<br><span style="font-size:26px;color:#ffd23f">${mio.p}</span></div><div style="font:700 13px Rajdhani,sans-serif;opacity:.7">VS</div><div style="color:#ff9bd0;font:800 14px Rajdhani,sans-serif;text-align:right">${rival?esc(rival.n):"..."}<br><span style="font-size:26px;color:#ffd23f">${rival?rival.p:0}</span></div></div>`;
+  if(x.estado==="espera"){ const msg=encodeURIComponent("Te reto a un duelo de Memoria en el bot de animalitos. Entra a Juegos > Memoria > Duelo 1 vs 1, toca Unirme y pon el código "+x.cod+" · https://bot-animalitos.onrender.com/");
+    bx.innerHTML=`<div style="text-align:center;padding:10px 0"><div class="av" style="font-size:13px">Tu código de reto</div><div style="font:800 54px Rajdhani,sans-serif;color:#ffd23f;letter-spacing:4px">${esc(x.cod)}</div>
+     <a class="go" style="display:inline-block;text-decoration:none;margin:8px 0;border-color:#25d366;color:#25d366" target="_blank" rel="noopener" href="https://wa.me/?text=${msg}">Enviar por WhatsApp</a>
+     <div class="av" style="margin-top:8px;font-size:13px">Esperando que tu amigo entre${".".repeat(1+Math.floor(Date.now()/700)%3)}</div><button class="bk" type="button" id="jgDuX" style="margin-top:12px">Cancelar</button></div>`;
+    $("jgDuX").onclick=()=>{ JG.du=null; jgStop(); jgDueloIni(); }; JG.du.ya=0; return; }
+  let est="";
+  if(x.estado==="fin"){ const g=x.ganador, gane=g===yo, emp=g==="empate"; const pts=x.pts?x.pts[yo]:0;
+    est=`<div style="text-align:center;margin:10px 0"><b style="font:800 24px Rajdhani,sans-serif;color:${emp?"#ffd23f":gane?"#2dff8a":"#ff9bd0"}">${emp?"¡Empate!":gane?"¡Ganaste!":"Perdiste esta vez"}</b>${x.motivo==="abandono"?'<div class="av">Tu rival se desconectó.</div>':""}<div class="av" style="font-size:14px">+${pts} puntos para el ranking de duelos de la semana</div><button class="go" type="button" id="jgDuX" style="margin-top:8px">Nuevo duelo</button></div>`; }
+  else est=`<div style="text-align:center;margin:8px 0;font:800 17px Rajdhani,sans-serif;color:${miT?"#2dff8a":"#ff9bd0"}">${miT?"Tu turno: toca una carta":"Turno de "+esc(rival.n)+"..."}</div>`;
+  const ult=x.ult&&!x.ult.ok&&x.estado==="jugando"?`<div class="av" style="text-align:center;margin-top:4px">${x.ult.por===yo?"No hubo pareja":esc(rival.n)+" falló: recuerda dónde están"}</div>`:"";
+  bx.innerHTML=top+`<div class="mg" style="padding:0;min-height:0" id="jgDg">${x.cartas.map((c,i)=>c?`<div class="cd ${c.h?"ok":"up"}" style="${c.h&&c.h!==yo?"border-color:#ff9bd0;color:#ff9bd0":""}">${cara(c)}</div>`:`<div class="cd" data-i="${i}">?</div>`).join("")}</div>`+est+ult;
+  if(x.estado==="fin"){ $("jgDuX").onclick=()=>{ JG.du=null; jgStop(); jgDueloIni(); jgRank("duelo"); }; return; }
+  bx.querySelectorAll(".cd[data-i]").forEach(el=>el.onclick=async()=>{ if(!miT||JG.duBusy) return; JG.duBusy=1; try{ const y=await jgDuPost("jugada",{cod:x.cod,i:+el.dataset.i}); if(y.ok){ JG.du.ya=0; jgDuPintar(y); } }catch(e){} JG.duBusy=0; }); }
 try{ if(typeof VIEW!=="undefined"&&VIEW==="juegos") jgPintar(); }catch(e){}
 </script>
 </body>
