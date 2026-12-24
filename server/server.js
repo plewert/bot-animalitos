@@ -1297,6 +1297,67 @@ function mlbHtml(m) {
   return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba Modelo A / B</title><body style="font-family:sans-serif;background:#10142b;color:#eee;padding:16px"><h2>🧪 Prueba: Modelo A (actual) contra Modelo B (con parejas)</h2><p>Acierto = el animal que salió estaba entre los 8 primeros. Solo cuentan sorteos que ninguno de los dos había visto.</p><table border="1" cellpadding="8" style="border-collapse:collapse"><tr><th>Lotería</th><th>Sorteos</th><th>A</th><th>B</th><th>Solo B / Solo A</th></tr>${MLB_LOTS.map((l) => fila(l, m.lots[l])).join("")}${fila("<b>TOTAL</b>", m.total)}</table><p><b>${m.total.lectura}</b></p><p style="opacity:.7">Una diferencia de medio punto necesita muchos sorteos para notarse (varios meses). No garantiza resultados.</p></body>`;
 }
 
+/* 🧪 MODELO NUEVO (en prueba) — 23-dic-2026. No toca la Señal, el Pronóstico ni los modelos A/B: solo da su propia lista y su marcador.
+   Es una regresión logística (archivo modelo2.js). Marcador en vivo desde M2_INICIO: cada sorteo nuevo se anota si estaba entre los K primeros.
+   Trabaja en un PROCESO aparte (muere al terminar), una lotería a la vez; si el servidor se reinicia a mitad de trabajo se bloquea solo (clave m2:bloq en Upstash).
+   Para apagarlo: variable M2_OFF=1 en Render. Ver: /api/modelo2?lot=activo  ·  /api/modelo2/estado */
+const M2_LOTS = ["activo", "granjita", "inter", "ruleta", "guacharo", "chaima", "selva", "monje", "mega"], M2_INICIO = "2026-12-24";
+const M2_DESDE = { selva: "2026-09-07" }, M2_K = { selva: 12, guacharo: 10, monje: 10, mega: 7 };
+const M2 = { res: {}, cola: [], corriendo: false, error: "", revisado: false, paso: "" };
+function m2EnHilo(datos) {
+  return new Promise((ok, mal) => {
+    const { spawn } = require("child_process");
+    const codigo = "let s='';process.stdin.setEncoding('utf8');process.stdin.on('data',c=>s+=c);process.stdin.on('end',()=>{try{const M=require(process.argv[1]);process.stdout.write(JSON.stringify({ok:true,r:M.m2Correr(JSON.parse(s))}))}catch(e){process.stdout.write(JSON.stringify({ok:false,e:String(e&&e.message||e)}))}})";
+    const p = spawn(process.execPath, ["--max-old-space-size=250", "-e", codigo, require("path").join(__dirname, "modelo2.js")], { stdio: ["pipe", "pipe", "ignore"] });
+    let out = "", fin = false;
+    const t = setTimeout(() => { if (!fin) { fin = true; p.kill("SIGKILL"); mal(new Error("tiempo_agotado")); } }, 5 * 60000);
+    p.stdout.setEncoding("utf8"); p.stdout.on("data", (c) => { out += c; });
+    p.once("error", (e) => { if (!fin) { fin = true; clearTimeout(t); mal(e); } });
+    p.once("close", (cod) => { if (fin) return; fin = true; clearTimeout(t); try { const m = JSON.parse(out); m.ok ? ok(m.r) : mal(new Error(m.e)); } catch (e) { mal(new Error("el proceso terminó con código " + cod)); } });
+    p.stdin.on("error", () => {}); p.stdin.end(JSON.stringify(datos));
+  });
+}
+async function m2Datos(lot) {   // arma la lista de sorteos y cuál es el próximo
+  const h = await historial(lot), hoy = hoyVE(), desde = M2_DESDE[lot] || "";
+  const dias = (h.dias || []).filter(([f]) => f >= desde).slice().sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const seq = []; dias.forEach(([f, it]) => it.slice().sort((a, b) => (a[0] < b[0] ? -1 : 1)).forEach((x) => seq.push([f, String(x[0]), String(x[1])])));
+  const pas = dias.filter(([f]) => f < hoy).slice(-30); let sched = []; pas.forEach(([f, it]) => { if (it.length > sched.length) sched = it.map((x) => String(x[0])).sort(); });
+  const hoyIt = (dias.find(([f]) => f === hoy) || [hoy, []])[1]; let nextF = hoy, nextH = sched[hoyIt.length];
+  if (!nextH) { nextF = fechaMenos(-1, hoy); nextH = sched[0] || "08:00"; }
+  return { seq: seq.slice(-5000), nextF, nextH, K: M2_K[lot] || 8, start: M2_INICIO };
+}
+async function m2Trabajar() {
+  if (M2.corriendo || ML.corriendo || MLB.corriendo || !M2.cola.length) return;
+  M2.corriendo = true; const lot = M2.cola.shift();
+  try {
+    if (!M2.revisado) { M2.revisado = true; const ec = await redis(["GET", "m2:enCurso"]); if (ec) { await redis(["SET", "m2:bloq", "1"]); await redis(["DEL", "m2:enCurso"]); } }
+    if ((await redis(["GET", "m2:bloq"])) === "1") { M2.error = "bloqueado: un trabajo anterior reinició el servidor (para reintentar, borra la clave m2:bloq en Upstash)"; M2.cola.length = 0; return; }
+    M2.paso = lot; await redis(["SET", "m2:enCurso", lot]);
+    const d = await m2Datos(lot), r = await m2EnHilo(d);
+    M2.res[lot] = { key: lot + "|" + d.seq.length + "|" + (d.seq.length ? d.seq[d.seq.length - 1][2] : ""), t: Date.now(), r, proximo: { fecha: d.nextF, hora: d.nextH } }; M2.error = "";
+    await redis(["DEL", "m2:enCurso"]);
+  } catch (e) { M2.error = lot + ": " + String(e.message || e); try { await redis(["DEL", "m2:enCurso"]); } catch (_) {} }
+  finally { M2.corriendo = false; M2.paso = ""; }
+}
+async function m2Revisar() {   // pone en la cola las loterías que tienen sorteos nuevos
+  if (process.env.M2_OFF === "1" || !R_URL || !R_TOK) return;
+  for (const lot of M2_LOTS) {
+    try {
+      const h = await historial(lot), n = (h.dias || []).filter(([f]) => f >= (M2_DESDE[lot] || "")).reduce((a, [, it]) => a + it.length, 0), c = M2.res[lot];
+      const ult = (h.dias || []).length ? (h.dias[h.dias.length - 1][1].slice().sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-1)[0] || [0, ""])[1] : "";
+      if ((!c || c.key.split("|")[1] !== String(Math.min(5000, n)) || c.key.split("|")[2] !== String(ult)) && !M2.cola.includes(lot)) M2.cola.push(lot);
+    } catch (e) {}
+  }
+  m2Trabajar().catch(() => {});
+}
+async function m2Respuesta(lot) {
+  if (!M2_LOTS.includes(lot)) return { ok: false, motivo: "lotería_no_incluida" };
+  const c = M2.res[lot]; if (!M2.cola.includes(lot) && !c) { M2.cola.push(lot); m2Trabajar().catch(() => {}); }
+  if (!c) return { ok: true, lot, cargando: true, error: M2.error || undefined };
+  const r = c.r; if (!r || !r.ok) return { ok: false, motivo: (r && r.motivo) || "sin_datos", lot };
+  return { ok: true, lot, inicio: r.start, proximo: c.proximo, K: r.K, top: r.top.slice(0, r.K), siguientes: r.top.slice(r.K), n: r.n, aciertos: r.hits, pct: r.n ? +(100 * r.hits / r.n).toFixed(1) : null, azar: r.azar, ultimos: r.ult, actualizado: c.t, error: M2.error || undefined };
+}
+
 async function historial(lot, nd = HIST_DIAS) {
   const ck = lot + ":" + nd, c = HISTCACHE.get(ck); if (c && Date.now() - c.t < 10 * 60000) return c.d;
   const hoy0 = hoyVE(), fechas = []; for (let i = nd; i >= 0; i--) fechas.push(fechaMenos(i, hoy0));
@@ -2939,6 +3000,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === "/api/futbol/historial") { try { await futCargar(); const T = id => FUT.teams[id] || FUT.full[id] || String(id); const partidos = [...FUT.matches.values()].filter(m => m.st === "FINISHED" && m.hg != null).map(m => ({ f: m.d, liga: m.c, local: T(m.h), visita: T(m.a), gl: m.hg, gv: m.ag })).sort((x, y) => (x.f < y.f ? -1 : 1)); return enviar(res, 200, { ok: true, total: partidos.length, partidos, pronosticos: FUT.preds }); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }   // 18-dic: historial de fútbol para revisar el modelo
     if (u.pathname === "/api/futbol") { try { return enviar(res, 200, await futRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
+    if (u.pathname === "/api/modelo2/estado") return enviar(res, 200, { ok: true, corriendo: M2.corriendo, paso: M2.paso, cola: M2.cola, error: M2.error || "", listas: Object.keys(M2.res), apagado: process.env.M2_OFF === "1" });
+    if (u.pathname === "/api/modelo2") { try { return enviar(res, 200, await m2Respuesta(u.searchParams.get("lot"))); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }
     if (u.pathname === "/api/modelo") { try { const m = await mlCargar(); return enviar(res, 200, m ? { ok: true, ...m } : { ok: false, motivo: "sin_modelo" }); } catch (e) { return enviar(res, 503, { ok: false }); } }
     // ⭐ Animal del día fijo para todos los aparatos: el primero que lo calcula lo guarda (SET NX) y los demás leen ese mismo
     if (u.pathname === "/api/adia") {
@@ -3058,6 +3121,7 @@ if (require.main === module) {
   setInterval(() => { const hh = +horaVE().split(":")[0]; if (hh >= 9 && hh <= 20) { if (hh >= 12) tzActualizar("zulia").catch(() => {}); tzActualizar("chance").catch(() => {}); } }, 15 * 60000);   // 🎟️ Triple Zulia y Táchira
   setTimeout(() => mlbCiclo().catch((e) => { MLB.error = "ciclo: " + String(e && e.message || e); }), 5 * 60000); setInterval(() => mlbCiclo().catch(() => {}), 10 * 60000);   // 🧪 Modelo B (modo prueba)
   setTimeout(() => mlReentrenar(false).catch(() => {}), 10 * 60000); setInterval(() => mlReentrenar(false).catch(() => {}), 12 * 3600000);   // 🧠 reentrena cada 30 días
+  setTimeout(() => m2Revisar().catch(() => {}), 100000); setInterval(() => m2Revisar().catch(() => {}), 4 * 60000);   // 🧪 Modelo nuevo (en prueba)
   setTimeout(completarHistorial, 60000); setInterval(completarHistorial, 6 * 3600000);
   setTimeout(() => bbCargar().catch(() => {}), 120000); setInterval(() => bbCargar().catch(() => {}), 90 * 60000);
   // limpia de Upstash los juegos viejos de MLB/NHL/NBA (ahora van en archivo): libera espacio para los códigos
