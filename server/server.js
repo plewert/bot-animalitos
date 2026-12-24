@@ -398,8 +398,12 @@ const CODIGOS = new Set(["14gat7m66cu", "rqrxoytdtf", "gm6i7ht7jp", "10o6ajpujw1
 const R_URL = (process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/$/, "");
 const R_TOK = process.env.UPSTASH_REDIS_REST_TOKEN || "";
 const CLAVE = process.env.ADMIN_CLAVE || "";
+/* 24-dic: cuenta cuántos comandos hace el servidor a Upstash y de qué tipo (se ve en /api/redis/uso). Solo en memoria; se reinicia con el servidor. */
+const RUSO = { desde: Date.now(), total: 0, tipos: {}, horas: {} };
+function rContar(cmd) { try { const k = String(cmd[0]).toUpperCase() + " " + String(cmd[1] == null ? "" : cmd[1]).split(":")[0].slice(0, 24), h = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 13); RUSO.total++; RUSO.tipos[k] = (RUSO.tipos[k] || 0) + 1; RUSO.horas[h] = (RUSO.horas[h] || 0) + 1; const hs = Object.keys(RUSO.horas); if (hs.length > 30) delete RUSO.horas[hs.sort()[0]]; } catch (e) {} }
 async function redis(cmd) {
   if (!R_URL || !R_TOK) throw new Error("no_config");
+  rContar(cmd);
   const r = await fetch(R_URL, { method: "POST", headers: { Authorization: "Bearer " + R_TOK, "Content-Type": "application/json" }, body: JSON.stringify(cmd), signal: AbortSignal.timeout(10000) });
   const j = await r.json();
   if (j.error) throw new Error(j.error);
@@ -3003,6 +3007,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === "/api/futbol/historial") { try { await futCargar(); const T = id => FUT.teams[id] || FUT.full[id] || String(id); const partidos = [...FUT.matches.values()].filter(m => m.st === "FINISHED" && m.hg != null).map(m => ({ f: m.d, liga: m.c, local: T(m.h), visita: T(m.a), gl: m.hg, gv: m.ag })).sort((x, y) => (x.f < y.f ? -1 : 1)); return enviar(res, 200, { ok: true, total: partidos.length, partidos, pronosticos: FUT.preds }); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }   // 18-dic: historial de fútbol para revisar el modelo
     if (u.pathname === "/api/futbol") { try { return enviar(res, 200, await futRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
+    if (u.pathname === "/api/redis/uso") return enviar(res, 200, { ok: true, desde: new Date(RUSO.desde).toISOString(), total: RUSO.total, top: Object.entries(RUSO.tipos).sort((x, y) => y[1] - x[1]).slice(0, 30), porHora: RUSO.horas, nota: "Comandos que este servidor hizo a Upstash desde que arrancó. Horas en hora de Venezuela." });
     if (u.pathname === "/api/modelo2/estado") return enviar(res, 200, { ok: true, corriendo: M2.corriendo, paso: M2.paso, cola: M2.cola, error: M2.error || "", listas: Object.keys(M2.res), apagado: process.env.M2_OFF === "1" });
     if (u.pathname === "/api/modelo2") { try { return enviar(res, 200, await m2Respuesta(u.searchParams.get("lot"))); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }
     if (u.pathname === "/api/modelo") { try { const m = await mlCargar(); return enviar(res, 200, m ? { ok: true, ...m } : { ok: false, motivo: "sin_modelo" }); } catch (e) { return enviar(res, 503, { ok: false }); } }
