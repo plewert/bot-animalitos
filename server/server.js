@@ -510,10 +510,14 @@ async function refAdminDar(b) {
   await redis(["SET", key, JSON.stringify(r)]); await redis(["INCR", (grp ? "grppag:" : "refpag:") + h]);
   return { ok: true, codigo: r.codigo, dias: DIASP };
 }
+const VALID_MEM = new Map(), ADIA_MEM = new Map();
 async function usarCodigo(b) {
   const hash = String(b.hash || ""), dev = String(b.dev || "").slice(0, 64);
-  if (!(await existeCodigo(hash))) return { ok: false, motivo: "no_existe" };
-  if (await anulado(hash)) return { ok: false, motivo: "anulado" };
+  if (!(VALID_MEM.get(hash) > Date.now())) {   // 24-dic: "existe" y "no anulado" se recuerdan 3 min (antes 2 lecturas en cada validación)
+    if (!(await existeCodigo(hash))) return { ok: false, motivo: "no_existe" };
+    if (await anulado(hash)) return { ok: false, motivo: "anulado" };
+    VALID_MEM.set(hash, Date.now() + 180000);
+  }
   if (!dev) return { ok: false, motivo: "sin_dispositivo" };
   const key = "cod:" + hash;
   let rec = await redis(["GET", key]); rec = rec ? JSON.parse(rec) : null;
@@ -535,8 +539,11 @@ async function usarCodigo(b) {
     rec.dev = dev; rec.ua = String(b.ua || "").slice(0, 20);
   }
   if (rec.dev !== dev) return { ok: false, motivo: "en_uso" };
-  rec.uso = ahora; if (!rec.codigo && b.codigo) rec.codigo = String(b.codigo).slice(0, 20);
-  await redis(["SET", key, JSON.stringify(rec)]);
+  const nuevoNombre = !rec.codigo && b.codigo;
+  if (nuevoNombre || !rec.uso || ahora - rec.uso > 600000) {   // 24-dic: "último uso" se guarda cada 10 min, no en cada validación
+    rec.uso = ahora; if (nuevoNombre) rec.codigo = String(b.codigo).slice(0, 20);
+    await redis(["SET", key, JSON.stringify(rec)]);
+  }
   return { ok: true, fin: finDe(rec.ini, rec.dias, rec.extra), reg: rec.reg || null };
 }
 // 🎁 Regalar días: a todos los activos, también a los vencidos hace poco, o a un solo código
@@ -1159,9 +1166,9 @@ async function completarHistorial() {
         await new Promise((ok) => setTimeout(ok, 2500));
       }
     }
-  } finally { HIST.corriendo = false; HISTCACHE.clear(); }
+  } finally { HIST.corriendo = false; HISTCACHE.clear(); HRAW.clear(); }
 }
-const HISTCACHE = new Map();
+const HISTCACHE = new Map(), HRAW = new Map();
 // 🧠 Modelo de análisis que se reentrena solo (Activo, Granjita, Inter). Entrena en un hilo aparte (worker) con el historial guardado.
 const ML_LOTS = ["activo", "granjita", "inter", "guacharo", "selva", "chaima", "monje", "ruleta", "mega", "granjamil", "guacharito"], ML_CADA_DIAS = 7, ML_KEY = "ml:modelos";
 // 14-dic-2026: el modelo también mira lo que ya salió HOY en otras loterías (probado 8 años: mejora en 20 de 20 pruebas, ~1 punto)
@@ -1368,8 +1375,14 @@ async function m2Respuesta(lot) {
 async function historial(lot, nd = HIST_DIAS) {
   const ck = lot + ":" + nd, c = HISTCACHE.get(ck); if (c && Date.now() - c.t < 10 * 60000) return c.d;
   const hoy0 = hoyVE(), fechas = []; for (let i = nd; i >= 0; i--) fechas.push(fechaMenos(i, hoy0));
-  const vals = [];
-  for (let i = 0; i < fechas.length; i += 100) vals.push(...(await redis(["MGET", ...fechas.slice(i, i + 100).map((f) => "h:" + lot + ":" + f)])));
+  let vals = [];
+  const raw = HRAW.get(ck);   // 24-dic: el pasado no cambia: se guarda en memoria y solo se relee ayer y hoy (1 comando en vez de 4)
+  if (raw && raw.hoy === hoy0 && Date.now() - raw.t < 6 * 3600000 && raw.vals.length === fechas.length) {
+    vals = raw.vals.slice(); const m = await redis(["MGET", ...fechas.slice(-2).map((f) => "h:" + lot + ":" + f)]); vals[vals.length - 2] = m[0]; vals[vals.length - 1] = m[1]; raw.vals = vals.slice();
+  } else {
+    for (let i = 0; i < fechas.length; i += 100) vals.push(...(await redis(["MGET", ...fechas.slice(i, i + 100).map((f) => "h:" + lot + ":" + f)])));
+    HRAW.set(ck, { t: Date.now(), hoy: hoy0, vals: vals.slice() });
+  }
   const dias = []; fechas.forEach((f, i) => { if (vals[i]) { const it = JSON.parse(vals[i]); if (it.length) dias.push([f, it]); } });
   if (FUENTES[lot] && FUENTES[lot].histUrl) {   // 20-dic: Granja Millonaria: se quitan días basura (menos de 8 sorteos, o idénticos al día anterior = página repetida)
     const limpio = []; let prev = "";
@@ -3024,7 +3037,8 @@ const server = http.createServer(async (req, res) => {
         if (post) { const n = String(b.n == null ? "" : b.n); if (!/^\d{1,3}$/.test(n)) return enviar(res, 400, { ok: false, motivo: "animal" }); await redis(["SET", key, n, "NX", "EX", "172800"]);
           const x = String(b.x == null ? "" : b.x); if (/^\d{1,3}-\d{1,3}$/.test(x)) await redis(["SET", "adia3:" + lot + ":" + d, x, "NX", "EX", "172800"]); // 17-dic: los 2 animales extra del día (3 animales del día)
           const tt = String(b.t == null ? "" : b.t); if (/^\d{1,3}-\d{1,3}-\d{1,3}$/.test(tt)) await redis(["SET", "adia6:" + lot + ":" + d, tt, "NX", "EX", "172800"]); } // 21-dic: favoritos 4, 5 y 6 (2ª tripleta del día)
-        const v = await redis(["GET", key]), vx = await redis(["GET", "adia3:" + lot + ":" + d]), vt = await redis(["GET", "adia6:" + lot + ":" + d]); return enviar(res, 200, { ok: true, n: v || null, x: vx || null, t: vt || null });
+        const mc = ADIA_MEM.get(key); if (mc && mc.n && mc.x && mc.t) return enviar(res, 200, { ok: true, n: mc.n, x: mc.x, t: mc.t });   // 24-dic: una vez guardados no cambian (SET NX): se sirven de memoria
+        const [v, vx, vt] = await redis(["MGET", key, "adia3:" + lot + ":" + d, "adia6:" + lot + ":" + d]); ADIA_MEM.set(key, { n: v, x: vx, t: vt }); if (ADIA_MEM.size > 400) ADIA_MEM.clear(); return enviar(res, 200, { ok: true, n: v || null, x: vx || null, t: vt || null });
       } catch (e) { return enviar(res, 503, { ok: false, motivo: String(e.message) === "no_config" ? "no_config" : "error" }); }
     }
     if (u.pathname === "/api/modelob/estado") { const b = await mlbCargar().catch(() => null), A = await mlCargar().catch(() => null); return enviar(res, 200, { ok: true, corriendo: MLB.corriendo, paso: MLB.paso, error: MLB.error || "", intentos: MLB.intentos || 0, ultimo: MLB.ultimo || null, modeloA: A ? Object.keys(A.modelos || {}) : null, fechaA: A ? A.fecha : null, modeloB: b ? Object.keys(b.modelos || {}) : null, fechaB: b ? b.fecha : null }); }
@@ -3060,11 +3074,11 @@ const server = http.createServer(async (req, res) => {
         if (!(await existeCodigo(hash))) return enviar(res, 404, { error: "Ese código no existe" });
         if (!codigo) { const v = await redis(["GET", "cod:" + hash]); if (v) codigo = JSON.parse(v).codigo || ""; }
         if (!codigo) { const g = await redis(["GET", "gen:" + hash]); if (g) codigo = JSON.parse(g).codigo || ""; }
-        await redis(["SET", "anu:" + hash, JSON.stringify({ t: Date.now(), codigo })]);
+        await redis(["SET", "anu:" + hash, JSON.stringify({ t: Date.now(), codigo })]); VALID_MEM.clear();
         return enviar(res, 200, { ok: true });
       }
       if (u.pathname === "/admin/api/restaurar" && req.method === "POST") {
-        const b = await leerCuerpo(req); await redis(["DEL", "anu:" + String(b.hash || "")]);
+        const b = await leerCuerpo(req); await redis(["DEL", "anu:" + String(b.hash || "")]); VALID_MEM.clear();
         return enviar(res, 200, { ok: true });
       }
     }
