@@ -1085,17 +1085,21 @@ async function vigilar() {
       try {
         const r = await datos(lot, "resultados");
         if (!r.datos || !r.datos.length) continue;
-        try { await guardarDia(lot, hoyVE(), r.datos.map((x) => [x.hora, x.num])); for (const k of [...HISTCACHE.keys()]) if (k.startsWith(lot + ":")) HISTCACHE.delete(k); } catch (e) {}
+        try { const items = r.datos.map((x) => [x.hora, x.num]), js = lot + "|" + hoyVE() + "|" + JSON.stringify(items);   // 24-dic: solo se escribe en Redis si el día cambió (antes se escribía cada minuto: gastaba casi todo el cupo de Upstash)
+          if (GD_MEM.get(lot) !== js) { await guardarDia(lot, hoyVE(), items); GD_MEM.set(lot, js); for (const k of [...HISTCACHE.keys()]) if (k.startsWith(lot + ":")) HISTCACHE.delete(k); } } catch (e) {}
         const u = r.datos[r.datos.length - 1];
         const clave = hoyVE() + " " + u.hora + " " + u.num;
+        if (ULT_MEM.get(lot) === clave) continue;   // 24-dic: ya se avisó este resultado; no se vuelve a leer Redis cada minuto
         const prev = await redis(["GET", "ult:" + lot]);
-        if (prev && JSON.parse(prev).clave === clave) continue;
+        if (prev && JSON.parse(prev).clave === clave) { ULT_MEM.set(lot, clave); continue; }
+        if (M2_LOTS.includes(lot)) M2.sucio[lot] = true;   // hay un sorteo nuevo: el Modelo nuevo se recalcula
         const g = AVISO_GUIA[lot] || { A: {}, sig: {} }, a = g.A[u.num] || [u.nombre || "", ""];
         const pat = (await alertasPatron(lot, u.num, r.datos.slice(0, -1).map((x) => x.num))).concat(await alertasCruce(lot, u.num));
         let ciclo = []; try { ciclo = await cicloAviso(lot, u.num); } catch (e) {}
         let ia = null;
         if (+String(u.hora).split(":")[0] >= 19) { try { const ya = await redis(["GET", "ia:" + lot]); if (ya !== hoyVE()) { ia = await iaManana(lot); if (ia) await redis(["SET", "ia:" + lot, hoyVE()]); } } catch (e) {} }
         await redis(["SET", "ult:" + lot, JSON.stringify({ lot, clave, hora: u.hora, num: u.num, nombre: a[0], emoji: a[1], picks: (g.sig[u.num] || []).map((k) => ((g.A[k] || [])[1] || "") + " " + k), ciclo, pat, ia, ts: Date.now() })]);
+        ULT_MEM.set(lot, clave);
         if (prev) { try { const hh2 = +String(u.hora).split(":")[0], mm2 = String(u.hora).split(":")[1] || "00"; await chatSistema(lot, "✅ Salió " + u.num + " " + (a[0] || u.nombre || "") + " · " + ((AVISO_GUIA[lot] || {}).nombre || lot) + " " + (((hh2 + 11) % 12) + 1) + ":" + mm2 + (hh2 >= 12 ? " p. m." : " a. m.")); } catch (e) {} }
         if (prev) await enviarAvisos(lot); // la primera vez solo se guarda, para no avisar algo viejo
       } catch (e) {}
@@ -1131,6 +1135,7 @@ async function bajarDia(lot, fecha) {
   if (!r.ok) throw new Error("La página respondió " + r.status);
   return parseResultados(await r.text(), lot).map((x) => [x.hora, x.num]);
 }
+const GD_MEM = new Map(), ULT_MEM = new Map();
 async function guardarDia(lot, fecha, items) { await redis(["SET", "h:" + lot + ":" + fecha, JSON.stringify(items)]); }
 const HIST = { corriendo: false, hechos: 0, faltan: 0, errores: 0, ultimo: "" };
 async function completarHistorial() {
@@ -1303,7 +1308,7 @@ function mlbHtml(m) {
    Para apagarlo: variable M2_OFF=1 en Render. Ver: /api/modelo2?lot=activo  ·  /api/modelo2/estado */
 const M2_LOTS = ["activo", "granjita", "inter", "ruleta", "guacharo", "chaima", "selva", "monje", "mega"], M2_INICIO = "2026-12-24";
 const M2_DESDE = { selva: "2026-09-07" }, M2_K = { selva: 12, guacharo: 10, monje: 10, mega: 7 };
-const M2 = { res: {}, cola: [], corriendo: false, error: "", revisado: false, paso: "" };
+const M2 = { res: {}, cola: [], corriendo: false, error: "", revisado: false, paso: "", sucio: {}, inicio: false };
 function m2EnHilo(datos) {
   return new Promise((ok, mal) => {
     const { spawn } = require("child_process");
@@ -1331,28 +1336,24 @@ async function m2Trabajar() {
   M2.corriendo = true; const lot = M2.cola.shift();
   try {
     if (!M2.revisado) { M2.revisado = true; const ec = await redis(["GET", "m2:enCurso"]); if (ec) { await redis(["SET", "m2:bloq", "1"]); await redis(["DEL", "m2:enCurso"]); } }
-    if ((await redis(["GET", "m2:bloq"])) === "1") { M2.error = "bloqueado: un trabajo anterior reinició el servidor (para reintentar, borra la clave m2:bloq en Upstash)"; M2.cola.length = 0; return; }
+    if (M2.bloqRev !== true && (await redis(["GET", "m2:bloq"])) !== "1") M2.bloqRev = true;
+    if (M2.bloqRev !== true) { M2.error = "bloqueado: un trabajo anterior reinició el servidor (para reintentar, borra la clave m2:bloq en Upstash)"; M2.cola.length = 0; return; }
     M2.paso = lot; await redis(["SET", "m2:enCurso", lot]);
     const d = await m2Datos(lot), r = await m2EnHilo(d);
     M2.res[lot] = { key: lot + "|" + d.seq.length + "|" + (d.seq.length ? d.seq[d.seq.length - 1][2] : ""), t: Date.now(), r, proximo: { fecha: d.nextF, hora: d.nextH } }; M2.error = "";
     await redis(["DEL", "m2:enCurso"]);
   } catch (e) { M2.error = lot + ": " + String(e.message || e); try { await redis(["DEL", "m2:enCurso"]); } catch (_) {} }
-  finally { M2.corriendo = false; M2.paso = ""; }
+  finally { M2.corriendo = false; M2.paso = ""; if (M2.cola.length) setTimeout(() => m2Trabajar().catch(() => {}), 3000); }
 }
-async function m2Revisar() {   // pone en la cola las loterías que tienen sorteos nuevos
+async function m2Revisar() {   // 24-dic: no lee Redis; solo mira las marcas que deja vigilar() cuando entra un sorteo nuevo (y calcula todo una vez al arrancar)
   if (process.env.M2_OFF === "1" || !R_URL || !R_TOK) return;
-  for (const lot of M2_LOTS) {
-    try {
-      const h = await historial(lot), n = (h.dias || []).filter(([f]) => f >= (M2_DESDE[lot] || "")).reduce((a, [, it]) => a + it.length, 0), c = M2.res[lot];
-      const ult = (h.dias || []).length ? (h.dias[h.dias.length - 1][1].slice().sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-1)[0] || [0, ""])[1] : "";
-      if ((!c || c.key.split("|")[1] !== String(Math.min(5000, n)) || c.key.split("|")[2] !== String(ult)) && !M2.cola.includes(lot)) M2.cola.push(lot);
-    } catch (e) {}
-  }
+  if (!M2.inicio) { M2.inicio = true; for (const lot of M2_LOTS) if (!M2.cola.includes(lot)) M2.cola.push(lot); }
+  for (const lot of M2_LOTS) if (M2.sucio[lot] && !M2.cola.includes(lot)) { M2.sucio[lot] = false; M2.cola.push(lot); }
   m2Trabajar().catch(() => {});
 }
 async function m2Respuesta(lot) {
   if (!M2_LOTS.includes(lot)) return { ok: false, motivo: "lotería_no_incluida" };
-  const c = M2.res[lot]; if (!M2.cola.includes(lot) && !c) { M2.cola.push(lot); m2Trabajar().catch(() => {}); }
+  const c = M2.res[lot]; if (!M2.cola.includes(lot) && !c && !String(M2.error || "").startsWith("bloqueado")) { M2.cola.push(lot); m2Trabajar().catch(() => {}); }
   if (!c) return { ok: true, lot, cargando: true, error: M2.error || undefined };
   const r = c.r; if (!r || !r.ok) return { ok: false, motivo: (r && r.motivo) || "sin_datos", lot };
   return { ok: true, lot, inicio: r.start, proximo: c.proximo, K: r.K, top: r.top.slice(0, r.K), siguientes: r.top.slice(r.K), n: r.n, aciertos: r.hits, pct: r.n ? +(100 * r.hits / r.n).toFixed(1) : null, azar: r.azar, ultimos: r.ult, actualizado: c.t, error: M2.error || undefined };
