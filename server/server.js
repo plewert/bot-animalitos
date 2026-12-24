@@ -1332,6 +1332,7 @@ async function m2Datos(lot) {   // arma la lista de sorteos y cuál es el próxi
   return { seq: seq.slice(-5000), nextF, nextH, K: M2_K[lot] || 8, start: M2_INICIO };
 }
 async function m2Trabajar() {
+  if (process.env.M2_OFF === "1") { M2.cola.length = 0; return; }   // apagado: no calcula ni toca Upstash
   if (M2.corriendo || ML.corriendo || MLB.corriendo || !M2.cola.length) return;
   M2.corriendo = true; const lot = M2.cola.shift();
   try {
@@ -1352,6 +1353,7 @@ async function m2Revisar() {   // 24-dic: no lee Redis; solo mira las marcas que
   m2Trabajar().catch(() => {});
 }
 async function m2Respuesta(lot) {
+  if (process.env.M2_OFF === "1") return { ok: false, motivo: "apagado" };
   if (!M2_LOTS.includes(lot)) return { ok: false, motivo: "lotería_no_incluida" };
   const c = M2.res[lot]; if (!M2.cola.includes(lot) && !c && !String(M2.error || "").startsWith("bloqueado")) { M2.cola.push(lot); m2Trabajar().catch(() => {}); }
   if (!c) return { ok: true, lot, cargando: true, error: M2.error || undefined };
