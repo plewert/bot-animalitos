@@ -778,6 +778,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 .sup .ck i{display:inline-block;width:20px;height:20px;border-radius:50%;box-sizing:border-box;border:2px solid #50608c;vertical-align:middle}
 .sup .ck i.on{background:#3df08a;border-color:#3df08a;position:relative}
 .sup .ck i.on:after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #0a1e1e;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.sup .ck.mzs{color:#ffd24a;font:800 12px Rajdhani,sans-serif;width:52px}.sup .ck.mzv{font:800 13px Rajdhani,sans-serif;color:#9fe8ff;width:40px}.sup.mez .cols span{width:46px}.sup.mez .cols span:last-child{width:40px}
 .sup .pie{font:600 11px Rajdhani,sans-serif;color:#9fb0d0;margin-top:6px;opacity:.85}
 .sgg{margin:12px 0 4px;padding:10px 12px;border-radius:14px;border:1px dashed rgba(255,210,63,.65);background:rgba(255,210,63,.07)}
 .sgg .h{display:flex;justify-content:space-between;align-items:center;font:800 13px Orbitron,sans-serif;color:#ffd23f;letter-spacing:.06em}
@@ -1361,7 +1362,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612232340";
+const BUILD="202612240020";
 var SG_COLOR=true;
 function sgCol(n){ return (n==="0"||n==="00")?"v":([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].indexOf(+n)>=0?"r":"n"); }
 /* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
@@ -4097,7 +4098,31 @@ function superHoyHtml(l,o){ if(!o||!o.n) return "";
 function superAciertoHtml(l,st){ if(!SUPER_ACIERTO) return ""; try{ const key=superKey(l,st), c=SUH[key];
   if(c) return superHoyHtml(l,c);
   setTimeout(()=>{ try{ const o=superHoy(l,st), el=document.querySelector(".sup .suh"); if(el) el.innerHTML=superHoyHtml(l,o); }catch(e){} },40); return ""; }catch(e){ return ""; } }
+/* 24-dic-2026: MEZCLA DE MÉTODOS (reemplaza a "Señal + Pronóstico" 4+4). Entran los animales que más métodos repiten entre la Señal, el Pronóstico, el Modelo nuevo y las ⭐; el empate lo decide el Modelo nuevo.
+   Pruebas (1.500 sorteos): acertó como la Señal o un poco más; no es seguro. Si el Modelo nuevo no llegó del servidor se ve la mezcla anterior donde la había. Para volver a la anterior: MEZ_NUEVA=false */
+var MEZ_NUEVA=true;
+function m2Mezcla(l,st,last,P){ try{
+  if(!MEZ_NUEVA||!M2_PANEL||esperaHist(l)==="wait") return null; const j=M2C[l.id]; if(!j||!j.top||!j.top.length) return null;
+  const K=SG_N(l), S0=senalCalc(l,st,last,P).map(x=>x.n).slice(0,K); if(!S0.length) return null;
+  let Pr=[]; try{ Pr=pronCalc(l,st,last,P).R.slice(0,8).map(x=>x.n); }catch(e){}
+  let ER=[]; try{ const arr=orden69([...P.now.entries()].sort((a,b)=>l.order.indexOf(a[0])-l.order.indexOf(b[0])),P); ER=rankRows(l,st,last,arr,P).filter(r=>!r.lv); }catch(e){}
+  const E8=ER.slice(0,8).map(r=>r.n), est={}; ER.forEach(r=>{ if(r.st3) est[r.n]=r.st3; });
+  const mp={}, MA=(j.top||[]).concat(j.siguientes||[]); MA.forEach(o=>{ mp[o[0]]=o[1]; }); const M0=(j.top||[]).slice(0,K).map(o=>o[0]);
+  const fuentes=[S0,M0].concat(Pr.length?[Pr]:[]).concat(E8.length?[E8]:[]), NF=fuentes.length, v={};
+  fuentes.forEach(L=>L.forEach(n=>{ v[n]=(v[n]||0)+1; }));
+  const orden=Object.keys(v).sort((a,b)=>v[b]-v[a]||(mp[b]||0)-(mp[a]||0)||(S0.indexOf(a)<0?99:S0.indexOf(a))-(S0.indexOf(b)<0?99:S0.indexOf(b)));
+  const L=orden.slice(0,K); if(L.length<K) return null;
+  const dot=x=>`<span class="ck"><i class="${x?"on":""}"></i></span>`, n3=L.filter(n=>v[n]>=3).length;
+  const cab=`<span>Señal</span><span>Modelo</span>${Pr.length?"<span>Pron.</span>":""}${E8.length?"<span>⭐</span>":""}<span>Votos</span>`;
+  return `<div class="sup mez"><div class="h"><span>🤝 MEZCLA DE MÉTODOS</span><small>Señal + Pronóstico + Modelo nuevo + ⭐</small></div>
+    <div class="t">Entran los ${K} animales que más métodos repiten; si hay empate, gana el que el Modelo nuevo ve más fuerte. ${n3?(n3===1?`En dorado, el <b>1</b> que coincide en 3 métodos o más.`:`En dorado, los <b>${n3}</b> que coinciden en 3 métodos o más.`):"Hoy ninguno coincide en 3 métodos."} En pruebas con sorteos pasados acertó como la Señal o un poco más; no es seguro.</div>
+    <div class="cols">${cab}</div>
+    ${L.map(n=>{ const a=l.A[n]||["",""], vv=v[n]; return `<div class="sr${vv>=3?" tres":""}"><span class="e">${a[1]||"🐾"}</span><div class="nm"><b>${n}</b> ${esc(a[0])}${vv>=3?`<br><span class="bd">${vv} DE ${NF}</span>`:""}</div>${dot(S0.includes(n))}${dot(M0.includes(n))}${Pr.length?dot(Pr.includes(n)):""}${E8.length?`<span class="ck mzs">${est[n]?"★".repeat(est[n]):"-"}</span>`:""}<span class="ck mzv">${vv}/${NF}</span></div>`; }).join("")}
+    <div class="pie">Es solo información: no cambia la Señal. Las estadísticas no garantizan resultados · Solo mayores de 18 años.</div></div>`;
+}catch(e){ return null; } }
+function m2MezRef(id){ try{ if(L().id!==id) return; const st=S(), H=st.hist||[], last=H[H.length-1]; if(!last) return; const P=predict(GD(),last,H[H.length-2]); const l=LOTS.find(z=>z.id===id), h=m2Mezcla(l,st,last,P); if(!h) return; const el=document.querySelector("#pred .sup"); if(el) el.outerHTML=h; }catch(e){} }
 function superHtml(l,st,last,P){ try{
+  { const nm=m2Mezcla(l,st,last,P); if(nm) return nm; if(MEZ_NUEVA&&M2_PANEL&&!M2C[l.id]&&!SG_PAR(l)&&M2_IDS.indexOf(l.id)>=0) return `<div class="sup" data-ph="1" style="display:none"></div>`; }
   if(!SUPER_SENAL||!SG_PAR(l)||esperaHist(l)==="wait") return "";
   const S=senalCalc(l,st,last,P).map(x=>x.n).slice(0,8); if(!S.length) return "";
   const Pr=pronCalc(l,st,last,P).R.slice(0,8).map(x=>x.n); if(!Pr.length) return "";
@@ -4118,7 +4143,7 @@ function superHtml(l,st,last,P){ try{
 }catch(e){ return ""; } }
 /* 23-dic-2026: MODELO NUEVO (en prueba). Lista aparte del servidor (/api/modelo2), con su marcador en vivo desde el 24-dic. No cambia la Señal, el Pronóstico ni la mezcla.
    Prueba con 1500 sorteos pasados: acertó como la Señal o un poco más (Chaima y Mega, bastante más). Para quitarlo: M2_PANEL=false */
-var M2_PANEL=true, M2C={}, M2T={}, M2SG={};
+var M2_PANEL=true, M2C={}, M2T={}, M2SG={}, M2_IDS=["activo","granjita","inter","ruleta","guacharo","chaima","selva","monje","mega"];
 function m2Pinta(l,j,last,P){
   const K=j.K||8, top=(j.top||[]).slice(0,K); if(!top.length) return "";
   const sg=M2SG[l.id]||[];
@@ -4137,7 +4162,7 @@ function m2Pon(id){ document.querySelectorAll('.m2[data-l="'+id+'"]').forEach(el
 async function m2Carga(id,n){ try{
   const r=await fetch(API_URL+"/api/modelo2?lot="+id,{cache:"no-store",signal:AbortSignal.timeout(20000)}); const j=await r.json();
   if(j&&j.ok&&j.cargando){ if((n||0)<5) setTimeout(()=>m2Carga(id,(n||0)+1),9000); return; }
-  if(j&&j.ok&&j.top&&j.top.length){ M2C[id]=j; M2T[id]=Date.now(); m2Pon(id); } else { document.querySelectorAll('.m2[data-l="'+id+'"]').forEach(el=>el.style.display="none"); }
+  if(j&&j.ok&&j.top&&j.top.length){ M2C[id]=j; M2T[id]=Date.now(); m2Pon(id); m2MezRef(id); } else { document.querySelectorAll('.m2[data-l="'+id+'"]').forEach(el=>el.style.display="none"); }
 }catch(e){} }
 function m2Html(l,st,last,P){ if(!M2_PANEL||!API_URL) return ""; try{ try{ M2SG[l.id]=senalCalc(l,st,last,P).map(r=>r.n); }catch(e){} if(!M2C[l.id]||Date.now()-(M2T[l.id]||0)>120000) setTimeout(()=>m2Carga(l.id),80);
   return `<div class="m2 mlb" data-l="${l.id}">${M2C[l.id]?m2Pinta(l,M2C[l.id]):'<div class="m2h"><h4>🧪 MODELO NUEVO</h4><span class="tg">EN PRUEBA</span></div><p>Cargando…</p>'}</div>`; }catch(e){ return ""; } }
