@@ -818,6 +818,7 @@ body.demo #triBox::after{content:"🔒 Las tripletas son solo con código. Pide 
 html.singuia #pred>h2,html.singuia #pred .from{display:none}
 .mlb .mvs{display:flex;gap:6px;margin:8px 0 2px}.mlb .mvs button{flex:1;padding:8px;border-radius:10px;border:1px solid #2ef2ff44;background:#0b1328;color:#9fb3c8;font-weight:800;font-size:12px;cursor:pointer}.mlb .mvs button.on{background:#2ef2ff22;color:#2ef2ff;border-color:#2ef2ff}.mlb .mvt{font-size:11.5px;color:#f5c842;margin:4px 0 2px;font-weight:700}
 .mlb .rw{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;background:#ffffff08;border:1px solid #ffffff10;margin-top:6px}
+.m2h{display:flex;justify-content:space-between;align-items:center}.m2h h4{margin:0;font:800 14px Orbitron,sans-serif;color:#2ef2ff}.m2 .tg{font:800 10px Orbitron,sans-serif;color:#ffd24a;border:1px solid #ffd24a66;border-radius:8px;padding:2px 7px}.m2 p{font:600 13px Rajdhani,sans-serif;color:#c9d6ee;margin:6px 0}.m2 .m{flex:1;min-width:0}.m2 .nm{font:700 14px Rajdhani,sans-serif;color:#eef4ff}.m2 .nm i{font-style:normal;color:#2dff8a;font-size:11px;margin-left:6px}.m2 .br{height:4px;border-radius:3px;background:#ffffff14;margin-top:3px}.m2 .br span{display:block;height:100%;border-radius:3px;background:#2ef2ff}.m2 .pc{font:800 12px Orbitron,sans-serif;color:#9fe8ff}.m2 .e{font-size:18px}.m2 .f1{font:600 12px Rajdhani,sans-serif;color:#9fb3c8;margin-top:8px}.m2m{font:700 13.5px Rajdhani,sans-serif;color:#eaf6ff;background:#ffffff0c;border-radius:10px;padding:8px 10px;margin-top:8px}.m2l{font:600 12px Rajdhani,sans-serif;color:#9fb3c8;margin-top:6px}.m2u{display:inline-block;margin:2px 6px 2px 0;padding:1px 6px;border-radius:8px;background:#ffffff10}.m2u.ok{background:#2dff8a22;color:#aaffd0}
 .mlb .rw.c{background:#2dff8a14;border-color:#2dff8a44}
 .mlb .rw .i{width:18px;color:#7d8fa5;font-size:12px;font-weight:800}
 .mlb .rw .e{font-size:24px;width:30px;text-align:center}
@@ -1360,7 +1361,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612230120";
+const BUILD="202612232340";
 var SG_COLOR=true;
 function sgCol(n){ return (n==="0"||n==="00")?"v":([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].indexOf(+n)>=0?"r":"n"); }
 /* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
@@ -1775,6 +1776,7 @@ function render(){
       ${senalHtml(l,st,last,P)}
       ${superHtml(l,st,last,P)}
       ${mlHtml(l,st,last,P)}
+      ${m2Html(l,st,last,P)}
       ${recHtml(l,st,last,arr,P)}
       ${pronHtml(l,st,last,P)}
       ${rankHtml(l,st,last,arr,P)}
@@ -4114,6 +4116,31 @@ function superHtml(l,st,last,P){ try{
     ${F.map(x=>{ const a=l.A[x.n]||["",""]; return `<div class="sr${x.both?" tres":""}"><span class="e">${a[1]||"🐾"}</span><div class="nm"><b>${x.n}</b> ${esc(a[0])}${x.both?`<br><span class="bd">COINCIDEN</span>`:""}</div>${dot(x.s)}${dot(x.p)}${hm?dot(x.m):""}</div>`; }).join("")}
     <div class="pie">Es solo información: no cambia la Señal. Las estadísticas no garantizan resultados.</div></div>`;
 }catch(e){ return ""; } }
+/* 23-dic-2026: MODELO NUEVO (en prueba). Lista aparte del servidor (/api/modelo2), con su marcador en vivo desde el 24-dic. No cambia la Señal, el Pronóstico ni la mezcla.
+   Prueba con 1500 sorteos pasados: acertó como la Señal o un poco más (Chaima y Mega, bastante más). Para quitarlo: M2_PANEL=false */
+var M2_PANEL=true, M2C={}, M2T={}, M2SG={};
+function m2Pinta(l,j,last,P){
+  const K=j.K||8, top=(j.top||[]).slice(0,K); if(!top.length) return "";
+  const sg=M2SG[l.id]||[];
+  const mx=top[0][1]||1, co=top.filter(o=>sg.includes(o[0])).length;
+  const rows=top.map((o,i)=>{ const a=l.A[o[0]]||["",""], c=sg.includes(o[0]); return `<div class="rw${c?" c":""}"><span class="i">${i+1}</span><span class="e">${a[1]||"🐾"}</span><div class="m"><div class="nm"><b>${o[0]}</b> ${esc(a[0])}${c?"<i>✓ también en la Señal</i>":""}</div><div class="br"><span style="width:${Math.round(o[1]/mx*100)}%"></span></div></div><b class="pc">${o[1].toFixed(1)}%</b></div>`; }).join("");
+  const ini=String(j.inicio||"").split("-").reverse().slice(0,2).join("/");
+  const mar=j.n>0?`Marcador desde el ${ini}: acertó <b>${j.aciertos} de ${j.n}</b> sorteos (${j.pct}%). Al azar con ${K} animales sería ${j.azar}%.`:`El marcador empieza con el primer sorteo desde el ${ini}. Todavía no hay sorteos para comparar.`;
+  const ul=(j.ultimos||[]).slice(-6).map(u=>{ const a=l.A[u[2]]||["",""], ok=u[3]<=K; return `<span class="m2u${ok?" ok":""}" title="${u[0]} ${u[1]}">${a[1]||""}${u[2]} ${ok?"✓":"·"}</span>`; }).join("");
+  return `<div class="m2h"><h4>🧪 MODELO NUEVO</h4><span class="tg">EN PRUEBA</span></div>
+    <p>Los ${K} animales con más probabilidad para el próximo sorteo según este modelo (cuánto llevan sin salir, cuántas veces salieron, hora, día y el animal anterior). Es aparte de la Señal.</p>${rows}
+    <div class="f1">Coinciden con la Señal: <b>${co} de ${K}</b>.</div>
+    <div class="m2m">${mar}</div>${ul?`<div class="m2l">Últimos: ${ul}</div>`:""}
+    <div class="f1">En pruebas con sorteos pasados acertó como la Señal o un poco más, y no es seguro. No garantiza resultados · Solo mayores de 18 años.</div>`;
+}
+function m2Pon(id){ document.querySelectorAll('.m2[data-l="'+id+'"]').forEach(el=>{ try{ const l=LOTS.find(z=>z.id===id); const h=M2C[id]?m2Pinta(l,M2C[id]):""; if(h) el.innerHTML=h; else el.style.display="none"; }catch(e){} }); }
+async function m2Carga(id,n){ try{
+  const r=await fetch(API_URL+"/api/modelo2?lot="+id,{cache:"no-store",signal:AbortSignal.timeout(20000)}); const j=await r.json();
+  if(j&&j.ok&&j.cargando){ if((n||0)<5) setTimeout(()=>m2Carga(id,(n||0)+1),9000); return; }
+  if(j&&j.ok&&j.top&&j.top.length){ M2C[id]=j; M2T[id]=Date.now(); m2Pon(id); } else { document.querySelectorAll('.m2[data-l="'+id+'"]').forEach(el=>el.style.display="none"); }
+}catch(e){} }
+function m2Html(l,st,last,P){ if(!M2_PANEL||!API_URL) return ""; try{ try{ M2SG[l.id]=senalCalc(l,st,last,P).map(r=>r.n); }catch(e){} if(!M2C[l.id]||Date.now()-(M2T[l.id]||0)>120000) setTimeout(()=>m2Carga(l.id),80);
+  return `<div class="m2 mlb" data-l="${l.id}">${M2C[l.id]?m2Pinta(l,M2C[l.id]):'<div class="m2h"><h4>🧪 MODELO NUEVO</h4><span class="tg">EN PRUEBA</span></div><p>Cargando…</p>'}</div>`; }catch(e){ return ""; } }
 function mlHtml(l,st,last,P){ try{
   const M=window.ML_MODELOS&&ML_MODELOS[l.id]; if(!M||esperaHist(l)==="wait") return ""; const NT=(window.ML_INFO&&ML_INFO[l.id]&&ML_INFO[l.id].n)||(M.an.length>60?7:8), hasB=!!(window.ML_MODELOS_B&&ML_MODELOS_B[l.id]&&ML_MODELOS_B[l.id].pp), v=(hasB&&window.ML_VAR==="B")?"B":"A", top=(mlDrawV(l,st,v)||[]).slice(0,NT); if(top.length<NT) return "";
   let sg=[]; try{ sg=senalCalc(l,st,last,P).map(r=>r.n); }catch(e){} const co=top.filter(o=>sg.includes(o.n)).length, mx=top[0].p;
