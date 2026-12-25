@@ -1362,7 +1362,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612240925";
+const BUILD="202612251330";
 var SG_COLOR=true;
 function sgCol(n){ return (n==="0"||n==="00")?"v":([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].indexOf(+n)>=0?"r":"n"); }
 /* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
@@ -4102,27 +4102,27 @@ function superAciertoHtml(l,st){ if(!SUPER_ACIERTO) return ""; try{ const key=su
    Pruebas (1.500 sorteos): acertó como la Señal o un poco más; no es seguro. Si el Modelo nuevo no llegó del servidor se ve la mezcla anterior donde la había. Para volver a la anterior: MEZ_NUEVA=false */
 var MEZ_NUEVA=true;
 function m2Mezcla(l,st,last,P){ try{
-  if(!MEZ_NUEVA||!M2_PANEL||esperaHist(l)==="wait") return null; const j=M2C[l.id]; if(!j||!j.top||!j.top.length) return null;
+  if(!MEZ_NUEVA||esperaHist(l)==="wait") return null; let MD=null; try{ MD=mlDraw(l,st); }catch(e){} if(!MD||MD.length<8) return null;
   const K=SG_N(l), S0=senalCalc(l,st,last,P).map(x=>x.n).slice(0,K); if(!S0.length) return null;
   let Pr=[]; try{ Pr=pronCalc(l,st,last,P).R.slice(0,8).map(x=>x.n); }catch(e){}
   let ER=[]; try{ const arr=orden69([...P.now.entries()].sort((a,b)=>l.order.indexOf(a[0])-l.order.indexOf(b[0])),P); ER=rankRows(l,st,last,arr,P).filter(r=>!r.lv); }catch(e){}
   const E8=ER.slice(0,8).map(r=>r.n), est={}; ER.forEach(r=>{ if(r.st3) est[r.n]=r.st3; });
-  const mp={}, MA=(j.top||[]).concat(j.siguientes||[]); MA.forEach(o=>{ mp[o[0]]=o[1]; }); const M0=(j.top||[]).slice(0,K).map(o=>o[0]);
+  const mp={}; MD.forEach(o=>{ mp[o.n]=o.p; }); const M0=MD.slice(0,K).map(o=>o.n);
   const fuentes=[S0,M0].concat(Pr.length?[Pr]:[]).concat(E8.length?[E8]:[]), NF=fuentes.length, v={};
   fuentes.forEach(L=>L.forEach(n=>{ v[n]=(v[n]||0)+1; }));
   const orden=Object.keys(v).sort((a,b)=>v[b]-v[a]||(mp[b]||0)-(mp[a]||0)||(S0.indexOf(a)<0?99:S0.indexOf(a))-(S0.indexOf(b)<0?99:S0.indexOf(b)));
   const L=orden.slice(0,K); if(L.length<K) return null;
   const dot=x=>`<span class="ck"><i class="${x?"on":""}"></i></span>`, n3=L.filter(n=>v[n]>=3).length;
   const cab=`<span>Señal</span><span>Modelo</span>${Pr.length?"<span>Pron.</span>":""}${E8.length?"<span>⭐</span>":""}<span>Votos</span>`;
-  return `<div class="sup mez"><div class="h"><span>🤝 MEZCLA DE MÉTODOS</span><small>Señal + Pronóstico + Modelo nuevo + ⭐</small></div>
-    <div class="t">Entran los ${K} animales que más métodos repiten; si hay empate, gana el que el Modelo nuevo ve más fuerte. ${n3?(n3===1?`En dorado, el <b>1</b> que coincide en 3 métodos o más.`:`En dorado, los <b>${n3}</b> que coinciden en 3 métodos o más.`):"Hoy ninguno coincide en 3 métodos."} En pruebas con sorteos pasados acertó como la Señal o un poco más; no es seguro.</div>
+  return `<div class="sup mez"><div class="h"><span>🤝 MEZCLA DE MÉTODOS</span><small>Señal + Pronóstico + Modelo de análisis + ⭐</small></div>
+    <div class="t">Entran los ${K} animales que más métodos repiten; si hay empate, gana el que el Modelo de análisis ve más fuerte. ${n3?(n3===1?`En dorado, el <b>1</b> que coincide en 3 métodos o más.`:`En dorado, los <b>${n3}</b> que coinciden en 3 métodos o más.`):"Hoy ninguno coincide en 3 métodos."} En pruebas con sorteos pasados acertó como la Señal o un poco más; no es seguro.</div>
     <div class="cols">${cab}</div>
     ${L.map(n=>{ const a=l.A[n]||["",""], vv=v[n]; return `<div class="sr${vv>=3?" tres":""}"><span class="e">${a[1]||"🐾"}</span><div class="nm"><b>${n}</b> ${esc(a[0])}${vv>=3?`<br><span class="bd">${vv} DE ${NF}</span>`:""}</div>${dot(S0.includes(n))}${dot(M0.includes(n))}${Pr.length?dot(Pr.includes(n)):""}${E8.length?`<span class="ck mzs">${est[n]?"★".repeat(est[n]):"-"}</span>`:""}<span class="ck mzv">${vv}/${NF}</span></div>`; }).join("")}
     <div class="pie">Es solo información: no cambia la Señal. Las estadísticas no garantizan resultados · Solo mayores de 18 años.</div></div>`;
 }catch(e){ return null; } }
 function m2MezRef(id){ try{ if(L().id!==id) return; const st=S(), H=st.hist||[], last=H[H.length-1]; if(!last) return; const P=predict(GD(),last,H[H.length-2]); const l=LOTS.find(z=>z.id===id), h=m2Mezcla(l,st,last,P); if(!h) return; const el=document.querySelector("#pred .sup"); if(el) el.outerHTML=h; }catch(e){} }
 function superHtml(l,st,last,P){ try{
-  { const nm=m2Mezcla(l,st,last,P); if(nm) return nm; if(MEZ_NUEVA&&M2_PANEL&&!M2C[l.id]&&!SG_PAR(l)&&M2_IDS.indexOf(l.id)>=0) return `<div class="sup" data-ph="1" style="display:none"></div>`; }
+  { const nm=m2Mezcla(l,st,last,P); if(nm) return nm; }
   if(!SUPER_SENAL||!SG_PAR(l)||esperaHist(l)==="wait") return "";
   const S=senalCalc(l,st,last,P).map(x=>x.n).slice(0,8); if(!S.length) return "";
   const Pr=pronCalc(l,st,last,P).R.slice(0,8).map(x=>x.n); if(!Pr.length) return "";
