@@ -3020,6 +3020,13 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === "/api/futbol/historial") { try { await futCargar(); const T = id => FUT.teams[id] || FUT.full[id] || String(id); const partidos = [...FUT.matches.values()].filter(m => m.st === "FINISHED" && m.hg != null).map(m => ({ f: m.d, liga: m.c, local: T(m.h), visita: T(m.a), gl: m.hg, gv: m.ag })).sort((x, y) => (x.f < y.f ? -1 : 1)); return enviar(res, 200, { ok: true, total: partidos.length, partidos, pronosticos: FUT.preds }); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }   // 18-dic: historial de fútbol para revisar el modelo
     if (u.pathname === "/api/futbol") { try { return enviar(res, 200, await futRespuesta()); } catch (e) { return enviar(res, 503, { ok: false, motivo: "error" }); } }
+    if (u.pathname === "/api/mem") {   // 25-dic: mide cuánta memoria usa cada parte (solo lectura, no cambia nada)
+      const mb = (n) => +(n / 1048576).toFixed(1), pesoMap = (m) => { let t = 0; try { m.forEach((v) => { t += JSON.stringify(v).length * 2; }); } catch (_) {} return mb(t); };
+      const mu = process.memoryUsage(); let hraw = 0; try { HRAW.forEach((v) => { (v.vals || []).forEach((x) => { hraw += x ? String(x).length * 2 : 0; }); }); } catch (_) {}
+      return enviar(res, 200, { ok: true, totalMB: mb(mu.rss), heapUsadoMB: mb(mu.heapUsed), heapTotalMB: mb(mu.heapTotal), externoMB: mb(mu.external), buffersMB: mb(mu.arrayBuffers || 0),
+        cachesMB: { HISTCACHE: pesoMap(HISTCACHE), HRAW: mb(hraw), VALID_MEM: pesoMap(VALID_MEM), ADIA_MEM: pesoMap(ADIA_MEM), GD_MEM: pesoMap(GD_MEM), ULT_MEM: pesoMap(ULT_MEM), M2_res: mb(JSON.stringify(M2.res).length * 2) },
+        entradas: { HISTCACHE: HISTCACHE.size, HRAW: HRAW.size }, nota: "totalMB es lo que cuenta Render (límite 512). Medido en este momento." });
+    }
     if (u.pathname === "/api/redis/uso") return enviar(res, 200, { ok: true, desde: new Date(RUSO.desde).toISOString(), total: RUSO.total, top: Object.entries(RUSO.tipos).sort((x, y) => y[1] - x[1]).slice(0, 30), porHora: RUSO.horas, nota: "Comandos que este servidor hizo a Upstash desde que arrancó. Horas en hora de Venezuela." });
     if (u.pathname === "/api/modelo2/estado") return enviar(res, 200, { ok: true, corriendo: M2.corriendo, paso: M2.paso, cola: M2.cola, error: M2.error || "", listas: Object.keys(M2.res), apagado: process.env.M2_OFF === "1" });
     if (u.pathname === "/api/modelo2") { try { return enviar(res, 200, await m2Respuesta(u.searchParams.get("lot"))); } catch (e) { return enviar(res, 503, { ok: false, error: String(e.message || e) }); } }
