@@ -1362,7 +1362,7 @@ Object.keys(REGLA_NO).forEach(k=>{ if(REGLA_NO[k].includes("guacharo")&&!REGLA_N
 (function(){ try{ const _D=Date; const off=()=>(new _D().getTimezoneOffset()-240)*60000; if(new _D().getTimezoneOffset()===240) return;
   class VE extends _D{ constructor(...a){ if(a.length) super(...a); else super(_D.now()+off()); } }
   VE.now=()=>_D.now()+off(); VE.parse=_D.parse; VE.UTC=_D.UTC; window.Date=VE; }catch(e){} })();
-const BUILD="202612251330";
+const BUILD="202612252240";
 var SG_COLOR=true;
 function sgCol(n){ return (n==="0"||n==="00")?"v":([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].indexOf(+n)>=0?"r":"n"); }
 /* 20-dic: la Señal sin "salió N veces tras el último" ni "casi no sale tras" (pruebas: mismo acierto). Para volver a ponerlas: SEN_SIN_PAR=false */ var SEN_SIN_PAR=true;
@@ -4074,7 +4074,7 @@ function senalAciertoHtml(l,st){ if(!SENAL_ACIERTO||SG_PAR(l)) return ""; try{ c
   setTimeout(()=>{ try{ const o=senalHoy(l,st), el=document.querySelector(".senal .sah"); if(el) el.innerHTML=senalHoyHtml(l,o); }catch(e){} },40); return ""; }catch(e){ return ""; } }
 /* ✅ 17-dic-2026: ACIERTO de la mezcla "Señal + Pronóstico": para cada sorteo de hoy se recalcula la lista que había justo antes y se compara con lo que salió (como la Señal B). Solo información: no cambia la lista. Para quitarlo: SUPER_ACIERTO=false */
 var SUPER_ACIERTO=true, SUH={};
-function superNums(l,st,last,P){ const S=senalCalc(l,st,last,P).map(x=>x.n).slice(0,8), Pr=pronCalc(l,st,last,P).R.slice(0,8).map(x=>x.n); if(!S.length||!Pr.length) return null;
+function superNums(l,st,last,P){ { const z=m2MezLista(l,st,last,P); if(z) return {S:z.S0,mix:z.L}; } const S=senalCalc(l,st,last,P).map(x=>x.n).slice(0,8), Pr=pronCalc(l,st,last,P).R.slice(0,8).map(x=>x.n); if(!S.length||!Pr.length) return null;
   let L=[]; S.slice(0,4).concat(Pr.slice(0,4)).forEach(n=>{ if(!L.includes(n)) L.push(n); }); Pr.slice(4).concat(S.slice(4)).forEach(n=>{ if(L.length<8&&!L.includes(n)) L.push(n); }); L=L.slice(0,8);
   const F=L.map((n,i)=>({n,i,both:S.slice(0,4).includes(n)&&Pr.slice(0,4).includes(n)})); F.sort((a,b)=>(b.both?1:0)-(a.both?1:0)||a.i-b.i);
   return {S,mix:F.map(x=>x.n)}; }
@@ -4101,7 +4101,7 @@ function superAciertoHtml(l,st){ if(!SUPER_ACIERTO) return ""; try{ const key=su
 /* 24-dic-2026: MEZCLA DE MÉTODOS (reemplaza a "Señal + Pronóstico" 4+4). Entran los animales que más métodos repiten entre la Señal, el Pronóstico, el Modelo nuevo y las ⭐; el empate lo decide el Modelo nuevo.
    Pruebas (1.500 sorteos): acertó como la Señal o un poco más; no es seguro. Si el Modelo nuevo no llegó del servidor se ve la mezcla anterior donde la había. Para volver a la anterior: MEZ_NUEVA=false */
 var MEZ_NUEVA=true;
-function m2Mezcla(l,st,last,P){ try{
+function m2MezLista(l,st,last,P){ try{
   if(!MEZ_NUEVA||esperaHist(l)==="wait") return null; let MD=null; try{ MD=mlDraw(l,st); }catch(e){} if(!MD||MD.length<8) return null;
   const K=SG_N(l), S0=senalCalc(l,st,last,P).map(x=>x.n).slice(0,K); if(!S0.length) return null;
   let Pr=[]; try{ Pr=pronCalc(l,st,last,P).R.slice(0,8).map(x=>x.n); }catch(e){}
@@ -4112,9 +4112,14 @@ function m2Mezcla(l,st,last,P){ try{
   fuentes.forEach(L=>L.forEach(n=>{ v[n]=(v[n]||0)+1; }));
   const orden=Object.keys(v).sort((a,b)=>v[b]-v[a]||(mp[b]||0)-(mp[a]||0)||(S0.indexOf(a)<0?99:S0.indexOf(a))-(S0.indexOf(b)<0?99:S0.indexOf(b)));
   const L=orden.slice(0,K); if(L.length<K) return null;
+  return {L,v,S0,M0,Pr,E8,est,NF,K};
+}catch(e){ return null; } }
+function m2Mezcla(l,st,last,P){ try{
+  const z=m2MezLista(l,st,last,P); if(!z) return null; const {L,v,S0,M0,Pr,E8,est,NF,K}=z;
   const dot=x=>`<span class="ck"><i class="${x?"on":""}"></i></span>`, n3=L.filter(n=>v[n]>=3).length;
   const cab=`<span>Señal</span><span>Modelo</span>${Pr.length?"<span>Pron.</span>":""}${E8.length?"<span>⭐</span>":""}<span>Votos</span>`;
   return `<div class="sup mez"><div class="h"><span>🤝 MEZCLA DE MÉTODOS</span><small>Señal + Pronóstico + Modelo de análisis + ⭐</small></div>
+    <div class="suh">${superAciertoHtml(l,st)}</div>
     <div class="t">Entran los ${K} animales que más métodos repiten; si hay empate, gana el que el Modelo de análisis ve más fuerte. ${n3?(n3===1?`En dorado, el <b>1</b> que coincide en 3 métodos o más.`:`En dorado, los <b>${n3}</b> que coinciden en 3 métodos o más.`):"Hoy ninguno coincide en 3 métodos."} En pruebas con sorteos pasados acertó como la Señal o un poco más; no es seguro.</div>
     <div class="cols">${cab}</div>
     ${L.map(n=>{ const a=l.A[n]||["",""], vv=v[n]; return `<div class="sr${vv>=3?" tres":""}"><span class="e">${a[1]||"🐾"}</span><div class="nm"><b>${n}</b> ${esc(a[0])}${vv>=3?`<br><span class="bd">${vv} DE ${NF}</span>`:""}</div>${dot(S0.includes(n))}${dot(M0.includes(n))}${Pr.length?dot(Pr.includes(n)):""}${E8.length?`<span class="ck mzs">${est[n]?"★".repeat(est[n]):"-"}</span>`:""}<span class="ck mzv">${vv}/${NF}</span></div>`; }).join("")}
