@@ -84,6 +84,11 @@ const ZONA = "America/Caracas";     // hora de Venezuela
 
 const MAX_NUM = { activo: 36, granjita: 36, guacharo: 75, chaima: 55, inter: 36, selva: 99, guacharito: 99, monje: 75, ruleta: 36, mega: 36, granjamil: 38 };   // Granja Millonaria: animales del 1 al 38 (sin 0 ni 00)
 const cache = new Map();
+// 26-dic: cuando una respuesta no se lee (error, 404), Node se queda con su cuerpo en memoria; esto lo suelta
+// 26-dic: cada 5 minutos guarda cuánta memoria usa el servidor (las últimas 24 horas), para ver cuándo sube
+const MEMH = [];
+setInterval(() => { try { const m = process.memoryUsage(); MEMH.push({ h: horaVE(), rss: +(m.rss / 1048576).toFixed(0), heap: +(m.heapUsed / 1048576).toFixed(0), ext: +(m.external / 1048576).toFixed(0) }); if (MEMH.length > 288) MEMH.shift(); } catch (_) {} }, 300000).unref();
+const soltar = (r) => { try { if (r && r.body && !r.bodyUsed) r.body.cancel().catch(() => {}); } catch (_) {} };
 
 /* 16-dic-2026: los formateadores de fecha se crean UNA vez (antes se creaba uno nuevo en cada llamada; leer 8 años de historial los creaba por miles y engordaba la memoria) */
 const FMT_HORA = new Intl.DateTimeFormat("en-GB", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hour12: false });
@@ -109,7 +114,7 @@ async function leer(url, comoNavegador, fresco) {
     headers: comoNavegador ? NAVEGADOR : { "User-Agent": "Mozilla/5.0 (BotAnimalitos)", "Accept": "text/html" },
     signal: AbortSignal.timeout(15000),
   });
-  if (!r.ok) throw new Error("La página respondió " + r.status);
+  if (!r.ok) { soltar(r); throw new Error("La página respondió " + r.status); }
   const html = await r.text();
   cache.set(url, { t: Date.now(), html });
   return html;
@@ -645,6 +650,7 @@ async function empujar(endpoint) {
   const sinFirma = b64({ typ: "JWT", alg: "ES256" }) + "." + b64({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://bot-animalitos.onrender.com" });
   const firma = crypto.sign("sha256", Buffer.from(sinFirma), { key: crypto.createPrivateKey({ key: v.jwk, format: "jwk" }), dsaEncoding: "ieee-p1363" }).toString("base64url");
   const r = await fetch(endpoint, { method: "POST", headers: { TTL: "3600", Urgency: "high", Authorization: "vapid t=" + sinFirma + "." + firma + ", k=" + v.pub, "Content-Length": "0" } });
+  soltar(r);
   return r.status;
 }
 const subKey = (endpoint) => "sub:" + crypto.createHash("sha256").update(String(endpoint)).digest("hex").slice(0, 24);
@@ -1133,8 +1139,8 @@ const fechaMenos = (n, hoy) => { const d = new Date((hoy || hoyVE()) + "T12:00:0
 async function bajarDia(lot, fecha) {
   if (FUENTES[lot].histUrl) {   // 20-dic: lotería sin lotoven (Granja Millonaria): una página por día, se comprueba que la fecha de la página sea la pedida
     const r = await fetch(FUENTES[lot].histUrl + "=" + fecha, { headers: { "User-Agent": "Mozilla/5.0 (BotAnimalitos)", "Accept": "text/html" }, signal: AbortSignal.timeout(20000) });
-    if (r.status === 404) return [];
-    if (!r.ok) throw new Error("La página respondió " + r.status);
+    if (r.status === 404) { soltar(r); return []; }
+    if (!r.ok) { soltar(r); throw new Error("La página respondió " + r.status); }
     const html = await r.text(), [y, m, d] = fecha.split("-");
     if (!aTexto(html).slice(0, 6000).includes(d + "/" + m + "/" + y)) throw new Error("La página no muestra la fecha pedida");   // no se guarda: así no entra un día equivocado
     const filas = parseResultados(html, lot).map((x) => [x.hora, x.num]);
@@ -1142,8 +1148,8 @@ async function bajarDia(lot, fecha) {
   }
   const url = FUENTES[lot].resultados.replace(/\/?$/, "/") + fecha + "/";
   const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (BotAnimalitos)", "Accept": "text/html" }, signal: AbortSignal.timeout(20000) });
-  if (r.status === 404) return [];
-  if (!r.ok) throw new Error("La página respondió " + r.status);
+  if (r.status === 404) { soltar(r); return []; }
+  if (!r.ok) { soltar(r); throw new Error("La página respondió " + r.status); }
   return parseResultados(await r.text(), lot).map((x) => [x.hora, x.num]);
 }
 const GD_MEM = new Map(), ULT_MEM = new Map();
@@ -1559,8 +1565,8 @@ async function fdReal(path) {
   if (espera > 0) await new Promise(r => setTimeout(r, espera));
   fdUlt = Date.now();
   const r = await fetch("https://api.football-data.org/v4" + path, { headers: { "X-Auth-Token": FD_KEY }, signal: AbortSignal.timeout(25000) });
-  if (r.status === 429) { fdUlt = Date.now() + 60000; throw new Error("limite"); }
-  if (!r.ok) throw new Error("fd_" + r.status);
+  if (r.status === 429) { soltar(r); fdUlt = Date.now() + 60000; throw new Error("limite"); }
+  if (!r.ok) { soltar(r); throw new Error("fd_" + r.status); }
   return r.json();
 }
 function fd(path) { const p = fdCola.then(() => fdReal(path)); fdCola = p.catch(() => {}); return p; }
@@ -1671,7 +1677,7 @@ async function grCargar() {
 }
 async function grJson(url, headers) {
   const r = await fetch(url, { headers: headers || {}, signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error("http_" + r.status);
+  if (!r.ok) { soltar(r); throw new Error("http_" + r.status); }
   return r.json();
 }
 async function grApiFootball(desde, hasta) {
@@ -1733,8 +1739,8 @@ function tpParse(html, fechaSola) {
 }
 async function tpBajar(url) {
   const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (BotAnimalitos)", "Accept": "text/html" }, signal: AbortSignal.timeout(25000) });
-  if (r.status === 404) return "";
-  if (!r.ok) throw new Error("http_" + r.status);
+  if (r.status === 404) { soltar(r); return ""; }
+  if (!r.ok) { soltar(r); throw new Error("http_" + r.status); }
   return r.text();
 }
 async function tpMes(lot, mes) { try { const x = await redis(["GET", "tp:" + lot + ":" + mes]); return x ? JSON.parse(x) : {}; } catch (e) { return {}; } }
@@ -2237,7 +2243,7 @@ async function fxCargar() {
       let filas = [];
       for (const off of [1, 0]) {
         try { const r = await fetch("https://www.football-data.co.uk/mmz4281/" + fxTemp(off) + "/" + FX_DIV[comp] + ".csv", { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(20000) });
-          if (r.ok) filas = filas.concat(fxParse(await r.text())); } catch (e) { FX.err = comp + ": " + e.message; }
+          if (r.ok) filas = filas.concat(fxParse(await r.text())); else soltar(r); } catch (e) { FX.err = comp + ": " + e.message; }
       }
       if (filas.length) FX.rows[comp] = filas.slice(-900);
     }
@@ -3023,7 +3029,11 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/mem") {   // 25-dic: mide cuánta memoria usa cada parte (solo lectura, no cambia nada)
       const mb = (n) => +(n / 1048576).toFixed(1), pesoMap = (m) => { let t = 0; try { m.forEach((v) => { t += JSON.stringify(v).length * 2; }); } catch (_) {} return mb(t); };
       const mu = process.memoryUsage(); let hraw = 0; try { HRAW.forEach((v) => { (v.vals || []).forEach((x) => { hraw += x ? String(x).length * 2 : 0; }); }); } catch (_) {}
-      return enviar(res, 200, { ok: true, totalMB: mb(mu.rss), heapUsadoMB: mb(mu.heapUsed), heapTotalMB: mb(mu.heapTotal), externoMB: mb(mu.external), buffersMB: mb(mu.arrayBuffers || 0),
+      const fs = require("fs"); let proc = {}, hijos = [], mapas = [];   // 26-dic: detalle de memoria nativa (solo lectura, solo en Linux)
+      try { const t = fs.readFileSync("/proc/self/status", "utf8"); for (const k of ["VmRSS", "RssAnon", "RssFile", "RssShmem", "VmHWM"]) { const m = t.match(new RegExp("^" + k + ":\\s+(\\d+) kB", "m")); if (m) proc[k + "_MB"] = +(m[1] / 1024).toFixed(1); } } catch (_) {}
+      try { for (const d of fs.readdirSync("/proc")) { if (!/^\d+$/.test(d) || +d === process.pid) continue; try { const t = fs.readFileSync("/proc/" + d + "/status", "utf8"), nm = (t.match(/^Name:\s+(.+)$/m) || [])[1], rs = (t.match(/^VmRSS:\s+(\d+) kB/m) || [])[1]; if (rs && +rs > 5000) hijos.push({ pid: +d, nombre: nm, MB: +(rs / 1024).toFixed(1) }); } catch (_) {} } } catch (_) {}
+      if (u.searchParams.get("mapas")) { try { const t = fs.readFileSync("/proc/self/smaps", "utf8").split("\n"); let cur = ""; const acc = {}; for (const ln of t) { if (/^[0-9a-f]+-[0-9a-f]+ /.test(ln)) cur = ln.split(/\s+/).slice(1, 6).join(" ").slice(0, 80) + " " + ln.split(" ")[0].length; else { const m = ln.match(/^Rss:\s+(\d+) kB/); if (m && cur) acc[cur] = (acc[cur] || 0) + +m[1]; } } mapas = Object.entries(acc).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => ({ mapa: k, MB: +(v / 1024).toFixed(1) })); } catch (_) {} }
+      return enviar(res, 200, { ok: true, proceso: proc, otrosProcesos: hijos, mapas, historia: MEMH, totalMB: mb(mu.rss), heapUsadoMB: mb(mu.heapUsed), heapTotalMB: mb(mu.heapTotal), externoMB: mb(mu.external), buffersMB: mb(mu.arrayBuffers || 0),
         cachesMB: { HISTCACHE: pesoMap(HISTCACHE), HRAW: mb(hraw), VALID_MEM: pesoMap(VALID_MEM), ADIA_MEM: pesoMap(ADIA_MEM), GD_MEM: pesoMap(GD_MEM), ULT_MEM: pesoMap(ULT_MEM), M2_res: mb(JSON.stringify(M2.res).length * 2) },
         entradas: { HISTCACHE: HISTCACHE.size, HRAW: HRAW.size }, nota: "totalMB es lo que cuenta Render (límite 512). Medido en este momento." });
     }
